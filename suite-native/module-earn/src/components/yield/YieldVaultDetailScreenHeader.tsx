@@ -19,6 +19,7 @@ import {
     type StackNavigationProps,
     YieldStackRoutes,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 const headerStyle = prepareNativeStyle(utils => ({
@@ -40,6 +41,7 @@ export const YieldVaultDetailScreenHeader = ({
     account,
     tokenContract,
 }: YieldVaultDetailScreenHeaderProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { applyStyle } = useNativeStyles();
     const { translate } = useTranslate();
     const navigation =
@@ -87,6 +89,7 @@ export const YieldVaultDetailScreenHeader = ({
                     </HStack>
                 }
                 rightIcon={
+                    !isRegionRestricted &&
                     vault && (
                         <ToolbarIconButton
                             iconName="info"

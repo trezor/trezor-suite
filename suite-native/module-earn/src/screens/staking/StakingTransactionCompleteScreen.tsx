@@ -9,6 +9,7 @@ import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 import { type RootStackParamList, type RootStackRoutes } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { ApyValue } from '../../components/earn/ApyValue';
 import { EarnCompleteScreenContent } from '../../components/earn/EarnCompleteScreenContent';
@@ -34,13 +35,15 @@ export const StakingTransactionCompleteScreen = () => {
     const route = useRoute<RouteProps>();
     const { accountKey, stakeType, amountInBaseUnits, productId } = route.params;
     const navigation = useNavigation();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
 
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
 
     // Only a stake shows its rate and entry period.
-    const stakedNetworkSymbol = stakeType === 'stake' ? (account?.symbol ?? null) : null;
+    const stakedNetworkSymbol =
+        stakeType === 'stake' && !isRegionRestricted ? (account?.symbol ?? null) : null;
     const { entryPeriodDays } = useNetworkStakingPeriods(stakedNetworkSymbol);
     const { rate, rateKind } = useNetworkStakingRate({
         networkSymbol: stakedNetworkSymbol,
@@ -51,7 +54,7 @@ export const StakingTransactionCompleteScreen = () => {
         if (!account) return [];
 
         const apyValue =
-            stakeType === 'stake' && isApyAvailable(rate) ? (
+            stakedNetworkSymbol && isApyAvailable(rate) ? (
                 <StakingRateDetails networkSymbol={account.symbol} rate={rate} rateKind={rateKind}>
                     <Text variant="body-md" color="contentBrand">
                         <ApyValue apy={rate} />
@@ -65,7 +68,7 @@ export const StakingTransactionCompleteScreen = () => {
             amountLabel: <Translation id={amountLabelTranslationId[stakeType]} />,
             apyValue,
         });
-    }, [stakeType, account, amountInBaseUnits, rate, rateKind]);
+    }, [stakeType, account, amountInBaseUnits, stakedNetworkSymbol, rate, rateKind]);
 
     return (
         <EarnCompleteScreenContent
@@ -76,7 +79,7 @@ export const StakingTransactionCompleteScreen = () => {
             rows={rows}
             title={<Translation id={titleTranslationId[stakeType]} />}
             subtitle={
-                stakeType === 'stake' &&
+                stakedNetworkSymbol &&
                 entryPeriodDays !== null && (
                     <Translation
                         id="earn.transactionCompleteScreen.stakeDescription"

@@ -46,6 +46,10 @@ export type EarnReviewErrorReaction =
 export const getEarnReviewErrorReaction = (
     payload: EarnReviewErrorPayload,
 ): EarnReviewErrorReaction => {
+    if (payload?.error === 'earn-region-restricted') {
+        return 'popScreen';
+    }
+
     if (payload?.error === 'sign-transaction-timeout') {
         return 'none';
     }

@@ -29,7 +29,7 @@ export const TronStakeSummaryCard = () => {
 
     const voteAllocations = form.methods.getValues('voteAllocations');
     const allocations = voteAllocations.filter(({ votes }) => (parseVoteCount(votes) ?? 0) > 0);
-    const hasAllocations = allocations.length > 0;
+    const hasAllocations = !actions.isFreezeOnly && allocations.length > 0;
 
     const tronResources = account.networkType === 'tron' ? account.misc.tronResources : undefined;
     const gain = freeze ? getResourceGain(freeze.amount, freeze.resourceType, tronResources) : null;
@@ -131,17 +131,19 @@ export const TronStakeSummaryCard = () => {
                                                     />
                                                 </Text>
                                             </Column>
-                                            <Text
-                                                typographyStyle="body-md-strong"
-                                                textWrap="nowrap"
-                                                data-testid="@staking/tron-vote/allocation-row-apr"
-                                            >
-                                                <TronRepresentativeApr
-                                                    address={address}
-                                                    representatives={representatives.data}
-                                                />{' '}
-                                                <Translation id="TR_EARN_TRON_APR_LABEL" />
-                                            </Text>
+                                            {!actions.isRegionRestricted && (
+                                                <Text
+                                                    typographyStyle="body-md-strong"
+                                                    textWrap="nowrap"
+                                                    data-testid="@staking/tron-vote/allocation-row-apr"
+                                                >
+                                                    <TronRepresentativeApr
+                                                        address={address}
+                                                        representatives={representatives.data}
+                                                    />{' '}
+                                                    <Translation id="TR_EARN_TRON_APR_LABEL" />
+                                                </Text>
+                                            )}
                                         </Row>
                                     ))}
                                 </Column>

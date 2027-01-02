@@ -1,3 +1,5 @@
+import { useSelector } from 'react-redux';
+
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { getNetwork } from '@suite-common/wallet-config';
@@ -12,6 +14,7 @@ import {
     ScreenHeader,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 const headerStyle = prepareNativeStyle(utils => ({
@@ -37,7 +40,9 @@ export const StakingManagementScreenHeader = () => {
     const { accountDescriptor, networkSymbol, deviceStaticSessionId } = parseAccountKey(accountKey);
 
     const { networkType } = getNetwork(networkSymbol);
-    const hasHowItWorks = networkType === 'ethereum' || networkType === 'solana';
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
+    const hasHowItWorks =
+        !isRegionRestricted && (networkType === 'ethereum' || networkType === 'solana');
 
     return (
         <ScreenHeader

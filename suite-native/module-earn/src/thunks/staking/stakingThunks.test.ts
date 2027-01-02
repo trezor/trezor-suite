@@ -1,7 +1,7 @@
 import { combineReducers, isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { deviceInitialState } from '@suite-common/device';
-import { type MessageSystemState, messageSystemInitialState } from '@suite-common/message-system';
+import { geolocationActions, geolocationReducer } from '@suite-common/geolocation';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockGetIsWindowVisible, mockOnModalCancel } from '@suite-common/suite-types/mocks';
@@ -25,6 +25,7 @@ import { type Account, type FormState } from '@suite-common/wallet-types';
 import { mockAccountKey, mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
+import { type RegionsRootState } from '@suite-native/regions';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { type StaticSessionId } from '@trezor/device-utils';
@@ -34,6 +35,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { signStakeTransactionThunk } from './stakingThunks';
+import { mockRestrictedEarnRegion } from '../../../mocks/mockRestrictedEarnRegion';
 import { mockSolanaStakingTransaction } from '../../../mocks/mockSolanaStakingTransaction';
 
 jest.mock('@trezor/connect', () => ({
@@ -129,10 +131,10 @@ const solAccount: Account = {
     visible: true,
 } as unknown as Account;
 
-type State = PushSendFormTransactionThunkState & {
-    messageSystem: MessageSystemState;
-    wallet: { formDrafts: Record<string, FormState> };
-};
+type State = PushSendFormTransactionThunkState &
+    RegionsRootState & {
+        wallet: { formDrafts: Record<string, FormState> };
+    };
 
 const buildStore = ({
     accounts = [ethAccount],
@@ -157,7 +159,8 @@ const buildStore = ({
                     useEmptyPassphrase: true,
                 } as unknown as TrezorDevice,
             }),
-            messageSystem: () => messageSystemInitialState,
+            messageSystem: () => mockRestrictedEarnRegion.messageSystem,
+            geolocation: geolocationReducer,
             notifications: (): State['notifications'] => [],
             tokenDefinitions: (): State['tokenDefinitions'] => ({}),
             wallet: combineReducers({
@@ -266,6 +269,33 @@ beforeEach(() => {
 });
 
 describe('signStakeTransactionThunk', () => {
+    it('blocks new stakes once the region is restricted and still signs a claim', async () => {
+        const store = buildStore({
+            accounts: [solAccount],
+            blockchain: { sol: { url: 'http://localhost:8899' } },
+        });
+        store.dispatch(geolocationActions.setCountryCode('GB'));
+
+        const stake = await dispatchDispatcher(store, {
+            accountKey: SOL_ACCOUNT_KEY,
+            stakeType: 'stake',
+            precomposedTransaction: mockSolanaStakingTransaction(
+                solAccount.descriptor,
+                '1000000000',
+            ),
+        });
+        expect(stake).toEqual({ ok: false, error: { error: 'earn-region-restricted' } });
+        expect(solanaSignTransactionMock).not.toHaveBeenCalled();
+
+        const claim = await dispatchDispatcher(store, {
+            accountKey: SOL_ACCOUNT_KEY,
+            stakeType: 'claim',
+            precomposedTransaction: mockSolanaStakingTransaction(solAccount.descriptor, '0'),
+        });
+        expect(claim.ok).toBe(true);
+        expect(solanaSignTransactionMock).toHaveBeenCalledTimes(1);
+    });
+
     it('routes ethereum accounts to the ethereum staking thunk and signs without broadcasting', async () => {
         const store = buildStore({
             formDrafts: {

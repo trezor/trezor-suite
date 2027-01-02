@@ -14,7 +14,7 @@ import { useStakingPositionDetail } from '../../useStakingPositionDetail';
 import { useStakingPositionStake } from '../../useStakingPositionStake';
 
 export const TronResourcesCard = () => {
-    const { account, descriptor } = useStakingPositionDetail();
+    const { account, descriptor, isRegionRestricted } = useStakingPositionDetail();
 
     const [openResource, setOpenResource] = useState<TronResourceType | null>(null);
 
@@ -55,7 +55,13 @@ export const TronResourcesCard = () => {
                             isDisabled={isStakeDisabled}
                             data-testid="@earn/staking-position/tron-resources-card/get-more-button"
                         >
-                            <Translation id="TR_EARN_TRON_GET_MORE" />
+                            <Translation
+                                id={
+                                    isRegionRestricted
+                                        ? 'TR_EARN_TRON_FREEZE'
+                                        : 'TR_EARN_TRON_GET_MORE'
+                                }
+                            />
                         </Button>
                     </Tooltip>
                 }

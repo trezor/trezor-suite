@@ -1,6 +1,10 @@
 import { getEarnReviewErrorReaction, isUserCancelledSignError } from './utils';
 
 describe('getEarnReviewErrorReaction', () => {
+    it('returns to the restricted form when signing is blocked by region', () => {
+        expect(getEarnReviewErrorReaction({ error: 'earn-region-restricted' })).toBe('popScreen');
+    });
+
     it('ignores a validity-timer timeout so the expired alert keeps the review screen open', () => {
         expect(
             getEarnReviewErrorReaction({

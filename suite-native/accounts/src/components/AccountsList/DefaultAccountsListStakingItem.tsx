@@ -8,6 +8,7 @@ import {
     CryptoToFiatAmountFormatter,
 } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { AccountsListItemBase } from './AccountsListItemBase';
 import { TronUnassignedVotesBadge } from './TronUnassignedVotesBadge';
@@ -30,6 +31,7 @@ export const DefaultAccountsListStakingItem = ({
     badges,
     ...props
 }: DefaultAccountsListStakingItemProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const notice = useSelector((state: StakingRootState) =>
         selectStakingAccountNotice(state, account.key),
     );
@@ -59,7 +61,7 @@ export const DefaultAccountsListStakingItem = ({
             badges={
                 <>
                     {badges}
-                    {notice?.kind === 'votes-left' && (
+                    {!isRegionRestricted && notice?.kind === 'votes-left' && (
                         <TronUnassignedVotesBadge count={notice.count} />
                     )}
                 </>

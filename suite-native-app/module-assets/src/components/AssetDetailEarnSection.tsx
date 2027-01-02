@@ -15,6 +15,7 @@ import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Divider, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { AssetDetailCardanoOutdatedStakingBanner } from './AssetDetailCardanoOutdatedStakingBanner';
 import { AssetDetailEarnBalanceBar } from './AssetDetailEarnBalanceBar';
@@ -42,9 +43,18 @@ export const AssetDetailEarnSection = () => {
     const isEarnAvailable = useSelector((state: AssetTableState) =>
         selectShouldShowWalletAssetEarnSection(state, assetKey),
     );
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const navigateToEarn = useNavigateToEarn();
 
-    if (availableAmount === undefined || stakingAmount === undefined || !isEarnAvailable) {
+    const hasStakingBalance =
+        isPositiveBalance(stakingAmount) || isPositiveBalance(unstakingAmount);
+
+    if (
+        availableAmount === undefined ||
+        stakingAmount === undefined ||
+        !isEarnAvailable ||
+        (isRegionRestricted && !hasStakingBalance)
+    ) {
         return null;
     }
 
@@ -70,12 +80,12 @@ export const AssetDetailEarnSection = () => {
                 <AssetDetailEarnBalanceRow
                     amount={stakingAmount}
                     type="staked"
-                    amountLabel={<AssetDetailEarnStakingRate />}
+                    amountLabel={!isRegionRestricted && <AssetDetailEarnStakingRate />}
                 />
                 {isPositiveBalance(unstakingAmount) && (
                     <AssetDetailEarnBalanceRow amount={unstakingAmount} type="unstaking" />
                 )}
-                {getNetworkType(networkSymbol) === 'cardano' && (
+                {!isRegionRestricted && getNetworkType(networkSymbol) === 'cardano' && (
                     <AssetDetailCardanoOutdatedStakingBanner networkSymbol={networkSymbol} />
                 )}
             </VStack>

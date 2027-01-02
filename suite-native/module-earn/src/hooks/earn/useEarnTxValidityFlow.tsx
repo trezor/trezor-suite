@@ -17,6 +17,7 @@ import {
     type RootStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import {
     selectIsTransactionAlreadySigned,
     useTxValidityTimer,
@@ -54,6 +55,7 @@ export const useEarnTxValidityFlow = ({
     );
     const precomposedTx = useSelector((state: SendRootState) => selectSendPrecomposedTx(state));
     const isTransactionAlreadySigned = useSelector(selectIsTransactionAlreadySigned);
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const precomposedTransaction = useEarnSelectedPrecomposedTransaction(stakeType, accountKey);
 
     const handleReviewError = useHandleEarnReviewError(navigation);
@@ -63,6 +65,12 @@ export const useEarnTxValidityFlow = ({
     });
 
     const handleRetry = useCallback(async () => {
+        if (stakeType === 'stake' && isRegionRestricted) {
+            navigation.pop();
+
+            return;
+        }
+
         if (!precomposedTransaction) return;
 
         const txToRetry = precomposedTransaction;
@@ -105,6 +113,8 @@ export const useEarnTxValidityFlow = ({
         precomposedTransaction,
         dispatch,
         handleReviewError,
+        isRegionRestricted,
+        navigation,
         revealConfirmOnTrezorSheet,
     ]);
 

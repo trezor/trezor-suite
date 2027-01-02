@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
+
 import { type MODAL_CONTEXT_USER, closeModal as closeModalAction } from '@suite/modal';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { isOnionUrl } from '@suite/tor';
 import { blockchainActions, selectCustomBackends } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -63,9 +66,31 @@ import { exhaustive } from '@trezor/type-utils';
 /** Modals opened as a result of user action */
 export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTEXT_USER>) => {
     const customBackends = useSelector(selectCustomBackends);
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { dispatch } = useServices(injectDispatch);
 
     const onCancel = () => dispatch(closeModalAction());
+
+    // A region change can arrive while a form or its onboarding is already open.
+    const isRestrictedEarnModal =
+        isRegionRestricted &&
+        (payload.type === 'stake' ||
+            payload.type === 'earn-in-a-nutshell' ||
+            payload.type === 'earn-provider-consent' ||
+            payload.type === 'tron-stake-in-a-nutshell' ||
+            payload.type === 'tron-vote-consent');
+
+    useEffect(() => {
+        if (!isRestrictedEarnModal) return;
+
+        if (payload.type === 'tron-vote-consent') {
+            payload.decision.resolve(false);
+        }
+
+        dispatch(closeModalAction());
+    }, [dispatch, isRestrictedEarnModal, payload]);
+
+    if (isRestrictedEarnModal) return null;
 
     switch (payload.type) {
         case 'add-account':
@@ -176,7 +201,14 @@ export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTE
         case 'tron-stake-in-a-nutshell':
             return <TronStakeInANutshellModal {...payload} onCancel={onCancel} />;
         case 'tron-stake-consent':
-            return <TronStakeConsentModal {...payload} onCancel={onCancel} />;
+            return (
+                <TronStakeConsentModal
+                    key={isRegionRestricted ? 'freeze' : 'stake'}
+                    {...payload}
+                    isFreezeOnly={isRegionRestricted}
+                    onCancel={onCancel}
+                />
+            );
         case 'tron-vote-consent':
             return <TronVoteConsentModal {...payload} onCancel={onCancel} />;
         case 'earn-provider-consent':

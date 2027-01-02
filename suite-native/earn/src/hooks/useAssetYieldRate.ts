@@ -22,6 +22,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { getApyPercent } from '@suite-common/wallet-utils';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useMessageSystemYield } from './useMessageSystemYield';
@@ -59,9 +60,12 @@ export const useAssetYieldRate = ({
     stakingScope,
     accountKey,
 }: UseAssetYieldRateParams): AssetYieldRate | null => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const yieldDepositMessageSystem = useMessageSystemYield('deposit');
     const isYieldRateRelevant =
-        getNetworkType(networkSymbol) === 'ethereum' && !yieldDepositMessageSystem.isDisabled;
+        !isRegionRestricted &&
+        getNetworkType(networkSymbol) === 'ethereum' &&
+        !yieldDepositMessageSystem.isDisabled;
 
     const { data: vaults } = useAllYieldOpportunities({ enabled: isYieldRateRelevant });
 

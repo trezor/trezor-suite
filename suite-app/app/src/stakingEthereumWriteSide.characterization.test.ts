@@ -5,6 +5,7 @@ import { deviceInitialState } from '@suite-common/device';
 import {
     type BroadcastStakingStepThunkDeps,
     type BroadcastStakingStepThunkState,
+    type SignStakingStepThunkState,
     type StakingMiddlewareDeps,
     broadcastStakingStepThunk,
     composeStakingStepThunk,
@@ -31,6 +32,7 @@ import {
     createStakingProductsCompositionRoot,
     stakingProviders,
 } from '@suite-common/earn-staking-products';
+import { geolocationReducer } from '@suite-common/geolocation';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
@@ -80,7 +82,7 @@ jest.mock('@suite-common/wallet-core', () => ({
     fetchAndUpdateAccountThunk: jest.fn(() => () => Promise.resolve()),
 }));
 
-type State = BroadcastStakingStepThunkState;
+type State = BroadcastStakingStepThunkState & SignStakingStepThunkState;
 type Extra = BroadcastStakingStepThunkDeps & StakingMiddlewareDeps;
 type StakingBlockchain = ReturnType<GetTrezorBlockchain<StakingProductsBlockchainMethod>>;
 type StakingConnect = ReturnType<GetTrezorConnect<StakingProductsConnectMethod>>;
@@ -247,6 +249,7 @@ const createStore = (fees: FeesState = feesState) => {
             device: (state = { ...deviceInitialState, selectedDevice }) => state,
             notifications: (state = []) => state,
             tokenDefinitions: (state = {}) => state,
+            geolocation: geolocationReducer,
             messageSystem: (state = messageSystemInitialState) => state,
         },
     });

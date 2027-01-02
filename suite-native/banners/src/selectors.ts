@@ -15,6 +15,7 @@ import {
     blackFridayHolidayBannerTypes,
 } from '@suite-common/suite-constants';
 import { type FeatureFlagsRootState } from '@suite-native/feature-flags';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { type TradingRootState, selectIsTradingEnabled } from '@suite-native/trading-shared';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
@@ -65,12 +66,20 @@ export const selectIsDefiYieldPromoBannerDisplayed = createMemoizedSelector(
         selectIsDefiYieldPromoBannerClosed,
         selectHasBitcoinOnlyFirmware,
         selectHasOnlyPortfolioDevice,
+        selectIsRegionRestricted,
     ],
-    (bannerMessages, isClosed, hasBitcoinOnlyFirmware, hasOnlyPortfolioDevice) =>
+    (
+        bannerMessages,
+        isClosed,
+        hasBitcoinOnlyFirmware,
+        hasOnlyPortfolioDevice,
+        isRegionRestricted,
+    ) =>
         isPromoBannerFeatureEnabled(bannerMessages, 'defi-yield') &&
         !isClosed &&
         !hasBitcoinOnlyFirmware &&
-        !hasOnlyPortfolioDevice,
+        !hasOnlyPortfolioDevice &&
+        !isRegionRestricted,
 );
 
 export const selectIsEthVaultPromoBannerDisplayed = createMemoizedSelector(
@@ -79,12 +88,20 @@ export const selectIsEthVaultPromoBannerDisplayed = createMemoizedSelector(
         selectIsEthVaultPromoBannerClosed,
         selectHasBitcoinOnlyFirmware,
         selectHasOnlyPortfolioDevice,
+        selectIsRegionRestricted,
     ],
-    (bannerMessages, isClosed, hasBitcoinOnlyFirmware, hasOnlyPortfolioDevice) =>
+    (
+        bannerMessages,
+        isClosed,
+        hasBitcoinOnlyFirmware,
+        hasOnlyPortfolioDevice,
+        isRegionRestricted,
+    ) =>
         isPromoBannerFeatureEnabled(bannerMessages, 'eth-vault') &&
         !isClosed &&
         !hasBitcoinOnlyFirmware &&
-        !hasOnlyPortfolioDevice,
+        !hasOnlyPortfolioDevice &&
+        !isRegionRestricted,
 );
 
 export const selectIsTradingExperiencePromoBannerDisplayed = createMemoizedSelector(

@@ -1,4 +1,5 @@
 export { EarnDeviceConnectionGuard } from './components/earn/EarnDeviceConnectionGuard';
+export { EarnEntryGuard } from './components/earn/EarnEntryGuard';
 export { EarnStackNavigator } from './navigation/EarnStackNavigator';
 export { WrappedNativeTokenStackNavigator } from './navigation/WrappedNativeTokenStackNavigator';
 export { YieldStackNavigator } from './navigation/YieldStackNavigator';

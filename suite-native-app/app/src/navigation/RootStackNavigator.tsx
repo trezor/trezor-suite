@@ -7,6 +7,7 @@ import { BootloaderModeScreen } from '@suite-native/device-bootloader-mode';
 import {
     EarnConsentsScreen,
     EarnDeviceConnectionGuard,
+    EarnEntryGuard,
     HowStakeWorksScreen,
     StakingClaimReviewScreen,
     StakingFormScreen,
@@ -131,6 +132,7 @@ export const RootStackNavigator = () => {
             <RootStack.Screen
                 options={{ title: RootStackRoutes.HowStakeWorksScreen }}
                 name={RootStackRoutes.HowStakeWorksScreen}
+                layout={({ children }) => <EarnEntryGuard>{children}</EarnEntryGuard>}
                 component={HowStakeWorksScreen}
             />
             <RootStack.Screen
@@ -151,6 +153,7 @@ export const RootStackNavigator = () => {
             <RootStack.Screen
                 options={{ title: RootStackRoutes.EarnConsents }}
                 name={RootStackRoutes.EarnConsents}
+                layout={({ children }) => <EarnEntryGuard>{children}</EarnEntryGuard>}
                 component={EarnConsentsScreen}
             />
             <RootStack.Group

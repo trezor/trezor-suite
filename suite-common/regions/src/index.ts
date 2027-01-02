@@ -1,6 +1,7 @@
 export {
     type PresenceCandidate,
     type PresenceDiagnostics,
+    type RegionsRootState,
     selectIsRegionRestricted,
     selectPresenceDiagnostics,
 } from './regionsSelectors';

@@ -219,7 +219,7 @@ export const AssetCard = ({
                             </InfoItem>
 
                             <Row gap={8}>
-                                {isStakeNetwork && (
+                                {!isRegionRestricted && isStakeNetwork && (
                                     <AssetActionButton
                                         symbol={symbol}
                                         data-testid={`@dashboard/asset/${symbol}/stake-button`}

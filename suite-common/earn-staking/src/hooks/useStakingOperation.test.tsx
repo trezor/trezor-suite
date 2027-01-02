@@ -25,6 +25,7 @@ import {
     mockStakingStep,
     mockStakingVoteAllocation,
 } from '@suite-common/earn-staking-common/mocks';
+import { geolocationReducer } from '@suite-common/geolocation';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import type { TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -224,6 +225,7 @@ const renderOperation = ({
                 state,
             notifications: (state = []) => state,
             tokenDefinitions: (state = {}) => state,
+            geolocation: geolocationReducer,
             messageSystem: (state = messageSystemInitialState) => state,
         },
         preloadedState: {

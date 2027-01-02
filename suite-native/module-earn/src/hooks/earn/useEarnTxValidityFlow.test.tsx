@@ -6,6 +6,7 @@ import { useTxValidityTimer } from '@suite-native/transaction-management';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useEarnTxValidityFlow } from './useEarnTxValidityFlow';
+import { mockRestrictedEarnRegion } from '../../../mocks/mockRestrictedEarnRegion';
 
 const mockAccount = mockWalletAccount({
     symbol: asNetworkSymbol('sol'),
@@ -41,6 +42,28 @@ jest.mock('@trezor/connect', () => ({
 
 describe('expired Earn review cancellation', () => {
     beforeEach(() => jest.clearAllMocks());
+
+    it('leaves a restricted stake instead of reopening the device sheet on retry', async () => {
+        const revealConfirmOnTrezorSheet = jest.fn();
+        const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
+        await renderHookWithStoreProvider(
+            () =>
+                useEarnTxValidityFlow({
+                    accountKey: mockAccount.key,
+                    stakeType: 'stake',
+                    revealConfirmOnTrezorSheet,
+                    isPushing: false,
+                }),
+            { services, preloadedState: mockRestrictedEarnRegion },
+        );
+
+        const timer = jest.mocked(useTxValidityTimer).mock.lastCall?.[0];
+        if (!timer) throw new Error('Missing validity timer');
+        await act(() => timer.onRetry());
+
+        expect(mockNavigation.pop).toHaveBeenCalledTimes(1);
+        expect(revealConfirmOnTrezorSheet).not.toHaveBeenCalled();
+    });
 
     it.each([true, false])(
         'reports an explicit timer cancellation only for a signed review (signed=%s)',

@@ -1,6 +1,7 @@
 import { type ReactNode, createContext, useContext } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectIsRegionRestricted } from '@suite/regions';
 import {
     type StakingRootState,
     selectStakingPosition,
@@ -18,6 +19,7 @@ type StakingPositionDetailContextType = {
     descriptor: StakingProductDescriptor;
     position: StakingPosition | null;
     provider: StakingProvider | null;
+    isRegionRestricted: boolean;
 };
 
 const StakingPositionDetailContext = createContext<StakingPositionDetailContextType | undefined>(
@@ -35,6 +37,7 @@ export const StakingPositionDetailProvider = ({
     descriptor,
     children,
 }: StakingPositionDetailProviderProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const position = useSelector((state: StakingRootState) =>
         selectStakingPosition(state, account.key, descriptor.id),
     );
@@ -43,7 +46,7 @@ export const StakingPositionDetailProvider = ({
         selectStakingProvider(state, descriptor.providerId),
     );
 
-    const context = { account, descriptor, position, provider };
+    const context = { account, descriptor, position, provider, isRegionRestricted };
 
     return (
         <StakingPositionDetailContext.Provider value={context}>

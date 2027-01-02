@@ -11,6 +11,7 @@ import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { CompoundRoundedIcon } from '@suite-native/atoms';
 import { type IconName, type IconSize } from '@suite-native/icons';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Color } from '@trezor/theme';
 
@@ -40,6 +41,7 @@ type StakingBadgeProps = {
 };
 
 export const StakingBadge = ({ networkSymbol, accountKey }: StakingBadgeProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const notice = useSelector((state: StakingDeviceRootState) =>
         accountKey === undefined ? null : selectStakingAccountNotice(state, accountKey),
     );
@@ -50,6 +52,9 @@ export const StakingBadge = ({ networkSymbol, accountKey }: StakingBadgeProps) =
                 hasOutdatedProvider,
             ),
     );
+
+    if (isRegionRestricted) return null;
+
     const hasWarning = hasNetworkWarning || notice?.kind === 'outdated-provider';
 
     const stakingIcon = (

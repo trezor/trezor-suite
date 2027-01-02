@@ -53,7 +53,9 @@ import {
     mockStakingProductInfo,
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
-import { messageSystemInitialState } from '@suite-common/message-system';
+import { geolocationActions, geolocationReducer } from '@suite-common/geolocation';
+import { Feature } from '@suite-common/message-system';
+import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockGetIsWindowVisible, mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -249,7 +251,13 @@ const setup = async ({
             modal: modalReducer,
             notifications: (state = []) => state,
             tokenDefinitions: (state = {}) => state,
-            messageSystem: (state = messageSystemInitialState) => state,
+            messageSystem: (
+                state = mockMessageSystemStateWithFeatureFlags(
+                    { [Feature.regions.presenceRestriction]: true },
+                    { [Feature.regions.presenceRestriction]: { countries: ['GB'] } },
+                ),
+            ) => state,
+            geolocation: geolocationReducer,
         },
         // The review modal's decision is a deferred promise, kept in the modal state.
         serializableCheck: {
@@ -495,6 +503,22 @@ describe('submitStakingStepThunk', () => {
         expect(getToasts()).toEqual([]);
         expect(getModal()).toEqual(formModal);
         expect(getStep()?.status).toBe('composed');
+    });
+
+    it('closes the stake form without a device error when the region changes before signing', async () => {
+        const onDevice = jest.fn();
+        const { store, getModal, getToasts, submit } = await setup({
+            signStep: mock<StakingProductAdapter['signStep']>(({ runOnDevice }) =>
+                runOnDevice(onDevice),
+            ),
+        });
+
+        store.dispatch(geolocationActions.setCountryCode('GB'));
+        await submit();
+
+        expect(onDevice).not.toHaveBeenCalled();
+        expect(getToasts()).toEqual([]);
+        expect(getModal()).toBeUndefined();
     });
 
     it('returns to the form with the code of a signing the product refused', async () => {

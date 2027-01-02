@@ -7,7 +7,7 @@ import { useYieldVaultDetail } from './useYieldVaultDetail';
 import { EarnPositionBalanceCard } from '../../common/position/EarnPositionBalanceCard';
 
 export const YieldVaultDetailBalanceCard = () => {
-    const { account, vault, receiptToken, fiatAmount, hasDepositableBalance } =
+    const { account, vault, receiptToken, fiatAmount, hasDepositableBalance, isRegionRestricted } =
         useYieldVaultDetail();
 
     const icon = (
@@ -24,7 +24,7 @@ export const YieldVaultDetailBalanceCard = () => {
     const actions = <YieldVaultDetailBalanceCardActions />;
 
     const bottomContent =
-        hasDepositableBalance && vault.status.enter ? (
+        !isRegionRestricted && hasDepositableBalance && vault.status.enter ? (
             <YieldVaultDetailBalanceCardPromo />
         ) : undefined;
 

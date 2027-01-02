@@ -1,5 +1,6 @@
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey, type BaseStakeType } from '@suite-common/wallet-types';
+import { type RegionsRootState, selectIsRegionRestricted } from '@suite-native/regions';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
@@ -19,6 +20,7 @@ import { type SignStakeTransactionRejectValue } from '../../types';
 const LOG_PREFIX = 'signStakeTransactionThunk';
 
 export type SignStakeTransactionThunkState = AccountsRootState &
+    RegionsRootState &
     SignEthereumStakingTransactionThunkState &
     SignSolanaStakingTransactionThunkState;
 
@@ -48,6 +50,10 @@ export const signStakeTransactionThunk = createThunk<
             error: 'sign-transaction-failed',
             message: 'Account not found.',
         });
+    }
+
+    if (args.stakeType === 'stake' && selectIsRegionRestricted(thunkApi.getState())) {
+        return thunkApi.rejectWithValue({ error: 'earn-region-restricted' });
     }
 
     if (account.networkType === 'ethereum') {

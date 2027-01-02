@@ -76,11 +76,15 @@ export const getYieldDepositCompleteRows = ({
     sentAmount,
 }: GetYieldDepositCompleteRowsParams): EarnCompleteSummaryRow[] => [
     getYieldCompleteStatusRow(),
-    {
-        key: 'apy',
-        label: <Translation id="earn.yieldCompleteScreen.apy" />,
-        value: apyValue,
-    },
+    ...(apyValue
+        ? [
+              {
+                  key: 'apy',
+                  label: <Translation id="earn.yieldCompleteScreen.apy" />,
+                  value: apyValue,
+              },
+          ]
+        : []),
     {
         key: 'sent',
         label: <Translation id="earn.yieldCompleteScreen.deposited" />,

@@ -7,6 +7,7 @@ import { Translation } from '@suite-native/intl';
 import { ContextMessage } from '@suite-native/message-system';
 import { Screen } from '@suite-native/navigation';
 
+import { EarnEntryGuard } from '../../components/earn/EarnEntryGuard';
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
 import { YieldAmountInputCard } from '../../components/yield/YieldAmountInputCard';
 import { YieldDepositApprovalLimitBottomSheet } from '../../components/yield/YieldDepositApprovalLimitBottomSheet';
@@ -24,7 +25,7 @@ export const YieldDepositApprovalScreen = () => {
     const controller = useYieldDepositApprovalController();
 
     if (controller.status !== 'ready') {
-        return null;
+        return <EarnEntryGuard />;
     }
 
     const {
@@ -161,18 +162,6 @@ export const YieldDepositApprovalScreen = () => {
                     </VStack>
                 </Form>
             </Box>
-            <YieldSessionPendingModal
-                pendingModal={pendingModal}
-                accountLabel={accountLabel}
-                accountSymbol={account.symbol}
-                amount={pendingModalAmount}
-                amountLabel={<Translation id="earn.yieldDepositFlowScreen.approvalLimit" />}
-                amountTokenContract={tokenContract}
-                withAmountSymbol={!pendingModal?.pendingTransaction.isAmountUnlimited}
-                title={<Translation id="moduleTrading.tradingConfirmationScreen.approveTitle" />}
-                vaultName={yieldFlowData.vaultTokenName}
-                vaultTokenContract={tokenContract}
-            />
             <YieldDepositApprovalLimitBottomSheet
                 ref={approvalLimitSheet.bottomSheetRef}
                 accountSymbol={account.symbol}
@@ -186,7 +175,19 @@ export const YieldDepositApprovalScreen = () => {
 
     return (
         <TokenMetadataProvider sources={yieldFlowDataToTokenMetadataSources(yieldFlowData)}>
-            {content}
+            <EarnEntryGuard>{content}</EarnEntryGuard>
+            <YieldSessionPendingModal
+                pendingModal={pendingModal}
+                accountLabel={accountLabel}
+                accountSymbol={account.symbol}
+                amount={pendingModalAmount}
+                amountLabel={<Translation id="earn.yieldDepositFlowScreen.approvalLimit" />}
+                amountTokenContract={tokenContract}
+                withAmountSymbol={!pendingModal?.pendingTransaction.isAmountUnlimited}
+                title={<Translation id="moduleTrading.tradingConfirmationScreen.approveTitle" />}
+                vaultName={yieldFlowData.vaultTokenName}
+                vaultTokenContract={tokenContract}
+            />
         </TokenMetadataProvider>
     );
 };

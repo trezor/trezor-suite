@@ -15,12 +15,14 @@ type SignTronContractParams = {
     account: Account;
     device: TrezorDevice;
     contract: TronStakingContract;
+    canSign?: () => boolean;
 };
 
 const prepareAndSignTronContract = async ({
     account,
     device,
     contract,
+    canSign,
 }: SignTronContractParams): Promise<SignTronContractResult> => {
     const blockchainInfo = await TrezorBlockchain.getInfo({
         coin: asCoinSymbol(account.symbol),
@@ -44,6 +46,11 @@ const prepareAndSignTronContract = async ({
     }
 
     const { ref_block_bytes, ref_block_hash, expiration, timestamp } = composed.payload;
+
+    // Consent and network calls can outlive permission to vote.
+    if (canSign && !canSign()) {
+        return { error: { kind: 'cancelled' } };
+    }
 
     const signed = await TrezorConnect.tronSignTransaction({
         device: {

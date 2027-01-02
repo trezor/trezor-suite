@@ -452,7 +452,9 @@ const TokenRowBasicActions = ({
                         icon: PlusIcon,
                         onClick: navigateToYieldDeposit,
                         isDisabled: type === 'defi' ? isDepositButtonDisabled : true,
-                        isHidden: type === 'defi' ? !isBelowTablet : !isErc4626(token),
+                        isHidden:
+                            isRegionRestricted ||
+                            (type === 'defi' ? !isBelowTablet : !isErc4626(token)),
                     },
                     {
                         label: <Translation id="TR_EARN_YIELD_WITHDRAW" />,
@@ -552,19 +554,21 @@ const TokenRowBasicActions = ({
                     <>
                         {type === 'defi' ? (
                             <ButtonGroup intent="neutral" priority="secondary">
-                                <IconButton
-                                    icon={PlusIcon}
-                                    isDisabled={isDepositButtonDisabled}
-                                    onClick={navigateToYieldDeposit}
-                                    data-testid="@trading/tokens/yield-deposit-button"
-                                    tooltip={{
-                                        content: isDepositButtonDisabled ? (
-                                            <Translation id="TR_DEFI_NO_VAULT_TOOLTIP" />
-                                        ) : (
-                                            <Translation id="TR_EARN_YIELD_DEPOSIT_BUTTON" />
-                                        ),
-                                    }}
-                                />
+                                {isRegionRestricted ? null : (
+                                    <IconButton
+                                        icon={PlusIcon}
+                                        isDisabled={isDepositButtonDisabled}
+                                        onClick={navigateToYieldDeposit}
+                                        data-testid="@trading/tokens/yield-deposit-button"
+                                        tooltip={{
+                                            content: isDepositButtonDisabled ? (
+                                                <Translation id="TR_DEFI_NO_VAULT_TOOLTIP" />
+                                            ) : (
+                                                <Translation id="TR_EARN_YIELD_DEPOSIT_BUTTON" />
+                                            ),
+                                        }}
+                                    />
+                                )}
 
                                 <IconButton
                                     icon={MinusIcon}

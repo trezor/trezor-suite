@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { isFulfilled } from '@reduxjs/toolkit';
@@ -16,12 +17,14 @@ import {
     type YieldStackParamList,
     YieldStackRoutes,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useRefreshYieldDepositAllowanceOnIdle } from './useRefreshYieldDepositAllowanceOnIdle';
 import { useShowYieldAlert } from './useShowYieldAlert';
 import { useShowYieldTransactionFailureAlert } from './useShowYieldTransactionFailureAlert';
+import { useYieldAllowanceConfirmation } from './useYieldAllowanceConfirmation';
 import { type YieldAllowanceFeeTransaction, useYieldAllowanceFees } from './useYieldAllowanceFees';
 import { useYieldFlowAnalytics } from './useYieldFlowAnalytics';
 import { useYieldPendingTransaction } from './useYieldPendingTransaction';
@@ -39,6 +42,7 @@ type NavigationProps = StackNavigationProps<
 export const useYieldDepositRevokeScreen = () => {
     const route = useRoute<RouteProps>();
     const navigation = useNavigation<NavigationProps>();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { dispatch } = useServices(injectDispatch);
     const isFocused = useIsFocused();
     const showYieldAlert = useShowYieldAlert();
@@ -111,6 +115,7 @@ export const useYieldDepositRevokeScreen = () => {
     const hasPreparedRevokeTransaction = revokeFeeTransaction !== null;
     const isRevokeFeeReadyForReview = hasPreparedRevokeTransaction && isAllowanceFeeReady;
     const shouldPrepareRevokeTransaction =
+        !isRegionRestricted &&
         hasApprovedAllowanceAmount &&
         hasRevokeRequestAmount &&
         !hasRequestedRevokePreparation &&
@@ -129,11 +134,13 @@ export const useYieldDepositRevokeScreen = () => {
     });
 
     const shouldShowRevokePreparationError =
+        !isRegionRestricted &&
         hasRequestedRevokePreparation &&
         !isPreparingRevoke &&
         !hasPreparedRevokeTransaction &&
         !!session?.error;
     const shouldShowMissingAmountError =
+        !isRegionRestricted &&
         resolutionStatus === 'resolved' &&
         allowanceStatus === 'loaded' &&
         !hasApprovedAllowanceAmount &&
@@ -166,6 +173,10 @@ export const useYieldDepositRevokeScreen = () => {
         route.params.tokenContract,
         route.params.yieldId,
     ]);
+    const { isConfirmed, onConfirmed } = useYieldAllowanceConfirmation({
+        canContinue: isFocused && !isRegionRestricted && resolutionStatus === 'resolved',
+        onContinue: handleRevokeConfirmed,
+    });
     const handleMissingAmountAlertPress = useCallback(() => {
         navigation.goBack();
     }, [navigation]);
@@ -175,7 +186,7 @@ export const useYieldDepositRevokeScreen = () => {
         flowKey,
         flowType: 'deposit',
         isScreenFocused: isFocused,
-        onRevokeConfirmed: handleRevokeConfirmed,
+        onRevokeConfirmed: onConfirmed,
         pendingTransaction: revokePendingTransaction,
         vault: yieldFlowData.vault,
     });
@@ -186,7 +197,12 @@ export const useYieldDepositRevokeScreen = () => {
     });
 
     useEffect(() => {
-        if (!isFocused || !shouldShowMissingAmountError || hasShownMissingAmountError) {
+        if (
+            isConfirmed ||
+            !isFocused ||
+            !shouldShowMissingAmountError ||
+            hasShownMissingAmountError
+        ) {
             return;
         }
 
@@ -200,6 +216,7 @@ export const useYieldDepositRevokeScreen = () => {
     }, [
         handleMissingAmountAlertPress,
         hasShownMissingAmountError,
+        isConfirmed,
         isFocused,
         shouldShowMissingAmountError,
         showYieldAlert,

@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
@@ -38,6 +39,7 @@ import {
     type StackNavigationProps,
     YieldStackRoutes,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { useServices } from '@trezor/dependency-injection';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { BigNumber } from '@trezor/utils';
@@ -67,6 +69,7 @@ export const YieldVaultDetailScreenContent = ({
     account,
     yieldToken,
 }: YieldVaultDetailScreenContentProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { applyStyle } = useNativeStyles();
     const navigation = useNavigation<NavigationProps>();
     const { analytics } = useServices(injectNativeAnalytics);
@@ -111,15 +114,16 @@ export const YieldVaultDetailScreenContent = ({
     }, [account, depositedSharesAmount, vault, token]);
 
     const yearlyRewards = useMemo(() => {
-        if (!depositedPosition?.balance || !vault?.rewardRate?.total) {
+        if (isRegionRestricted || !depositedPosition?.balance || !vault?.rewardRate?.total) {
             return null;
         }
 
         return new BigNumber(depositedPosition.balance).times(vault.rewardRate.total).toString();
-    }, [depositedPosition, vault]);
+    }, [depositedPosition, vault, isRegionRestricted]);
 
     const potentialRewards = useMemo(() => {
         if (
+            isRegionRestricted ||
             !token?.balance ||
             !depositedPosition?.balance ||
             !depositedPosition?.tokenSymbol ||
@@ -144,7 +148,7 @@ export const YieldVaultDetailScreenContent = ({
             potentialRewards: potentialRewardsValue,
             additionalDepositAmount,
         };
-    }, [account, vault, token, depositedPosition]);
+    }, [account, vault, token, depositedPosition, isRegionRestricted]);
 
     const onDepositPress = useCallback(() => {
         if (!vault?.token.address) {
@@ -399,36 +403,40 @@ export const YieldVaultDetailScreenContent = ({
                         </VStack>
                     )}
 
-                    <HStack
-                        justifyContent="space-between"
-                        style={applyStyle(stakedSectionStyleWithBorder)}
-                    >
-                        {apyValue ? (
-                            <ApyDottedUnderline onPress={openApyBreakdownBottomSheet}>
+                    {!isRegionRestricted && (
+                        <HStack
+                            justifyContent="space-between"
+                            style={applyStyle(stakedSectionStyleWithBorder)}
+                        >
+                            {apyValue ? (
+                                <ApyDottedUnderline onPress={openApyBreakdownBottomSheet}>
+                                    <Text variant="body-sm">
+                                        <Translation
+                                            id="earn.apyPercentage"
+                                            values={{ apy: apyValue }}
+                                        />
+                                    </Text>
+                                </ApyDottedUnderline>
+                            ) : (
                                 <Text variant="body-sm">
-                                    <Translation
-                                        id="earn.apyPercentage"
-                                        values={{ apy: apyValue }}
-                                    />
+                                    <Translation id="earn.apyNotAvailable" />
                                 </Text>
-                            </ApyDottedUnderline>
-                        ) : (
-                            <Text variant="body-sm">
-                                <Translation id="earn.apyNotAvailable" />
-                            </Text>
-                        )}
+                            )}
 
-                        <Text variant="body-sm">
-                            <Translation id="earn.rewardsEveryBlock" />
-                        </Text>
-                    </HStack>
+                            <Text variant="body-sm">
+                                <Translation id="earn.rewardsEveryBlock" />
+                            </Text>
+                        </HStack>
+                    )}
 
                     <HStack spacing="sp12" style={applyStyle(stakedSectionStyle)}>
-                        <Box flex={1}>
-                            <Button iconRight="arrowUp" size="medium" onPress={onDepositPress}>
-                                <Translation id="moduleAccounts.accountDetail.yield.deposit" />
-                            </Button>
-                        </Box>
+                        {!isRegionRestricted && (
+                            <Box flex={1}>
+                                <Button iconRight="arrowUp" size="medium" onPress={onDepositPress}>
+                                    <Translation id="moduleAccounts.accountDetail.yield.deposit" />
+                                </Button>
+                            </Box>
+                        )}
 
                         <Box flex={1}>
                             <Button iconRight="arrowDown" size="medium" onPress={onWithdrawPress}>
@@ -445,12 +453,14 @@ export const YieldVaultDetailScreenContent = ({
                 </Text>
             </Box>
 
-            <YieldApyBreakdownBottomSheet
-                ref={apyBreakdownBottomSheetRef}
-                onClose={closeApyBreakdownBottomSheet}
-                account={account}
-                vault={vault}
-            />
+            {!isRegionRestricted && (
+                <YieldApyBreakdownBottomSheet
+                    ref={apyBreakdownBottomSheetRef}
+                    onClose={closeApyBreakdownBottomSheet}
+                    account={account}
+                    vault={vault}
+                />
+            )}
         </>
     );
 

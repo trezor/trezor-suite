@@ -1,4 +1,7 @@
+import { useSelector } from 'react-redux';
+
 import { VStack } from '@suite-native/atoms';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { AssetDetailBalanceSection } from './AssetDetailBalanceSection';
 import { AssetDetailDiscoveryFailedBanner } from './AssetDetailDiscoveryFailedBanner';
@@ -10,16 +13,20 @@ import { AssetDetailStakingBanner } from './AssetDetailStakingBanner';
 import { AssetDetailYieldBanner } from './AssetDetailYieldBanner';
 import { AssetDetailYieldPositionSection } from './AssetDetailYieldPositionSection';
 
-export const AssetDetailHeader = () => (
-    <VStack spacing="sp20">
-        <AssetDetailDiscoveryFailedBanner />
-        <AssetDetailHiddenBanner />
-        <AssetDetailPriceSection />
-        <AssetDetailBalanceSection />
-        <AssetDetailEarnSection />
-        <AssetDetailYieldPositionSection />
-        <AssetDetailStakingBanner />
-        <AssetDetailYieldBanner />
-        <AssetDetailLimitedHistoryBanner />
-    </VStack>
-);
+export const AssetDetailHeader = () => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
+
+    return (
+        <VStack spacing="sp20">
+            <AssetDetailDiscoveryFailedBanner />
+            <AssetDetailHiddenBanner />
+            <AssetDetailPriceSection />
+            <AssetDetailBalanceSection />
+            <AssetDetailEarnSection />
+            <AssetDetailYieldPositionSection />
+            {!isRegionRestricted && <AssetDetailStakingBanner />}
+            {!isRegionRestricted && <AssetDetailYieldBanner />}
+            <AssetDetailLimitedHistoryBanner />
+        </VStack>
+    );
+};

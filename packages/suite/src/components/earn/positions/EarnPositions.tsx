@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectIsRegionRestricted } from '@suite/regions';
 import {
     selectDeviceStakingPositionsCount,
     useRefreshStakingProductInfo,
@@ -14,11 +15,13 @@ import { Column } from '@trezor/components';
 
 import { EarnPositionsEmptyState } from './EarnPositionsEmptyState';
 import { EarnPositionsFeedback } from './EarnPositionsFeedback';
+import { RestrictedEarnHeader } from './RestrictedEarnHeader';
 import { StakingPositions } from './staking/StakingPositions';
 import { YieldPositions } from './yield/YieldPositions';
 
 export const EarnPositions = () => {
     useRefreshStakingProductInfo();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
 
     const { yieldOpportunities, isLoading, isError } = useYieldOpportunities();
 
@@ -36,13 +39,14 @@ export const EarnPositions = () => {
     return (
         <Column alignItems="center">
             <Column width="100%" maxWidth={800} gap={32}>
+                {isRegionRestricted && <RestrictedEarnHeader />}
                 {isEmpty ? (
                     <EarnPositionsEmptyState />
                 ) : (
                     <>
                         <StakingPositions />
                         <YieldPositions />
-                        {hasPositions && <EarnPositionsFeedback />}
+                        {hasPositions && !isRegionRestricted && <EarnPositionsFeedback />}
                     </>
                 )}
             </Column>

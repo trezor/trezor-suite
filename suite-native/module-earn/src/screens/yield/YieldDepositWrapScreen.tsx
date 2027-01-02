@@ -7,6 +7,7 @@ import { Translation } from '@suite-native/intl';
 import { ContextMessage } from '@suite-native/message-system';
 import { Screen } from '@suite-native/navigation';
 
+import { EarnEntryGuard } from '../../components/earn/EarnEntryGuard';
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
 import { WrappedNativeFeeReserveBanner } from '../../components/earn/WrappedNativeFeeReserveBanner';
 import { WrappedNativeTokenAmountInputCard } from '../../components/earn/WrappedNativeTokenAmountInputCard';
@@ -23,7 +24,7 @@ export const YieldDepositWrapScreen = () => {
     const controller = useYieldDepositWrapController();
 
     if (controller.status !== 'ready') {
-        return null;
+        return <EarnEntryGuard />;
     }
 
     const {
@@ -149,6 +150,13 @@ export const YieldDepositWrapScreen = () => {
                     </VStack>
                 </Form>
             </Box>
+            <YieldSessionTxSimulationSheet account={account} flow="wrap" sheet={simulationSheet} />
+        </Screen>
+    );
+
+    return (
+        <TokenMetadataProvider sources={yieldFlowDataToTokenMetadataSources(yieldFlowData)}>
+            <EarnEntryGuard>{content}</EarnEntryGuard>
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
                 accountLabel={accountLabel}
@@ -158,13 +166,6 @@ export const YieldDepositWrapScreen = () => {
                 vaultName={yieldFlowData.vaultTokenName}
                 vaultTokenContract={tokenContract}
             />
-            <YieldSessionTxSimulationSheet account={account} flow="wrap" sheet={simulationSheet} />
-        </Screen>
-    );
-
-    return (
-        <TokenMetadataProvider sources={yieldFlowDataToTokenMetadataSources(yieldFlowData)}>
-            {content}
         </TokenMetadataProvider>
     );
 };

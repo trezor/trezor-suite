@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { type TranslationKey, useTranslation } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { redactNumericalSubstring, selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import {
     type StakingPositionNotice,
@@ -81,10 +82,13 @@ const getStakingBadgeContent = (
 
 export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeProps) => {
     const { translationString } = useTranslation();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isDiscreetMode = useSelector(selectIsDiscreteModeActive);
     const notice = useSelector((state: StakingRootState) =>
         selectStakingAccountNotice(state, account.key),
     );
+    if (isRegionRestricted) return null;
+
     const { tooltipId, labelId, icon, additionalIcon, intent, voteCount } = getStakingBadgeContent(
         notice,
         account,

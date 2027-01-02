@@ -9,6 +9,7 @@ import { TronStakeComplete } from './complete/TronStakeComplete';
 import { TronStakeSummaryCard } from './complete/TronStakeSummaryCard';
 import { TronFreezeStep } from './freeze/TronFreezeStep';
 import { useTronStakeFlow } from './hooks/useTronStakeFlow';
+import { TronRestrictedVoteStatus } from './vote/TronRestrictedVoteStatus';
 import { TronVoteStep } from './vote/TronVoteStep';
 import { TronVoteStepTitle } from './vote/TronVoteStepTitle';
 
@@ -18,7 +19,7 @@ interface TronStakeProps {
 
 export const TronStake = ({ account }: TronStakeProps) => {
     const context = useTronStakeFlow({ account, flow: 'stake' });
-    const { step } = context.actions;
+    const { step, isFreezeOnly, isRegionRestricted } = context.actions;
 
     const stakeSteps: readonly TronStakeStepId[] = TRON_FLOW_STEPS.stake;
     const currentStepIndex = stakeSteps.indexOf(step);
@@ -36,26 +37,64 @@ export const TronStake = ({ account }: TronStakeProps) => {
         <TronStakeContext.Provider value={context}>
             <Column alignItems="center">
                 <Column gap={24} width="100%" maxWidth={500}>
-                    {step === 'complete' ? (
+                    {step === 'complete' && (
                         <TronStakeComplete
                             account={account}
                             flow="stake"
                             productId={context.actions.productId}
-                            heading={<Translation id="TR_EARN_TRON_STAKE_COMPLETE" />}
-                            description={
+                            heading={
                                 <Translation
-                                    id="TR_EARN_TRON_STAKE_COMPLETE_DESCRIPTION"
+                                    id={
+                                        isFreezeOnly
+                                            ? 'TR_EARN_TRON_FREEZE_COMPLETE'
+                                            : 'TR_EARN_TRON_STAKE_COMPLETE'
+                                    }
+                                />
+                            }
+                            description={
+                                isRegionRestricted ? (
+                                    <Translation
+                                        id={
+                                            isFreezeOnly
+                                                ? 'TR_EARN_TRON_NUTSHELL_UNSTAKE'
+                                                : 'TR_EARN_TRON_VOTE_COMPLETE_DESCRIPTION'
+                                        }
+                                    />
+                                ) : (
+                                    <Translation
+                                        id="TR_EARN_TRON_STAKE_COMPLETE_DESCRIPTION"
+                                        values={{
+                                            displaySymbol: (
+                                                <AssetSymbol networkSymbol={account.symbol} />
+                                            ),
+                                        }}
+                                    />
+                                )
+                            }
+                        >
+                            <TronStakeSummaryCard />
+                        </TronStakeComplete>
+                    )}
+                    {step === 'freeze' && isRegionRestricted && (
+                        <>
+                            <Text
+                                typographyStyle="headline-md"
+                                data-testid="@staking/tron-stake/title"
+                            >
+                                <Translation
+                                    id="TR_EARN_TRON_FREEZE_STEP_TITLE"
                                     values={{
                                         displaySymbol: (
                                             <AssetSymbol networkSymbol={account.symbol} />
                                         ),
                                     }}
                                 />
-                            }
-                        >
-                            <TronStakeSummaryCard />
-                        </TronStakeComplete>
-                    ) : (
+                            </Text>
+                            <TronFreezeStep />
+                        </>
+                    )}
+                    {step === 'vote' && isRegionRestricted && <TronRestrictedVoteStatus />}
+                    {step !== 'complete' && !isRegionRestricted && (
                         <>
                             <Text
                                 typographyStyle="headline-md"

@@ -1,5 +1,6 @@
 import { AssetItemIdentityLayout } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { useNetworkStakingRate } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
 import { type AccountKey, type AssetBalance } from '@suite-common/wallet-types';
@@ -11,6 +12,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { AssetTableRowView } from '#src/components/wallet/assets/AssetTableRowView';
 import { StakingRateText } from '#src/components/wallet/assets/StakingRateText';
 import { useOpenAccountStaking } from '#src/components/wallet/assets/useOpenAccountStaking';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AccountStakingRowProps = {
     accountKey: AccountKey;
@@ -29,6 +31,7 @@ export const AccountStakingRow = ({
     balance,
 }: AccountStakingRowProps) => {
     const { NetworkNameFormatter } = useFormatters();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const openAccountStaking = useOpenAccountStaking({ from: 'account-overview' });
     const { rate, rateKind } = useNetworkStakingRate({ networkSymbol, accountKey });
 
@@ -43,6 +46,7 @@ export const AccountStakingRow = ({
                     secondaryContent={<NetworkNameFormatter value={networkSymbol} />}
                     data-testid="@dashboard/home-asset/name"
                     badge={
+                        !isRegionRestricted &&
                         isApyAvailable(rate) &&
                         rateKind !== null && (
                             <Badge intent="brand" size="small">

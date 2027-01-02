@@ -10,6 +10,7 @@
             "path": "../../suite-common/wallet-types"
         },
         { "path": "../../suite/modal" },
+        { "path": "../../suite/regions" },
         { "path": "../../suite/tor" },
         { "path": "../../packages/connect" },
         {

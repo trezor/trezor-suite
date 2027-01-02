@@ -8,6 +8,7 @@ import {
 } from '@suite-native/navigation';
 
 import { EarnDeviceConnectionGuard } from '../components/earn/EarnDeviceConnectionGuard';
+import { EarnEntryGuard } from '../components/earn/EarnEntryGuard';
 import { YieldFlowExitAnalyticsProvider } from '../components/yield/YieldFlowExitAnalyticsProvider';
 import { HowYieldWorksScreen } from '../screens/yield/HowYieldWorksScreen';
 import { YieldClaimCompleteScreen } from '../screens/yield/YieldClaimCompleteScreen';
@@ -40,26 +41,25 @@ export const YieldStackNavigator = () => {
                 screenOptions={stackNavigationOptionsConfig}
                 initialRouteName={YieldStackRoutes.HowYieldWorks}
             >
-                <YieldStack.Screen
-                    options={{ title: YieldStackRoutes.HowYieldWorks }}
-                    name={YieldStackRoutes.HowYieldWorks}
-                    component={HowYieldWorksScreen}
-                />
-                <YieldStack.Screen
-                    options={{ title: YieldStackRoutes.YieldConsents }}
-                    name={YieldStackRoutes.YieldConsents}
-                    component={YieldConsentsScreen}
-                />
-                <YieldStack.Screen
-                    options={{ title: YieldStackRoutes.YieldClaim }}
-                    name={YieldStackRoutes.YieldClaim}
-                    component={YieldClaimScreen}
-                />
-                <YieldStack.Screen
-                    options={{ title: YieldStackRoutes.YieldClaimComplete }}
-                    name={YieldStackRoutes.YieldClaimComplete}
-                    component={YieldClaimCompleteScreen}
-                />
+                <YieldStack.Group
+                    screenLayout={({ children }) => <EarnEntryGuard>{children}</EarnEntryGuard>}
+                >
+                    <YieldStack.Screen
+                        options={{ title: YieldStackRoutes.HowYieldWorks }}
+                        name={YieldStackRoutes.HowYieldWorks}
+                        component={HowYieldWorksScreen}
+                    />
+                    <YieldStack.Screen
+                        options={{ title: YieldStackRoutes.YieldConsents }}
+                        name={YieldStackRoutes.YieldConsents}
+                        component={YieldConsentsScreen}
+                    />
+                    <YieldStack.Screen
+                        options={{ title: YieldStackRoutes.YieldDepositNoBalance }}
+                        name={YieldStackRoutes.YieldDepositNoBalance}
+                        component={YieldDepositNoBalanceScreen}
+                    />
+                </YieldStack.Group>
                 <YieldStack.Screen
                     options={{ title: YieldStackRoutes.YieldDepositWrap }}
                     name={YieldStackRoutes.YieldDepositWrap}
@@ -76,14 +76,19 @@ export const YieldStackNavigator = () => {
                     component={YieldDepositScreen}
                 />
                 <YieldStack.Screen
-                    options={{ title: YieldStackRoutes.YieldDepositNoBalance }}
-                    name={YieldStackRoutes.YieldDepositNoBalance}
-                    component={YieldDepositNoBalanceScreen}
-                />
-                <YieldStack.Screen
                     options={{ title: YieldStackRoutes.YieldDepositRevoke }}
                     name={YieldStackRoutes.YieldDepositRevoke}
                     component={YieldDepositRevokeScreen}
+                />
+                <YieldStack.Screen
+                    options={{ title: YieldStackRoutes.YieldClaim }}
+                    name={YieldStackRoutes.YieldClaim}
+                    component={YieldClaimScreen}
+                />
+                <YieldStack.Screen
+                    options={{ title: YieldStackRoutes.YieldClaimComplete }}
+                    name={YieldStackRoutes.YieldClaimComplete}
+                    component={YieldClaimCompleteScreen}
                 />
                 <YieldStack.Screen
                     options={{ title: YieldStackRoutes.YieldWithdraw }}

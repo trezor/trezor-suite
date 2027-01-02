@@ -6,10 +6,9 @@ import { combineReducers } from '@reduxjs/toolkit';
 import { type DeviceRootState, deviceInitialState } from '@suite-common/device';
 import type { StakingProductId } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
-import {
-    type MessageSystemRootState,
-    messageSystemInitialState,
-} from '@suite-common/message-system';
+import { geolocationReducer } from '@suite-common/geolocation';
+import { messageSystemInitialState } from '@suite-common/message-system';
+import type { RegionsRootState } from '@suite-common/regions';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -19,7 +18,7 @@ import type { StakingDep } from '../stakingServices';
 import { type StakingRootState, stakingReducer } from '../state/stakingReducer';
 
 type HookDeps = { services: StakingDep };
-type HookState = StakingRootState & MessageSystemRootState & DeviceRootState;
+type HookState = StakingRootState & RegionsRootState & DeviceRootState;
 
 const eth = mockStakingProductDescriptor();
 
@@ -27,6 +26,7 @@ const renderStakingAccess = (productId: StakingProductId | null) => {
     const { services } = createTestCompositionRoot<HookDeps, HookState>({
         reducer: {
             earn: combineReducers({ staking: stakingReducer }),
+            geolocation: geolocationReducer,
             messageSystem: (state = messageSystemInitialState) => state,
             device: (state = deviceInitialState) => state,
         },

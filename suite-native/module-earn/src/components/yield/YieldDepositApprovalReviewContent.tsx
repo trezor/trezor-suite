@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type YieldFlowResolvedData } from '@suite-common/wallet-core';
 import { type AllowanceLimitType, type AllowanceTransactionType } from '@suite-common/wallet-types';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { TransactionReviewScreen } from '@suite-native/transaction-review';
 
 import { YieldTransactionReviewSummaryCard } from './YieldTransactionReviewSummaryCard';
@@ -19,6 +21,7 @@ import {
     getYieldReviewSummaryState,
     getYieldStatefulReviewOutputs,
 } from '../../utils/yield/yieldReviewOutputUtils';
+import { EarnRegionRestrictedScreen } from '../earn/EarnEntryGuard';
 
 type YieldDepositApprovalReviewContentProps = {
     approvalLimitType?: AllowanceLimitType;
@@ -83,15 +86,24 @@ export const YieldDepositApprovalReviewContent = ({
         });
     }, [device, flowData.account, reviewTransaction, transactionType, vaultName]);
 
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
+    const isApprovalBlocked =
+        isRegionRestricted && !review.isApprovalSigned && !review.isSigningApproval;
+
     useYieldReviewSheetAutoStart({
         closeSheet,
         hasLeftReview,
         isSigned: review.isApprovalSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
         revealConfirmOnTrezorSheet,
-        shouldAutoStartReview: review.isApprovalReviewReady && !review.isSigningApproval,
+        shouldAutoStartReview:
+            review.isApprovalReviewReady && !review.isSigningApproval && !isApprovalBlocked,
         startReview: review.startApprovalReview,
     });
+
+    if (isApprovalBlocked) {
+        return <EarnRegionRestrictedScreen />;
+    }
 
     const reviewOutputs = preview
         ? getYieldStatefulReviewOutputs({

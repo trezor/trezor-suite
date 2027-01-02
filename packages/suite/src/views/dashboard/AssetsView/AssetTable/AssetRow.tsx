@@ -196,7 +196,7 @@ export const AssetRow = memo(
                     </Table.Cell>
                     <Table.Cell align="end" colSpan={2}>
                         <Row gap={16}>
-                            {isStakeNetwork && (
+                            {!isRegionRestricted && isStakeNetwork && (
                                 <AssetActionButton
                                     symbol={symbol}
                                     onClick={onStakeButtonClick}

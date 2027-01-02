@@ -18,6 +18,7 @@ import { useStakingDetailNavigation, useStakingNavigateAnalytics } from '@suite-
 import { CompactCryptoAmountFormatter } from '@suite-native/formatters';
 import { TokenIcon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { ApyValue } from '../earn/ApyValue';
 import { EarnAccountCardLayout } from '../earn/EarnAccountCardLayout';
@@ -29,6 +30,7 @@ type StakingPositionCardProps = {
 };
 
 export const StakingPositionCard = ({ entry, onClose }: StakingPositionCardProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { PercentageFormatter } = useFormatters();
     const { accountKey, position, descriptor } = entry;
     const { networkSymbol: symbol } = descriptor;
@@ -113,6 +115,7 @@ export const StakingPositionCard = ({ entry, onClose }: StakingPositionCardProps
                 />
             }
             valueDescription={
+                !isRegionRestricted &&
                 isRateShown &&
                 (hasOutdatedProvider ? (
                     <ZeroApyBadge />
@@ -123,6 +126,7 @@ export const StakingPositionCard = ({ entry, onClose }: StakingPositionCardProps
                 ))
             }
             alerts={
+                !isRegionRestricted &&
                 notice?.kind === 'votes-left' && (
                     <EarnTronVotingAlert votesRemaining={notice.count} />
                 )

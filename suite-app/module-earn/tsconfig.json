@@ -4,6 +4,7 @@
     "include": [".", "**/*.json"],
     "references": [
         { "path": "../../suite/intl" },
+        { "path": "../../suite/regions" },
         { "path": "../../suite/router" },
         {
             "path": "../../packages/dependency-injection"

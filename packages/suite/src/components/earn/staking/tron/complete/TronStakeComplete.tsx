@@ -10,6 +10,8 @@ import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingP
 import { EarnFlowComplete } from '#src/components/earn/common/EarnFlowComplete';
 import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedbackCard';
 
+import { useTronStakeContext } from '../TronStakeContext';
+
 interface TronStakeCompleteProps {
     account: Account;
     flow: TronFlow;
@@ -28,6 +30,7 @@ export const TronStakeComplete = ({
     children,
 }: TronStakeCompleteProps) => {
     const { dispatch } = useServices(injectDispatch);
+    const { actions } = useTronStakeContext();
 
     const handleBackToOverview = () =>
         dispatch(goToStakingPositionThunk({ accountKey: account.key, replace: true }));
@@ -41,11 +44,13 @@ export const TronStakeComplete = ({
             descriptionTestId="@staking/tron-complete/description"
             backButtonTestId="@staking/tron-complete/back-to-overview-button"
             feedback={
-                <EarnFlowFeedbackCard
-                    featureTitleId="TR_EARN_STAKING"
-                    context={flow}
-                    feedbackContext={{ feature: 'staking', productId: productId ?? undefined }}
-                />
+                !actions.isRegionRestricted && (
+                    <EarnFlowFeedbackCard
+                        featureTitleId="TR_EARN_STAKING"
+                        context={flow}
+                        feedbackContext={{ feature: 'staking', productId: productId ?? undefined }}
+                    />
+                )
             }
         >
             {children}

@@ -12042,6 +12042,11 @@ export const messages = defineMessages({
         id: 'TR_STAKING_MODAL_OUTDATED_BUTTON',
         defaultMessage: 'Update provider',
     },
+    TR_EARN_REGION_RESTRICTED: {
+        id: 'TR_EARN_REGION_RESTRICTED',
+        defaultMessage:
+            'New staking and deposits are unavailable in your region. You can still withdraw funds and claim rewards.',
+    },
     TR_EARN_DASHBOARD_TABLE_ACCOUNT_BALANCE: {
         id: 'TR_EARN_DASHBOARD_TABLE_ACCOUNT_BALANCE',
         defaultMessage: 'Account & balance',
@@ -12498,6 +12503,15 @@ export const messages = defineMessages({
     TR_EARN_TRON_FREEZE_TRANSACTION: {
         id: 'TR_EARN_TRON_FREEZE_TRANSACTION',
         defaultMessage: 'Freeze {displaySymbol} transaction',
+    },
+    TR_EARN_TRON_FREEZE_CONSENT: {
+        id: 'TR_EARN_TRON_FREEZE_CONSENT',
+        defaultMessage:
+            'I agree to freeze my TRX for network resources. I understand I can withdraw it 14 days after unfreezing it.',
+    },
+    TR_EARN_TRON_FREEZE_COMPLETE: {
+        id: 'TR_EARN_TRON_FREEZE_COMPLETE',
+        defaultMessage: 'TRX frozen',
     },
     TR_EARN_TRON_FREEZE: {
         id: 'TR_EARN_TRON_FREEZE',

@@ -1,8 +1,11 @@
+import { useSelector } from 'react-redux';
+
 import { Card, HStack, IconButton, Text, TitledSection, VStack } from '@suite-native/atoms';
 import { useCoinLabel } from '@suite-native/device';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type Color } from '@trezor/theme';
 import { TREZOR_INSTAGRAM_URL, TREZOR_TIKTOK_URL, TREZOR_X_URL } from '@trezor/urls';
@@ -27,6 +30,7 @@ export const AboutUsBanners = () => {
     const openLink = useOpenLink();
     const { applyStyle } = useNativeStyles();
     const coinLabel = useCoinLabel();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
 
     return (
         <TitledSection title={<Translation id="moduleSettings.aboutUs.title" />}>
@@ -45,7 +49,11 @@ export const AboutUsBanners = () => {
                             style={applyStyle(trezorDescriptionTextStyle)}
                         >
                             <Translation
-                                id="moduleSettings.aboutUs.text"
+                                id={
+                                    isRegionRestricted
+                                        ? 'moduleSettings.aboutUs.regionRestrictedText'
+                                        : 'moduleSettings.aboutUs.text'
+                                }
                                 values={{
                                     coinLabel,
                                 }}

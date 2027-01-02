@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
@@ -11,6 +12,7 @@ import {
     RootStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -34,8 +36,11 @@ export const EarnPromoBanner = ({
     onExplore,
     onClose,
 }: EarnPromoBannerProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const navigation = useNavigation<NavigationProp>();
     const { dispatch } = useServices(injectDispatch);
+
+    if (isRegionRestricted) return null;
 
     const onExploreClick = () => {
         navigation.popTo(RootStackRoutes.AppTabs, {

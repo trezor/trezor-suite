@@ -1,3 +1,5 @@
+import { closeModal } from '@suite/modal';
+import { type RegionsRootState, selectIsRegionRestricted } from '@suite/regions';
 import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { selectSelectedDevice } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -41,7 +43,8 @@ type WrapNativeTokenPayload = {
 };
 
 type SubmitWrapNativeTokenThunkState = ComposeYieldWrapTransactionThunkState &
-    SendEarnTransactionState;
+    SendEarnTransactionState &
+    RegionsRootState;
 
 type SubmitWrapNativeTokenThunkDeps = SendEarnTransactionDeps & {
     services: AnalyticsDep;
@@ -92,6 +95,8 @@ export const submitWrapNativeTokenThunk = createThunk<
                 composeYieldWrapTransactionThunk({ account, token, wrapAmount }),
             ).unwrap();
 
+            if (yieldFlow && selectIsRegionRestricted(getState())) return undefined;
+
             if (result.type === 'error') {
                 reportError(result.reason);
                 dispatch(
@@ -137,6 +142,13 @@ export const submitWrapNativeTokenThunk = createThunk<
             }
 
             if (userAcceptedTxSimulation.value === false) {
+                return undefined;
+            }
+
+            if (yieldFlow && selectIsRegionRestricted(getState())) {
+                userAcceptedTxSimulation.resolve();
+                dispatch(closeModal());
+
                 return undefined;
             }
 

@@ -1,4 +1,5 @@
 import { type BooleanFlagKey, selectFlag, setFlag } from '@suite/flags';
+import { selectIsRegionRestricted } from '@suite/regions';
 import {
     selectIsStakingAccountActive,
     selectStakeableStakingProductDescriptorBySymbol,
@@ -39,6 +40,7 @@ const getStakingBannerClosedFlag = (account: Account): BooleanFlagKey | undefine
 export const useStakingBanner = (accounts: StakingBannerAccounts) => {
     const [account] = accounts;
     const { dispatch } = useServices(injectDispatch);
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isEarnEthBannerClosed = useSelector(state => selectFlag(state, 'earnEthBannerClosed'));
 
     const isStakingActive = useSelector(state =>
@@ -57,7 +59,7 @@ export const useStakingBanner = (accounts: StakingBannerAccounts) => {
     );
 
     const getKind = (): StakingBannerKind | undefined => {
-        if (earnEthBanner.isResolving) {
+        if (isRegionRestricted || earnEthBanner.isResolving) {
             return undefined;
         }
 

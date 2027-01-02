@@ -37,7 +37,7 @@ interface TronVoteAllocationModalProps {
 }
 
 export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProps) => {
-    const { account, descriptor, position } = useStakingPositionDetail();
+    const { account, descriptor, position, isRegionRestricted } = useStakingPositionDetail();
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
@@ -125,7 +125,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                         </TronStakeInfoRow>
                     </Card>
 
-                    {hasRemainingVotes && (
+                    {!isRegionRestricted && hasRemainingVotes && (
                         <Banner
                             intent="info"
                             icon
@@ -156,9 +156,11 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                                         <Translation id="TR_TRON_VOTES" />
                                     </Table.Cell>
 
-                                    <Table.Cell>
-                                        <Translation id="TR_EARN_TRON_APR_LABEL" />
-                                    </Table.Cell>
+                                    {!isRegionRestricted && (
+                                        <Table.Cell>
+                                            <Translation id="TR_EARN_TRON_APR_LABEL" />
+                                        </Table.Cell>
+                                    )}
                                 </Table.Row>
                             </Table.Header>
 
@@ -168,6 +170,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                                         <TronVoteAllocationModalRow
                                             key={target.address}
                                             target={target}
+                                            showRate={!isRegionRestricted}
                                             rate={
                                                 representatives.find(
                                                     ({ address }) => address === target.address,
@@ -178,7 +181,10 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                                     ))
                                 ) : (
                                     <Table.Row>
-                                        <Table.Cell colSpan={3} align="center">
+                                        <Table.Cell
+                                            colSpan={isRegionRestricted ? 2 : 3}
+                                            align="center"
+                                        >
                                             <Paragraph
                                                 typographyStyle="body-sm"
                                                 intent="neutral"
@@ -193,7 +199,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                         </Table>
                     </Card>
 
-                    {hasVotes && (
+                    {!isRegionRestricted && hasVotes && (
                         <Row>
                             <Tooltip content={voteTooltipContent}>
                                 <Button

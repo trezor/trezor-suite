@@ -4,7 +4,6 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { FirmwareUpgradeNeededModal } from '@suite/firmware-upgrade';
 import { Translation, useTranslation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { sharedEvents } from '@suite-common/analytics/src/analyticsEvents';
 import { selectSelectedDevice } from '@suite-common/device';
@@ -34,7 +33,6 @@ const ACTION_MIN_WIDTH = 180;
 
 export const YieldVaultDetailBalanceCardActions = () => {
     const selectedDevice = useSelector(selectSelectedDevice);
-    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const reportYieldNavigation = useReportYieldNavigation();
 
@@ -43,8 +41,14 @@ export const YieldVaultDetailBalanceCardActions = () => {
     const { isFirmwareModalOpen, openFirmwareModal, closeFirmwareModal, updateFirmware } =
         useFirmwareUpgradeModal();
 
-    const { account, vault, hasVaultPosition, hasDepositableBalance, messageSystem } =
-        useYieldVaultDetail();
+    const {
+        account,
+        vault,
+        hasVaultPosition,
+        hasDepositableBalance,
+        messageSystem,
+        isRegionRestricted,
+    } = useYieldVaultDetail();
 
     const vaultContractAddress = getYieldVaultContractAddress(vault);
 
@@ -55,9 +59,8 @@ export const YieldVaultDetailBalanceCardActions = () => {
         },
     });
 
-    const isDepositMoreDisabled =
+    const isDepositDisabled =
         !vault.status.enter || !hasDepositableBalance || messageSystem.deposit.isDisabled;
-    const isDepositNowDisabled = !vault.status.enter || messageSystem.deposit.isDisabled;
     const isWithdrawDisabled = !hasVaultPosition || messageSystem.withdraw.isDisabled;
 
     const onBuyClick = () => {
@@ -192,11 +195,31 @@ export const YieldVaultDetailBalanceCardActions = () => {
         />
     );
 
-    if (!hasVaultPosition && !hasDepositableBalance) {
-        if (isRegionRestricted) {
-            return null;
-        }
+    const withdrawButton = (
+        <Tooltip content={messageSystem.withdraw.content} width="100%" minWidth={ACTION_MIN_WIDTH}>
+            <Button
+                intent="brand"
+                priority="secondary"
+                size="large"
+                width="100%"
+                isDisabled={isWithdrawDisabled}
+                onClick={onWithdrawClick}
+            >
+                <Translation id="TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW" />
+            </Button>
+        </Tooltip>
+    );
 
+    if (isRegionRestricted) {
+        return hasVaultPosition ? (
+            <>
+                {firmwareModal}
+                {withdrawButton}
+            </>
+        ) : null;
+    }
+
+    if (!hasVaultPosition && !hasDepositableBalance) {
         return (
             <Button
                 intent="neutral"
@@ -215,58 +238,30 @@ export const YieldVaultDetailBalanceCardActions = () => {
             {firmwareModal}
 
             <EarnPositionBalanceCardActions>
-                {hasVaultPosition ? (
-                    <Tooltip
-                        content={messageSystem.deposit.content}
-                        width="100%"
-                        minWidth={ACTION_MIN_WIDTH}
-                    >
-                        <Button
-                            intent="brand"
-                            size="large"
-                            iconLeft={PlusIcon}
-                            width="100%"
-                            isDisabled={isDepositMoreDisabled}
-                            onClick={onDepositClick}
-                        >
-                            <Translation id="TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_MORE" />
-                        </Button>
-                    </Tooltip>
-                ) : (
-                    <Tooltip
-                        content={messageSystem.deposit.content}
-                        width="100%"
-                        minWidth={ACTION_MIN_WIDTH}
-                    >
-                        <Button
-                            intent="brand"
-                            size="large"
-                            iconLeft={PlusIcon}
-                            width="100%"
-                            isDisabled={isDepositNowDisabled}
-                            onClick={onDepositClick}
-                        >
-                            <Translation id="TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW" />
-                        </Button>
-                    </Tooltip>
-                )}
-
                 <Tooltip
-                    content={messageSystem.withdraw.content}
+                    content={messageSystem.deposit.content}
                     width="100%"
                     minWidth={ACTION_MIN_WIDTH}
                 >
                     <Button
                         intent="brand"
-                        priority="secondary"
                         size="large"
+                        iconLeft={PlusIcon}
                         width="100%"
-                        isDisabled={isWithdrawDisabled}
-                        onClick={onWithdrawClick}
+                        isDisabled={isDepositDisabled}
+                        onClick={onDepositClick}
                     >
-                        <Translation id="TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW" />
+                        <Translation
+                            id={
+                                hasVaultPosition
+                                    ? 'TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_MORE'
+                                    : 'TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW'
+                            }
+                        />
                     </Button>
                 </Tooltip>
+
+                {withdrawButton}
             </EarnPositionBalanceCardActions>
         </>
     );

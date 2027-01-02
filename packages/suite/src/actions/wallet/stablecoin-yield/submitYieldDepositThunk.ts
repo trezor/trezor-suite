@@ -1,4 +1,6 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
+import { closeModal } from '@suite/modal';
+import { type RegionsRootState, selectIsRegionRestricted } from '@suite/regions';
 import { events } from '@suite-common/analytics';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
@@ -30,10 +32,11 @@ type SubmitYieldDepositPayload = {
     amount: string;
 };
 
-type SubmitYieldDepositThunkState = ComposeYieldDepositTransactionThunkState &
-    SendEarnTransactionState;
+export type SubmitYieldDepositThunkState = ComposeYieldDepositTransactionThunkState &
+    SendEarnTransactionState &
+    RegionsRootState;
 
-type SubmitYieldDepositThunkDeps = SendEarnTransactionDeps & {
+export type SubmitYieldDepositThunkDeps = SendEarnTransactionDeps & {
     services: DesktopAnalyticsDep;
 };
 
@@ -53,6 +56,8 @@ export const submitYieldDepositThunk = createThunk<
             const result = await dispatch(
                 composeYieldDepositTransactionThunk({ flowData, amount }),
             ).unwrap();
+
+            if (selectIsRegionRestricted(getState())) return;
 
             if (result.type === 'error') {
                 extra.services.analytics.report({
@@ -124,6 +129,14 @@ export const submitYieldDepositThunk = createThunk<
             });
 
             if (userAcceptedTxSimulation.value === false) {
+                return;
+            }
+
+            // The region can change while the user is reviewing the simulation.
+            if (selectIsRegionRestricted(getState())) {
+                userAcceptedTxSimulation.resolve();
+                dispatch(closeModal());
+
                 return;
             }
 

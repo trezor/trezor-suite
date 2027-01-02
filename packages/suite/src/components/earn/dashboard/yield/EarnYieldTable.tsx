@@ -1,37 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
-import {
-    EarnAnchor,
-    gotoThunk,
-    isEarnYieldRowAnchor,
-    selectRouterAnchor,
-    useAnchor,
-} from '@suite/router';
+import { EarnAnchor, isEarnYieldRowAnchor, selectRouterAnchor, useAnchor } from '@suite/router';
 import { events } from '@suite-common/analytics';
-import {
-    type YieldAccountRewards,
-    type YieldDtoV2,
-    useAllYieldOpportunities,
-} from '@suite-common/earn-stablecoin-api';
+import { type YieldDtoV2, useAllYieldOpportunities } from '@suite-common/earn-stablecoin-api';
 import { Context } from '@suite-common/message-system';
 import { NORMAL_ACCOUNT_TYPE } from '@suite-common/wallet-config';
 import { selectVisibleDeviceAccounts } from '@suite-common/wallet-core';
 import { Button, Card, Column, Table } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 import { HELP_CENTER_DEFI_YIELD } from '@trezor/urls';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
-import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { EarnYieldClaimRewardsBanner } from './EarnYieldClaimRewardsBanner';
-import { EarnYieldClaimSelectAccountModal } from './EarnYieldClaimSelectAccountModal';
+import { EarnYieldClaimRewards } from './EarnYieldClaimRewards';
 import { EarnYieldTableBody } from './EarnYieldTableBody';
 import { PoweredByBadge } from '../../providers/PoweredByBadge';
 import { getYieldOpportunityAnchor } from '../../utils/getYieldOpportunityAnchor';
@@ -50,9 +37,7 @@ type EarnYieldTableProps = {
 export const EarnYieldTable = ({ onReady }: EarnYieldTableProps) => {
     const { isBelowLaptop } = useLayoutSize();
     const isCardLayout = isBelowLaptop;
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
-    const claimMessageSystem = useMessageSystemYield('claim');
+    const { analytics } = useServices(injectDesktopAnalytics);
 
     const visibleAccounts = useSelector(selectVisibleDeviceAccounts);
     const visibleAccountSymbols = useMemo(() => {
@@ -112,13 +97,7 @@ export const EarnYieldTable = ({ onReady }: EarnYieldTableProps) => {
 
     const { merklRewardsQuery, missingRateTickersQuery, isRewardsReady } =
         useMerklRewards(visibleAccounts);
-    const { accountsRewards } = merklRewardsQuery.data;
-    const isClaimDisabled =
-        claimMessageSystem.isDisabled ||
-        !merklRewardsQuery.isSuccess ||
-        accountsRewards.length === 0;
-
-    const hasClaimBanner = accountsRewards.length > 0;
+    const hasClaimBanner = merklRewardsQuery.data.accountsRewards.length > 0;
     const isReadyToReport =
         !isYieldOpportunitiesLoading &&
         !isYieldOpportunitiesError &&
@@ -155,20 +134,6 @@ export const EarnYieldTable = ({ onReady }: EarnYieldTableProps) => {
         toggleIsExpanded();
     };
 
-    const handleClaimableAccountSelect = ({ account }: YieldAccountRewards) => {
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-yield-claim',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
-            }),
-        );
-        setIsClaimModalOpen(false);
-    };
-
     return (
         <Column data-testid="@earn/dashboard" gap={16}>
             <ContextMessage context={Context.getEarnDashboard('yield')} />
@@ -188,27 +153,11 @@ export const EarnYieldTable = ({ onReady }: EarnYieldTableProps) => {
                 ref={anchorRef}
             >
                 <Column gap={16} alignItems="center">
-                    {(isYieldActive || accountsRewards.length > 0) && (
-                        <>
-                            <EarnYieldClaimRewardsBanner
-                                rewards={merklRewardsQuery}
-                                isFiatRateLoading={missingRateTickersQuery.isLoading}
-                                isClaimDisabled={isClaimDisabled}
-                                claimDisabledTooltip={
-                                    claimMessageSystem.isDisabled
-                                        ? claimMessageSystem.content
-                                        : undefined
-                                }
-                                onClaim={() => setIsClaimModalOpen(true)}
-                            />
-                            {isClaimModalOpen && (
-                                <EarnYieldClaimSelectAccountModal
-                                    accountsRewards={accountsRewards}
-                                    onSelect={handleClaimableAccountSelect}
-                                    onClose={() => setIsClaimModalOpen(false)}
-                                />
-                            )}
-                        </>
+                    {(isYieldActive || hasClaimBanner) && (
+                        <EarnYieldClaimRewards
+                            rewards={merklRewardsQuery}
+                            isFiatRateLoading={missingRateTickersQuery.isLoading}
+                        />
                     )}
 
                     {isCardLayout ? (

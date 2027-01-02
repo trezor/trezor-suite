@@ -1,5 +1,6 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { selectRouteName } from '@suite/router';
 import {
     selectIsStakingAccountActive,
@@ -26,6 +27,7 @@ export const CardanoNotEarningBanner = ({ account }: CardanoNotEarningBannerProp
     const { dispatch } = useServices(injectDispatch);
     const reportStakingNavigation = useReportStakingNavigation();
     const routeName = useSelector(selectRouteName);
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
     const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, account.key));
     const hasPendingOperation = useSelector(state =>
@@ -40,7 +42,13 @@ export const CardanoNotEarningBanner = ({ account }: CardanoNotEarningBannerProp
         notice?.kind === 'no-stake-pool' ||
         (notice?.kind === 'outdated-provider' && isProviderPromotionEnabled);
 
-    if (routeName !== 'wallet-index' || !isNotEarning || !isStakingActive || hasPendingOperation) {
+    if (
+        isRegionRestricted ||
+        routeName !== 'wallet-index' ||
+        !isNotEarning ||
+        !isStakingActive ||
+        hasPendingOperation
+    ) {
         return null;
     }
 

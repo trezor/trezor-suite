@@ -1343,6 +1343,8 @@ export const messages = {
         aboutUs: {
             title: 'About Trezor Suite',
             text: 'Manage assets securely with Trezor Suite. Buy, sell, send, receive, swap assets, or earn via staking and DeFi yield. Track balances anytime—even if Trezor is disconnected.',
+            regionRestrictedText:
+                'Send and receive assets securely with Trezor Suite. Track balances anytime—even if Trezor is disconnected.',
             followUs: 'Follow us',
             lastCommitHash: 'Last commit hash: {lastCommitHash}',
         },
@@ -2963,6 +2965,8 @@ export const messages = {
                 'Unstaking is limited to {limit} accounts per transaction. You can unstake up to {amount} {symbol}. Repeat to unstake more.',
         },
         earnScreen: {
+            regionRestricted:
+                'New staking and deposits are unavailable in your region. You can still withdraw funds and claim rewards.',
             otherOpportunities: 'Explore earn opportunities',
             depositsCard: {
                 title: 'Earning balance',

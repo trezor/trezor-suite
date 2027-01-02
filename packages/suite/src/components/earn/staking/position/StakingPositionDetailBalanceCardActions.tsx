@@ -34,7 +34,7 @@ type StakingPositionDetailBalanceCardActionsProps = {
 export const StakingPositionDetailBalanceCardActions = ({
     providerUpdate,
 }: StakingPositionDetailBalanceCardActionsProps) => {
-    const { account, descriptor, position } = useStakingPositionDetail();
+    const { account, descriptor, position, isRegionRestricted } = useStakingPositionDetail();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
     const access = useStakingAccess(descriptor.id);
@@ -115,7 +115,23 @@ export const StakingPositionDetailBalanceCardActions = ({
         return null;
     };
 
-    const unstakeTooltipContent = getUnstakeTooltipContent();
+    const unstakeButton = (
+        <StakingPositionDetailUnstakeButton
+            isDisabled={isUnstakeDisabled}
+            tooltipContent={getUnstakeTooltipContent()}
+            onClick={onUnstakeClick}
+            width={isCardano && providerUpdate.kind === null ? undefined : '100%'}
+        />
+    );
+
+    if (isRegionRestricted) {
+        return position === null ? null : (
+            <>
+                {firmwareModal}
+                {unstakeButton}
+            </>
+        );
+    }
 
     if (isCardano) {
         // A delegation that should move to the offered provider changes it in place of a stake,
@@ -134,12 +150,7 @@ export const StakingPositionDetailBalanceCardActions = ({
                             onClick={providerUpdate.onChangeProviderClick}
                         />
 
-                        <StakingPositionDetailUnstakeButton
-                            isDisabled={isUnstakeDisabled}
-                            tooltipContent={unstakeTooltipContent}
-                            onClick={onUnstakeClick}
-                            width="100%"
-                        />
+                        {unstakeButton}
                     </EarnPositionBalanceCardActions>
                 </>
             );
@@ -162,13 +173,7 @@ export const StakingPositionDetailBalanceCardActions = ({
                     />
                 )}
 
-                {position !== null && (
-                    <StakingPositionDetailUnstakeButton
-                        isDisabled={isUnstakeDisabled}
-                        tooltipContent={unstakeTooltipContent}
-                        onClick={onUnstakeClick}
-                    />
-                )}
+                {position !== null && unstakeButton}
             </>
         );
     }
@@ -190,12 +195,7 @@ export const StakingPositionDetailBalanceCardActions = ({
                     />
                 )}
 
-                <StakingPositionDetailUnstakeButton
-                    isDisabled={isUnstakeDisabled}
-                    tooltipContent={unstakeTooltipContent}
-                    onClick={onUnstakeClick}
-                    width="100%"
-                />
+                {unstakeButton}
             </EarnPositionBalanceCardActions>
         </>
     );

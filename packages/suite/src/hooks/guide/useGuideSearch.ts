@@ -123,7 +123,8 @@ export const useGuideSearch = (query: string, pageRoot: GuideCategory | null) =>
         query.trim().length > 0 && sanitizeQuery(query).length < MIN_QUERY_LENGTH;
 
     return {
-        searchResult,
+        // Drop hidden pages immediately, before the debounced search refreshes.
+        searchResult: searchResult.filter(({ page }) => pageMap[page.id] !== undefined),
         loading,
         isQueryTooShort,
     };

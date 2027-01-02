@@ -1,4 +1,5 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { events } from '@suite-common/analytics';
 import { useYieldOpportunity } from '@suite-common/earn-stablecoin-api';
 import { getCoingeckoId } from '@suite-common/wallet-config';
@@ -12,6 +13,7 @@ import { getAssetLogoUrl } from '@trezor/asset-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { injectGetState } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { type AllowanceProvider } from '#src/components/wallet/Allowance/AllowanceProviderInfo';
@@ -78,7 +80,7 @@ export const YieldApproveModal = ({
     onCancel,
     onSuccess,
 }: YieldApproveModalProps) => {
-    const { analytics } = useServices(injectDesktopAnalytics);
+    const { analytics, getState } = useServices(injectDesktopAnalytics, injectGetState);
     const ensureDeviceReady = useDeviceReadyGuardWithToast(account.deviceState);
 
     const { data: vaultName } = useYieldOpportunity(vaultId, {
@@ -162,7 +164,9 @@ export const YieldApproveModal = ({
                     onCancel={handleOnApproveCancel}
                     onConfirm={handleOnApproveConfirm}
                     onSent={onSuccess}
-                    ensureDeviceReady={ensureDeviceReady}
+                    ensureDeviceReady={async () =>
+                        (await ensureDeviceReady()) && !selectIsRegionRestricted(getState())
+                    }
                 />
             );
         case 'revoke':

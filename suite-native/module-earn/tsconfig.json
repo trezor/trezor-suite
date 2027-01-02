@@ -78,6 +78,7 @@
         { "path": "../link" },
         { "path": "../message-system" },
         { "path": "../navigation" },
+        { "path": "../regions" },
         { "path": "../scrollview" },
         { "path": "../settings" },
         { "path": "../test-utils" },

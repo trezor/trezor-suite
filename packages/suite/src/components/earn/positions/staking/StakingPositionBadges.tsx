@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { getStakingPositionDetails, getStakingPositionNotice } from '@suite-common/earn-staking';
 import {
     type StakingPosition,
@@ -15,6 +16,7 @@ import { BigNumber } from '@trezor/utils';
 import { EarnRateBadge } from '#src/components/earn/positions/EarnRateBadge';
 import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type StakingPositionBadgesProps = {
     accountKey: AccountKey;
@@ -32,6 +34,7 @@ export const StakingPositionBadges = ({
     rateKind,
 }: StakingPositionBadgesProps) => {
     const formatApyValue = useFormatApy();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
 
     const { balances } = position;
 
@@ -61,6 +64,8 @@ export const StakingPositionBadges = ({
             </Badge>
         );
     }
+
+    if (isRegionRestricted) return null;
 
     if (notice?.kind === 'outdated-provider') {
         return (

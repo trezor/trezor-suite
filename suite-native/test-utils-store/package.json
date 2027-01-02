@@ -14,6 +14,7 @@
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/earn-staking": "workspace:*",
         "@suite-common/geolocation": "workspace:*",
+        "@suite-common/message-system": "workspace:*",
         "@suite-native/formatters-config": "workspace:*",
         "@suite-native/test-utils": "workspace:*",
         "@testing-library/react-native": "14.1.0",

@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 
 import { stakingInitialState } from '@suite-common/earn-staking';
 import { geolocationInitialState } from '@suite-common/geolocation';
+import { messageSystemInitialState } from '@suite-common/message-system';
 import { mergeDeepObject } from '@trezor/utils';
 
 import { createStaticReducer } from './createStaticReducer';
@@ -28,6 +29,7 @@ export const createStoreFromPreloadedState = <TState extends object = object>(
         },
         locale: { systemLocaleCode: 'en', appLocaleCode: 'system' },
         geolocation: geolocationInitialState,
+        messageSystem: messageSystemInitialState,
     };
 
     // Preserve discriminated unions from the input; mergeDeepObject otherwise merges their variants.
