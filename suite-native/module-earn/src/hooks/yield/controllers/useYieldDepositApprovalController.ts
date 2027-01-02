@@ -70,6 +70,8 @@ export const useYieldDepositApprovalController = () => {
         useYieldApprovalLimit(defaultApprovalLimitType);
     const allowanceAmount = session?.approval.allowanceAmount;
     const allowanceStatus = session?.approval.allowanceStatus;
+    // Unfocused, this screen may lie under the revoke screen, which follows the revoke itself.
+    const isRevokePending = isFocused && session?.action.pendingTransaction?.type === 'revoke';
     const {
         pendingBottomSheetRef,
         pendingModalProps,
@@ -78,7 +80,7 @@ export const useYieldDepositApprovalController = () => {
         accountKey: account?.key,
         isFocused,
         pendingTransaction: session?.action.pendingTransaction,
-        transactionType: 'approve',
+        transactionType: isRevokePending ? 'revoke' : 'approve',
         vaultId: yieldFlowData.vault?.id,
     });
     const isApprovalPending = !!approvalPendingTransaction;
@@ -336,7 +338,14 @@ export const useYieldDepositApprovalController = () => {
         pendingModal:
             approvalPendingTransaction && pendingModalProps
                 ? {
-                      pendingTransaction: approvalPendingTransaction,
+                      // A pending revoke holds the amount to deposit, not the one being revoked.
+                      pendingTransaction: isRevokePending
+                          ? {
+                                ...approvalPendingTransaction,
+                                amount: allowanceAmount ?? approvalPendingTransaction.amount,
+                                isAmountUnlimited: isAllowanceAmountUnlimited,
+                            }
+                          : approvalPendingTransaction,
                       modalProps: pendingModalProps,
                       bottomSheetRef: pendingBottomSheetRef,
                   }

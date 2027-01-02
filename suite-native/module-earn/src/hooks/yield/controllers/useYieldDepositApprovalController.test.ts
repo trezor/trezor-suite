@@ -230,6 +230,63 @@ describe('useYieldDepositApprovalController', () => {
         );
     });
 
+    describe('with a pending revoke', () => {
+        const session = mockYieldSessionState({
+            step: 'approve',
+            approval: { allowanceAmount: '10', allowanceStatus: 'loaded' },
+            action: { pendingTransaction: { type: 'revoke', txid: '0xpending', amount: '20' } },
+        });
+
+        beforeEach(() => {
+            useYieldPendingTransactionMock.mockImplementation(
+                ({ pendingTransaction, transactionType }) =>
+                    mockYieldPendingTransactionResult(
+                        pendingTransaction?.type === transactionType
+                            ? {
+                                  pendingTransaction,
+                                  pendingModalProps: {
+                                      fee: undefined,
+                                      isExploreDisabled: false,
+                                      onDismiss: jest.fn(),
+                                      onExplorePress: jest.fn(),
+                                      submittedAt: new Date(0),
+                                      txid: pendingTransaction.txid,
+                                  },
+                              }
+                            : {},
+                    ),
+            );
+        });
+
+        it('waits for the revoke and shows the approved amount', async () => {
+            useYieldFlowScreenBaseMock.mockReturnValue(buildScreenBase({ session }));
+
+            const { result } = await renderApprovalController();
+
+            const controller = result.current;
+            if (controller.status !== 'ready') throw new Error('not ready');
+            expect(controller.isInteractionBlocked).toBe(true);
+            expect(controller.footer.isDisabled).toBe(true);
+            expect(controller.footer.isSkipDisabled).toBe(true);
+            expect(controller.pendingModal?.pendingTransaction).toMatchObject({
+                type: 'revoke',
+                amount: '10',
+            });
+        });
+
+        it('leaves the revoke to the revoke screen while that one is open', async () => {
+            useYieldFlowScreenBaseMock.mockReturnValue(
+                buildScreenBase({ session, isFocused: false }),
+            );
+
+            const { result } = await renderApprovalController();
+
+            const controller = result.current;
+            if (controller.status !== 'ready') throw new Error('not ready');
+            expect(controller.pendingModal).toBeNull();
+        });
+    });
+
     it('reports leaving the approval flow while its transaction is pending', async () => {
         useYieldPendingTransactionMock.mockReturnValue(
             mockYieldPendingTransactionResult({
