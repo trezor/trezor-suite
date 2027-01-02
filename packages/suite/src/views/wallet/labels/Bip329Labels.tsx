@@ -63,6 +63,7 @@ export const Bip329Labels = ({ account, isLoading }: Bip329LabelsProps) => {
         const result = await bip329.import({
             deviceStaticSessionId: account.deviceState,
             accountDescriptor: account.descriptor,
+            networkSymbol: account.symbol,
             bip329Labels,
         });
 

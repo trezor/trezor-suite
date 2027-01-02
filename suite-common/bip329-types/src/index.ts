@@ -5,6 +5,7 @@ import { type EnsureWalletSuiteSyncOnErrors } from '@suite-common/suite-sync-typ
 import { type Account } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Result } from '@trezor/type-utils';
 
 export const bip329LabelTypeValues = [
@@ -56,6 +57,7 @@ export type ExportBip329Dep = {
 export type ImportBip329Params = {
     deviceStaticSessionId: StaticSessionId;
     accountDescriptor: AccountDescriptor;
+    networkSymbol: NetworkSymbol;
     bip329Labels: Bip329Label[];
 };
 

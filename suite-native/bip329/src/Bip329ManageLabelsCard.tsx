@@ -30,6 +30,7 @@ export const Bip329ManageLabelsCard = ({
                 <Box flex={1}>
                     <Bip329ImportButton
                         accountDescriptor={accountDescriptor}
+                        networkSymbol={networkSymbol}
                         deviceStaticSessionId={deviceStaticSessionId}
                     />
                 </Box>
