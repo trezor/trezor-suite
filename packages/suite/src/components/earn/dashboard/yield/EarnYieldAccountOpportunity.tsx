@@ -1,20 +1,14 @@
 import { type MouseEvent } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { FirmwareUpgradeNeededModal } from '@suite/firmware-upgrade';
-import { useTranslation } from '@suite/intl';
-import { openModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
-import { events as sharedEvents } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
-import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
 import {
     getTradingPrefilledFromAccountData,
     toTokenCryptoId,
     tradingActions,
 } from '@suite-common/trading';
-import { getYieldVaultContractAddress, isYieldSupported } from '@suite-common/wallet-core';
+import { getYieldVaultContractAddress } from '@suite-common/wallet-core';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { Card, Column, Icon, Row, Table } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -23,19 +17,17 @@ import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { useFirmwareUpgradeModal } from '#src/hooks/suite/useFirmwareUpgradeModal';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EarnYieldActionButtons } from './EarnYieldActionButtons';
 import { EarnYieldApyTooltip } from './EarnYieldApyTooltip';
 import { EarnYieldPotentialRewards } from './EarnYieldPotentialRewards';
 import { EarnYieldYearlyRewards } from './EarnYieldYearlyRewards';
 import { type YieldAccountOpportunity } from './types';
-import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
+import { WrappedNativeFirmwareUpgradeModal } from '../../yield/common/WrappedNativeFirmwareUpgradeModal';
+import { useStartYieldFlow } from '../../yield/common/useStartYieldFlow';
 import { useOpenYieldVault } from '../../yield/hooks/useOpenYieldVault';
-import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 import { EarnAccountCell } from '../common/EarnAccountCell';
 import { useYieldAccountOpportunityAnchor } from './hooks/useYieldAccountOpportunityAnchor';
 
@@ -49,19 +41,9 @@ export const EarnYieldAccountOpportunity = ({
     isCardLayout,
 }: EarnYieldAccountOpportunityProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const reportYieldNavigation = useReportYieldNavigation();
     const { CryptoAmountFormatter } = useFormatters();
-    const { translationString } = useTranslation();
     const { isBelowMobile } = useLayoutSize();
-    const selectedDevice = useSelector(selectSelectedDevice);
-    const isFirmwareOutdated = !isYieldSupported(selectedDevice, {
-        vaultToken: {
-            networkSymbol: opportunity.networkSymbol,
-            contractAddress: opportunity.vault.token.address,
-        },
-    });
-    const { isFirmwareModalOpen, openFirmwareModal, closeFirmwareModal, updateFirmware } =
-        useFirmwareUpgradeModal();
+    const { startDeposit, startWithdraw, firmwareModal } = useStartYieldFlow('earn-dashboard');
 
     const { setAnchorElement, shouldHighlight } = useYieldAccountOpportunityAnchor(opportunity);
 
@@ -160,93 +142,24 @@ export const EarnYieldAccountOpportunity = ({
         );
     };
 
-    const yieldContext = {
-        id: opportunity.vault.id,
-        vaultAddress: vaultContractAddress ?? undefined,
-        tokenContractAddress: opportunity.vault.token.address ?? undefined,
-    };
-
     const openYieldDepositFlow = (event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
 
-        if (!opportunity.account) {
-            return;
+        const { account, vault } = opportunity;
+
+        if (account) {
+            startDeposit({ account, vault });
         }
-
-        if (isFirmwareOutdated) {
-            analytics.report({
-                type: sharedEvents.yieldDepositEvent.name,
-                payload: {
-                    action: 'continue',
-                    type: 'firmware-upgrade-needed-modal',
-                    networkSymbol: opportunity.account.symbol,
-                    vaultId: opportunity.vault.id,
-                },
-            });
-            openFirmwareModal();
-
-            return;
-        }
-
-        reportYieldNavigation({
-            action: 'continue',
-            from: 'earn-dashboard',
-            to: 'deposit-in-a-nutshell-modal',
-            networkSymbol: opportunity.account.symbol,
-            vaultId: opportunity.vault.id,
-        });
-
-        dispatch(
-            openModal({
-                type: 'earn-in-a-nutshell',
-                flow: EarnFlow.Yield,
-                provider: EarnProvider.Morpho,
-                account: opportunity.account,
-                analyticsStep: 'earn-dashboard',
-                yieldContext,
-            }),
-        );
     };
 
     const navigateToYieldWithdraw = (event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
 
-        if (!opportunity.account || !vaultContractAddress) {
-            return;
+        const { account, vault } = opportunity;
+
+        if (account) {
+            startWithdraw({ account, vault });
         }
-
-        if (isFirmwareOutdated) {
-            analytics.report({
-                type: sharedEvents.yieldWithdrawEvent.name,
-                payload: {
-                    action: 'continue',
-                    type: 'firmware-upgrade-needed-modal',
-                    networkSymbol: opportunity.account.symbol,
-                    vaultId: opportunity.vault.id,
-                },
-            });
-            openFirmwareModal();
-
-            return;
-        }
-
-        reportYieldNavigation({
-            action: 'continue',
-            from: 'earn-dashboard',
-            to: 'withdraw-form',
-            networkSymbol: opportunity.account.symbol,
-            vaultId: opportunity.vault.id,
-        });
-
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-yield-withdraw',
-                params: getEarnRouteParams({
-                    account: opportunity.account,
-                    vaultAddress: vaultContractAddress,
-                }),
-            }),
-        );
     };
 
     const isDepositDisabled = depositMessageSystem.isDisabled;
@@ -254,14 +167,6 @@ export const EarnYieldAccountOpportunity = ({
     const isDepositNowDisabled = !opportunity.vault.status.enter || isDepositDisabled;
     const isDepositMoreDisabled =
         !opportunity.vault.status.enter || !hasAdditionalDepositAmount || isDepositDisabled;
-
-    const firmwareModal = isFirmwareModalOpen && (
-        <FirmwareUpgradeNeededModal
-            onClose={closeFirmwareModal}
-            onUpdate={updateFirmware}
-            featureName={translationString('TR_EARN_DEFI_YIELD')}
-        />
-    );
 
     const yearlyRewardsProps = {
         symbol: opportunity.depositedSymbol,
@@ -326,7 +231,7 @@ export const EarnYieldAccountOpportunity = ({
     if (isCardLayout) {
         return (
             <>
-                {firmwareModal}
+                <WrappedNativeFirmwareUpgradeModal firmwareModal={firmwareModal} />
                 <Card
                     paddingType="small"
                     onClick={navigateToYieldVault}
@@ -396,7 +301,7 @@ export const EarnYieldAccountOpportunity = ({
 
     return (
         <>
-            {firmwareModal}
+            <WrappedNativeFirmwareUpgradeModal firmwareModal={firmwareModal} />
             <Table.Row
                 ref={setAnchorElement}
                 onClick={navigateToYieldVault}

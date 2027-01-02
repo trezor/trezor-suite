@@ -12,7 +12,6 @@ import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
 import {
     DefinitionType,
     type TokenInfo,
@@ -72,10 +71,9 @@ import {
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { setSendFormPrefill, setTransactionHistoryPrefill } from '#src/actions/suite/suiteActions';
-import { getEarnRouteParams } from '#src/components/earn/utils/getEarnRouteParams';
 import { WrappedNativeFirmwareUpgradeModal } from '#src/components/earn/yield/common/WrappedNativeFirmwareUpgradeModal';
 import { useStartWrappedNativeFlow } from '#src/components/earn/yield/common/useStartWrappedNativeFlow';
-import { useReportYieldNavigation } from '#src/components/earn/yield/hooks/useReportYieldNavigation';
+import { useStartYieldFlow } from '#src/components/earn/yield/common/useStartYieldFlow';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -107,7 +105,6 @@ const TokenRowBasicActions = ({
     onDeactivateToken,
 }: TokenRowBasicActionsProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const reportYieldNavigation = useReportYieldNavigation();
     const device = useSelector(selectSelectedDevice);
     const { isLocked } = useDevice();
     const { isBelowTablet } = useLayoutSize();
@@ -149,9 +146,6 @@ const TokenRowBasicActions = ({
             }),
         [yieldOpportunities, account.symbol, token.contract, token.symbol, token.decimals],
     );
-    const availableVaultAddress = availableVault
-        ? getYieldVaultContractAddress(availableVault)
-        : null;
 
     const isDepositButtonDisabled = !availableVault?.status.enter;
     const isWithdrawButtonDisabled = !availableVault?.status.exit;
@@ -162,6 +156,11 @@ const TokenRowBasicActions = ({
     // the tab it was rendered for. Unwrap in particular is offered on the Tokens tab.
     const analyticsFrom = type === 'defi' ? 'account-defi-tokens' : 'account-tokens';
     const { startWrappedNativeFlow, firmwareModal } = useStartWrappedNativeFlow(analyticsFrom);
+    const {
+        startDeposit,
+        startWithdraw,
+        firmwareModal: yieldFirmwareModal,
+    } = useStartYieldFlow(analyticsFrom);
 
     if (!unusedAddress || !device) return null;
 
@@ -186,52 +185,15 @@ const TokenRowBasicActions = ({
     };
 
     const navigateToYieldDeposit = () => {
-        if (!availableVault || !availableVaultAddress) return;
+        if (!availableVault || !getYieldVaultContractAddress(availableVault)) return;
 
-        reportYieldNavigation({
-            action: 'continue',
-            from: analyticsFrom,
-            to: 'deposit-in-a-nutshell-modal',
-            networkSymbol: account.symbol,
-            vaultId: availableVault.id,
-        });
-
-        dispatch(
-            openModal({
-                type: 'earn-in-a-nutshell',
-                flow: EarnFlow.Yield,
-                provider: EarnProvider.Morpho,
-                account,
-                analyticsStep: 'earn-dashboard',
-                yieldContext: {
-                    id: availableVault.id,
-                    vaultAddress: availableVaultAddress,
-                    tokenContractAddress: availableVault.token.address ?? undefined,
-                },
-            }),
-        );
+        startDeposit({ account, vault: availableVault });
     };
 
     const navigateToYieldWithdraw = () => {
-        if (!availableVault || !availableVaultAddress) return;
+        if (!availableVault) return;
 
-        reportYieldNavigation({
-            action: 'continue',
-            from: analyticsFrom,
-            to: 'withdraw-form',
-            networkSymbol: account.symbol,
-            vaultId: availableVault.id,
-        });
-
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-yield-withdraw',
-                params: getEarnRouteParams({
-                    account,
-                    vaultAddress: availableVaultAddress,
-                }),
-            }),
-        );
+        startWithdraw({ account, vault: availableVault });
     };
 
     const onTradeButtonClick = (type: TradingType, ...[payload]: Parameters<typeof gotoThunk>) => {
@@ -356,6 +318,7 @@ const TokenRowBasicActions = ({
     return (
         <Row gap={8}>
             <WrappedNativeFirmwareUpgradeModal firmwareModal={firmwareModal} />
+            <WrappedNativeFirmwareUpgradeModal firmwareModal={yieldFirmwareModal} />
             <Dropdown
                 data-testid="@trading/tokens/more-button"
                 placement={{ position: 'bottom', alignment: 'start' }}
