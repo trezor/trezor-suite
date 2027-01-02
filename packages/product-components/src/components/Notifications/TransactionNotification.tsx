@@ -16,8 +16,6 @@ export type TransactionNotificationProps = {
     notificationType: TransactionNotificationType;
     symbol: NetworkSymbol;
     token?: TransactionNotificationToken;
-    icon?: ReactNode;
-    tokenSymbol?: string;
     isInfiniteApproval?: boolean;
     unlimitedApprovalLabel?: ReactNode;
     renderAmount?: (amount: ReactNode) => ReactNode;
@@ -30,8 +28,6 @@ export const TransactionNotification = ({
     notificationType,
     symbol,
     token,
-    icon,
-    tokenSymbol,
     isInfiniteApproval,
     unlimitedApprovalLabel,
     renderAmount,
@@ -44,7 +40,6 @@ export const TransactionNotification = ({
         {amount && (
             <Row gap={8} alignItems="center">
                 <TransactionIcon
-                    icon={icon}
                     notificationType={notificationType}
                     symbol={symbol}
                     token={token}
@@ -54,7 +49,6 @@ export const TransactionNotification = ({
                     notificationType={notificationType}
                     symbol={symbol}
                     token={token}
-                    tokenSymbol={tokenSymbol}
                     isInfiniteApproval={isInfiniteApproval}
                     unlimitedApprovalLabel={unlimitedApprovalLabel}
                     renderAmount={renderAmount}
