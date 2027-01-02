@@ -1,4 +1,9 @@
-import { convertCryptoInputUnit, cryptoInputToUnits, unitsToCryptoInput } from './cryptoInputUtils';
+import {
+    convertCryptoInputForAsset,
+    convertCryptoInputUnit,
+    cryptoInputToUnits,
+    unitsToCryptoInput,
+} from './cryptoInputUtils';
 
 const BITCOIN_DECIMALS = 8;
 
@@ -25,6 +30,43 @@ describe(convertCryptoInputUnit.name, () => {
         expect(
             convertCryptoInputUnit('', { isAmountInSats: true, decimals: BITCOIN_DECIMALS }),
         ).toBe('');
+    });
+});
+
+describe(convertCryptoInputForAsset.name, () => {
+    it.each([
+        {
+            name: 'cuts the input to the decimals of the new asset',
+            value: '1.123456789',
+            cryptoDecimals: 6,
+            amountUnitChange: undefined,
+            expected: '1.123456',
+        },
+        {
+            name: 'converts the input to whole sats when the new asset is in sats',
+            value: '0.001500009',
+            cryptoDecimals: 0,
+            amountUnitChange: { isAmountInSats: true, decimals: BITCOIN_DECIMALS },
+            expected: '150000',
+        },
+        {
+            name: 'converts an input in sats to main units when the new asset is not in sats',
+            value: '150000000',
+            cryptoDecimals: 18,
+            amountUnitChange: { isAmountInSats: false, decimals: BITCOIN_DECIMALS },
+            expected: '1.5',
+        },
+        {
+            name: 'keeps an input that is not a number',
+            value: '',
+            cryptoDecimals: 6,
+            amountUnitChange: undefined,
+            expected: '',
+        },
+    ])('$name', ({ value, cryptoDecimals, amountUnitChange, expected }) => {
+        expect(convertCryptoInputForAsset(value, { cryptoDecimals, amountUnitChange })).toBe(
+            expected,
+        );
     });
 });
 

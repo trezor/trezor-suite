@@ -3,22 +3,18 @@ import { useState } from 'react';
 import { type CryptoId } from 'invity-api';
 
 import { type TranslationKey } from '@suite/intl';
-import { type TradeableAssetBalances, type TradeableAssetSearchIndex } from '@suite-common/trading';
-import { Button } from '@trezor/components';
-import { CaretDownIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetLabel } from './AssetLabel';
+import { AssetSelectButton } from './AssetSelectButton';
 import { AssetSelectModal } from './AssetSelectModal';
 import { type AssetSelectOption } from './assetSelectTypes';
 
 type AssetSelectProps = {
-    value: CryptoId | undefined;
+    networkSymbol: NetworkSymbol | undefined;
+    contractAddress: AssetSelectOption['contractAddress'];
     onChange: (cryptoId: CryptoId) => void;
-    options: AssetSelectOption[];
-    networks: NetworkSymbol[];
-    searchIndex: TradeableAssetSearchIndex<AssetSelectOption>;
-    balances: TradeableAssetBalances;
+    supportedCryptoIds: CryptoId[];
     label: TranslationKey;
     isLoading: boolean;
     isDisabled: boolean;
@@ -26,12 +22,10 @@ type AssetSelectProps = {
 };
 
 export const AssetSelect = ({
-    value,
+    networkSymbol,
+    contractAddress,
     onChange,
-    options,
-    networks,
-    searchIndex,
-    balances,
+    supportedCryptoIds,
     label,
     isLoading,
     isDisabled,
@@ -39,33 +33,21 @@ export const AssetSelect = ({
 }: AssetSelectProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const selectedOption = options.find(option => option.id === value);
-
     return (
         <>
-            <Button
-                intent="neutral"
-                priority="secondary"
-                iconRight={CaretDownIcon}
+            <AssetSelectButton
                 isDisabled={isDisabled}
                 isLoading={isLoading}
                 onClick={() => setIsModalOpen(true)}
-                flex="0 0 auto"
                 data-testid={dataTestId}
             >
-                {selectedOption && (
-                    <AssetLabel
-                        networkSymbol={selectedOption.networkSymbol}
-                        contractAddress={selectedOption.contractAddress}
-                    />
+                {networkSymbol && (
+                    <AssetLabel networkSymbol={networkSymbol} contractAddress={contractAddress} />
                 )}
-            </Button>
+            </AssetSelectButton>
             {isModalOpen && (
                 <AssetSelectModal
-                    options={options}
-                    networks={networks}
-                    searchIndex={searchIndex}
-                    balances={balances}
+                    supportedCryptoIds={supportedCryptoIds}
                     heading={label}
                     onSelect={option => onChange(option.id)}
                     onClose={() => setIsModalOpen(false)}

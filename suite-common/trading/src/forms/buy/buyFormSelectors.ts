@@ -181,7 +181,7 @@ export const selectBuyFormCountrySubdivision = (
     });
 };
 
-const selectBuyFormNetworkSymbolAndContractAddress = createMemoizedSelector(
+export const selectBuyFormNetworkSymbolAndContractAddress = createMemoizedSelector(
     [selectBuyFormCryptoId],
     cryptoIdToNetworkSymbolAndContractAddress,
 );

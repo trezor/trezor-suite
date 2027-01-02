@@ -17,6 +17,7 @@ import {
     selectSellFormCountry,
     selectSellFormCountrySubdivision,
     selectSellFormCryptoAmount,
+    selectSellFormCryptoId,
     selectSellFormFiatAmount,
     selectSellFormIsSubdivisionMissing,
     selectSellFormQuoteBalanceError,
@@ -41,6 +42,7 @@ jest.mock('../../selectors/tradingSelectors', () => ({
 const bitcoin = 'bitcoin' as CryptoId;
 const tether = 'ethereum--0xdac17f958d2ee523a2206206994597c13d831ec7' as CryptoId;
 const solana = 'solana' as CryptoId;
+const ethereum = 'ethereum' as CryptoId;
 const bitcoinRate = 100_000;
 
 const bitcoinAccount = mockWalletAccount({
@@ -123,6 +125,26 @@ beforeEach(() => {
 
 afterEach(() => {
     jest.resetAllMocks();
+});
+
+describe('selectSellFormCryptoId', () => {
+    it('is the picked asset only while its account is the one sold from', () => {
+        const formActions = [
+            sellFormActions.assetChanged({
+                accountKey: tetherAccount.key,
+                cryptoId: tether,
+                cryptoDecimals: 6,
+            }),
+        ];
+
+        mockFormAsset(tetherAccount, ethereum);
+
+        expect(selectSellFormCryptoId(createState({ formActions }))).toBe(tether);
+
+        mockFormAsset(bitcoinAccount, bitcoin);
+
+        expect(selectSellFormCryptoId(createState({ formActions }))).toBe(bitcoin);
+    });
 });
 
 describe('selectSellFormQuoteBalanceError', () => {

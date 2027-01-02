@@ -1,18 +1,17 @@
 import { useRef, useState } from 'react';
 import { useThrottle } from 'react-use';
 
+import { type CryptoId } from 'invity-api';
+
 import { ASSET_ITEM_HEIGHT, AssetItem, AssetsList, useListScrollReset } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
-import {
-    type TradeableAssetBalances,
-    type TradeableAssetSearchIndex,
-    filterTradeableAssetsBySearch,
-} from '@suite-common/trading';
+import { filterTradeableAssetsBySearch } from '@suite-common/trading';
 import { Column, Modal, Paragraph } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { TradingAssetSearch } from './TradingAssetSearch';
 import { type AssetSelectOption } from './assetSelectTypes';
+import { useAssetSelectOptions } from './useAssetSelectOptions';
 
 const LIST_HEIGHT = 530;
 const SEARCH_THROTTLE_MS = 250;
@@ -20,24 +19,19 @@ const SEARCH_THROTTLE_MS = 250;
 const getItemHeight = () => ASSET_ITEM_HEIGHT;
 
 type AssetSelectModalProps = {
-    options: AssetSelectOption[];
-    networks: NetworkSymbol[];
-    searchIndex: TradeableAssetSearchIndex<AssetSelectOption>;
-    balances: TradeableAssetBalances;
+    supportedCryptoIds: CryptoId[];
     heading: TranslationKey;
     onSelect: (option: AssetSelectOption) => void;
     onClose: () => void;
 };
 
 export const AssetSelectModal = ({
-    options,
-    networks,
-    searchIndex,
-    balances,
+    supportedCryptoIds,
     heading,
     onSelect,
     onClose,
 }: AssetSelectModalProps) => {
+    const { options, networks, searchIndex, balances } = useAssetSelectOptions(supportedCryptoIds);
     const [search, setSearch] = useState('');
     const throttledSearch = useThrottle(search, SEARCH_THROTTLE_MS);
     const [networkFilter, setNetworkFilter] = useState<NetworkSymbol | undefined>(undefined);

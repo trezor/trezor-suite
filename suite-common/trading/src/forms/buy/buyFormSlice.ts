@@ -2,7 +2,6 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import { type BuyTradeQuoteRequest, type CryptoId, type FiatCurrencyCode } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
-import { BigNumber } from '@trezor/utils';
 
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
 import { type BuyQuote } from '../../queries/buy/buyQuote';
@@ -16,7 +15,7 @@ import {
 import { type ExternalReceiveChange, type ReceiveSelection } from '../../types/receiveSelection';
 import {
     type CryptoInputUnit,
-    convertCryptoAmountUnit,
+    convertCryptoInputForAsset,
     convertCryptoInputUnit,
 } from '../../utils/cryptoInputUtils';
 
@@ -143,16 +142,8 @@ const buyFormSlice = createSlice({
             state.receive = undefined;
             state.amountLimits = undefined;
 
-            const cryptoAmount = new BigNumber(state.amount);
-
-            if (state.amountInput === 'crypto' && !cryptoAmount.isNaN()) {
-                const amount = payload.amountUnitChange
-                    ? convertCryptoAmountUnit(cryptoAmount, payload.amountUnitChange)
-                    : cryptoAmount;
-
-                state.amount = amount
-                    .decimalPlaces(payload.cryptoDecimals, BigNumber.ROUND_DOWN)
-                    .toFixed();
+            if (state.amountInput === 'crypto') {
+                state.amount = convertCryptoInputForAsset(state.amount, payload);
             }
         },
         cryptoAmountUnitChanged(state: BuyFormState, { payload }: PayloadAction<CryptoInputUnit>) {

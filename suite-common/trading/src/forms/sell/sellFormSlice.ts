@@ -1,5 +1,5 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import { type FiatCurrencyCode, type SellFiatTradeQuoteRequest } from 'invity-api';
+import { type CryptoId, type FiatCurrencyCode, type SellFiatTradeQuoteRequest } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 
@@ -11,7 +11,11 @@ import {
     type TradingCountryCode,
     type TradingPaymentMethodProps,
 } from '../../types';
-import { type CryptoInputUnit, convertCryptoInputUnit } from '../../utils/cryptoInputUtils';
+import {
+    type CryptoInputUnit,
+    convertCryptoInputForAsset,
+    convertCryptoInputUnit,
+} from '../../utils/cryptoInputUtils';
 
 const sliceName = 'tradingForms/sell';
 
@@ -22,9 +26,15 @@ export type SellFormDebouncedQuotesRequest = {
     accountKey: AccountKey;
 };
 
+export type SellFormAsset = {
+    accountKey: AccountKey;
+    cryptoId: CryptoId;
+};
+
 export type SellFormState = {
     amount: string;
     amountInput: SellFormAmountInput;
+    asset: SellFormAsset | undefined;
     fiatCurrency: FiatCurrencyCode | undefined;
     country: TradingCountryCode | undefined;
     countrySubdivision: string | undefined;
@@ -42,6 +52,11 @@ export type SellFormRootState = {
 };
 
 export type SellFormAmountChange = Pick<SellFormState, 'amount' | 'amountInput'>;
+
+export type SellFormAssetChange = SellFormAsset & {
+    cryptoDecimals: number;
+    amountUnitChange?: CryptoInputUnit;
+};
 
 export type SellFormFiatCurrencyChange = {
     fiatCurrency: FiatCurrencyCode;
@@ -67,6 +82,7 @@ export type SellFormProviderChange = {
 const sellFormInitialState: SellFormState = {
     amount: '',
     amountInput: 'crypto',
+    asset: undefined,
     fiatCurrency: undefined,
     country: undefined,
     countrySubdivision: undefined,
@@ -101,6 +117,14 @@ const sellFormSlice = createSlice({
         amountChanged(state: SellFormState, { payload }: PayloadAction<SellFormAmountChange>) {
             state.amount = payload.amount;
             state.amountInput = payload.amountInput;
+        },
+        assetChanged(state: SellFormState, { payload }: PayloadAction<SellFormAssetChange>) {
+            state.asset = { accountKey: payload.accountKey, cryptoId: payload.cryptoId };
+            state.amountLimits = undefined;
+
+            if (state.amountInput === 'crypto') {
+                state.amount = convertCryptoInputForAsset(state.amount, payload);
+            }
         },
         cryptoAmountUnitChanged(state: SellFormState, { payload }: PayloadAction<CryptoInputUnit>) {
             if (state.amountInput === 'crypto') {

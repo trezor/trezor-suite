@@ -2,9 +2,11 @@ import { type FiatCurrencyCode } from 'invity-api';
 
 import {
     type SellFormAmountChange,
+    type SellFormAsset,
     type SellFormCountrySubdivisionChange,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
+    changeSellFormAssetThunk,
     sellFormActions,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
@@ -18,6 +20,7 @@ export const useSellFormActions = () => {
     return {
         changeAmount: (change: SellFormAmountChange) =>
             dispatch(sellFormActions.amountChanged(change)),
+        changeAsset: (asset: SellFormAsset) => dispatch(changeSellFormAssetThunk(asset)),
         changeFiatCurrency: (fiatCurrency: FiatCurrencyCode) =>
             dispatch(sellFormActions.fiatCurrencyChanged({ fiatCurrency })),
         changeCountry: (country: TradingCountryCode) =>
