@@ -36,7 +36,6 @@ const getStellarNeedsDisclaimer = (response: StellarTxScanResponse): boolean => 
     return (
         resultType === 'Malicious' ||
         resultType === 'Warning' ||
-        validation?.status === 'Error' ||
         getStellarSimulationFailure(response) !== null
     );
 };

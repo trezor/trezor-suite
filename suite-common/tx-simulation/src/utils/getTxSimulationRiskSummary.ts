@@ -97,9 +97,9 @@ export const getSolanaSimulationFailure = (
         return { error: response.error ?? SIMULATION_FAILED };
     }
 
-    // Only Solana can report a validation that itself failed. It needs the same acknowledgement as
-    // a failed simulation, and grouping it here is what gives that acknowledgement a banner to
-    // live on — without one the disclaimer it demands would have nothing to tick.
+    // A validation that itself failed needs the same acknowledgement as a failed simulation, and
+    // grouping it here is what gives that acknowledgement a banner to live on — without one the
+    // disclaimer it demands would have nothing to tick. Stellar does the same below.
     if (response.result?.validation?.result_type === 'Error') {
         return { error: SIMULATION_FAILED };
     }
@@ -114,7 +114,7 @@ export const getSolanaSimulationFailure = (
 export const getStellarSimulationFailure = (
     response: StellarTxScanResponse,
 ): TxSimulationFailure | null => {
-    const { simulation } = response;
+    const { simulation, validation } = response;
 
     if (simulation?.status === 'Error') {
         return { error: simulation.error };
@@ -122,6 +122,10 @@ export const getStellarSimulationFailure = (
 
     if (simulation && !getStellarAssetDiffs(response)) {
         return { error: SIMULATION_FAILED };
+    }
+
+    if (validation?.status === 'Error') {
+        return { error: validation.error };
     }
 
     return null;
