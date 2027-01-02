@@ -35,8 +35,14 @@ export const SendOutputsScreen = ({
     route: { params },
     navigation,
 }: StackProps<SendStackParamList, SendStackRoutes.SendOutputs>) => {
-    const { accountKey, tokenContract, postNavigationAction, initialAddress, initialAmount } =
-        params;
+    const {
+        accountKey,
+        tokenContract,
+        postNavigationAction,
+        initialAddress,
+        initialAmount,
+        initialLabel,
+    } = params;
     const { hasCoinControl } = useServices(injectHasCoinControl);
     const sendForm = useSendForm(accountKey, tokenContract);
     const { totalSelectedAmount, selectedUtxos } = useUtxoSelection(accountKey);
@@ -66,7 +72,11 @@ export const SendOutputsScreen = ({
             });
         if (initialAmount !== undefined)
             sendForm.form.prefillAmount({ amount: initialAmount, recipientIndex: 0 });
-    }, [sendForm, initialAddress, initialAmount]);
+        if (initialLabel)
+            sendForm.form.setValue(getOutputFieldName(0, 'label'), initialLabel, {
+                shouldValidate: true,
+            });
+    }, [sendForm, initialAddress, initialAmount, initialLabel]);
 
     if (!sendForm) {
         return null;

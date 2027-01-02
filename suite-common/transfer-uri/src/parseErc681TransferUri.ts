@@ -1,6 +1,8 @@
-import { getNetworkByEvmChainId } from '@suite-common/wallet-config';
-import { type NetworkSymbol } from '@trezor/network-module-types';
-import { safeParseUrl } from '@trezor/utils';
+import { getNetwork, getNetworkByEvmChainId } from '@suite-common/wallet-config';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
+import { BigNumber, safeParseUrl } from '@trezor/utils';
+
+import { parseBip321Uri } from './parseBip321Uri';
 
 /**
  * Parsed information from an ERC-681 URI.
@@ -9,12 +11,15 @@ import { safeParseUrl } from '@trezor/utils';
 export type Erc681TransferInfo = {
     contractAddress?: string; // ERC-20 token contract address (absent for plain ETH transfers)
     recipientAddress: string; // The transfer recipient address
+    amount?: string; // Plain transfer amount in whole coins, converted from `value` in wei (optional)
+    label?: string; // Plain transfer label (optional)
     tokenAmount?: string; // Raw uint256 amount in the token's smallest unit (optional)
     networkSymbol?: NetworkSymbol; // Network symbol resolved from the @chainId suffix (e.g. 8453 → 'base')
 };
 
 const EVM_ADDRESS_REGEXP = /^0x[0-9a-fA-F]{40}$/;
 const DIGITS_REGEXP = /^\d+$/;
+const VALUE_REGEXP = /^\d+(\.\d+)?(e\d{1,2})?$/i; // ERC-681 also allows e.g. 2.014e18
 const LEADING_TRAILING_SLASH_REGEXP = /^\/|\/$/g;
 
 // Ensures the URI uses the "ethereum://" form so the URL API treats it as
@@ -25,11 +30,18 @@ const ensureDoubleSlashScheme = (uri: string): string => {
     return uri.replace('ethereum:', 'ethereum://');
 };
 
+const weiToCoinAmount = (value: string, networkSymbol: NetworkSymbol): string | undefined => {
+    const wei = new BigNumber(VALUE_REGEXP.test(value) ? value : NaN);
+    if (!wei.isInteger() || wei.isZero()) return undefined;
+
+    return wei.shiftedBy(-getNetwork(networkSymbol).decimals).toString();
+};
+
 /**
  * Parses an ERC-681 URI.
  *
  * Supported formats:
- * - `ethereum:[//]{address}[@{chainId}]` — plain ETH receive
+ * - `ethereum:[//]{address}[@{chainId}][?value={wei}]` — plain ETH receive
  * - `ethereum:[//]{contractAddress}[@{chainId}]/transfer?address={recipient}[&uint256={amount}]` — ERC-20 transfer
  *
  * @returns Parsed info, or `null` if the URI is not a recognized ERC-681 URI.
@@ -58,12 +70,25 @@ export const parseErc681TransferUri = (uri: string): Erc681TransferInfo | null =
 
     const functionName = url.pathname.replace(LEADING_TRAILING_SLASH_REGEXP, '');
 
-    // No function call — plain ETH receive. Reject if there are extraneous query
-    // params (e.g. ?value=…), which signal a different URI shape we don't handle.
+    // No function call — plain ETH receive, which can also carry the BIP-321 `amount` and `label`.
     if (functionName === '') {
-        if (url.searchParams.size > 0) return null;
+        const bip321 = parseBip321Uri(url);
+        if (!bip321.success) return null;
 
-        return { recipientAddress: address, networkSymbol };
+        const wei = url.searchParams.get('value');
+        const coinAmount =
+            wei === null
+                ? undefined
+                : weiToCoinAmount(wei, networkSymbol ?? asNetworkSymbol('eth'));
+        // Without the amount, the address would combine with what the form already holds.
+        if (wei !== null && !coinAmount) return null;
+
+        return {
+            recipientAddress: address,
+            amount: bip321.payload.amount ?? coinAmount,
+            label: bip321.payload.label,
+            networkSymbol,
+        };
     }
 
     if (functionName !== 'transfer') return null;
