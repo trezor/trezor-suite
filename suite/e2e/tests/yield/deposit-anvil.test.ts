@@ -79,7 +79,6 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
         async ({
             page,
             anvil,
-            walletPage,
             yieldSection,
             yieldFlowSection,
             earnNutshellModal,
@@ -97,15 +96,13 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
 
             await test.step('Open the USDC Prime vault deposit', async () => {
                 await yieldSection.earnMenuButton.click();
-                const ethAccountName = await walletPage
-                    .accountLabel({ symbol: ethSymbol, type: 'normal', atIndex: 0 })
-                    .innerText();
-                await expect(yieldSection.accountLabel(usdcPrime.id)).toHaveText(ethAccountName);
                 // The worker polls for new transfers every 10 s in real time, out of page.clock's reach.
-                await expect(yieldSection.depositNowButton(usdcPrime.id)).toBeVisible({
+                // The row shows potential rewards once the account holds USDC.
+                await expect(yieldSection.potentialRewards(usdcPrime.id)).toBeVisible({
                     timeout: 30_000,
                 });
-                await yieldSection.clickDepositNow(usdcPrime.id);
+                await yieldSection.openVault(usdcPrime.id);
+                await yieldSection.vaultDepositNowButton.click();
                 await earnNutshellModal.continueButton.click();
                 await yieldConsentModal.acknowledgeCheckbox.click();
                 await yieldConsentModal.confirmButton.click();
@@ -282,16 +279,17 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                 );
             });
 
-            await test.step('Returning to the dashboard shows the deposited position', async () => {
+            await test.step('The vault shows the deposited position', async () => {
                 await yieldFlowSection.backToOverviewButton.click();
+                await yieldSection.openVault(usdcPrime.id);
                 await expect(async () => {
                     await page.clock.fastForward(CONFIRMATION_FAST_FORWARD);
-                    await expect(yieldSection.withdrawButton(usdcPrime.id)).toBeVisible();
-                }, 'Suite should list the vault position').toPass({
+                    await expect(yieldSection.vaultWithdrawButton).toBeEnabled();
+                }, 'Suite should show the vault position').toPass({
                     timeout: CONFIRMATION_TIMEOUT,
                 });
-                await expect(yieldSection.depositMoreButton(usdcPrime.id)).toBeVisible();
-                await expect(yieldSection.depositNowButton(usdcPrime.id)).toBeHidden();
+                await expect(yieldSection.vaultDepositMoreButton).toBeVisible();
+                await expect(yieldSection.vaultDepositNowButton).toBeHidden();
             });
 
             await test.step('Redeem Max without editing the share amount', async () => {
@@ -309,7 +307,7 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                     shares: amount,
                     payout: formatUnits(preview, usdcDecimals),
                 });
-                await yieldSection.withdrawButton(usdcPrime.id).click();
+                await yieldSection.vaultWithdrawButton.click();
                 await yieldFlowSection.maxButton.click();
                 await expect(yieldFlowSection.amountInput).toHaveValue(amount);
                 await yieldFlowSection.withdrawButton.click();
@@ -351,7 +349,7 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                 ).resolves.toBe(0n);
             });
 
-            await test.step('The fully redeemed position leaves the dashboard', async () => {
+            await test.step('The fully redeemed position leaves the vault', async () => {
                 await expect(async () => {
                     await page.clock.fastForward(CONFIRMATION_FAST_FORWARD);
                     await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
@@ -359,12 +357,13 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                     );
                 }).toPass({ timeout: CONFIRMATION_TIMEOUT });
                 await yieldFlowSection.backToOverviewButton.click();
+                await yieldSection.openVault(usdcPrime.id);
                 await expect(async () => {
                     await page.clock.fastForward(CONFIRMATION_FAST_FORWARD);
-                    await expect(yieldSection.depositNowButton(usdcPrime.id)).toBeVisible();
+                    await expect(yieldSection.vaultDepositNowButton).toBeVisible();
                 }).toPass({ timeout: CONFIRMATION_TIMEOUT });
-                await expect(yieldSection.withdrawButton(usdcPrime.id)).toBeHidden();
-                await expect(yieldSection.depositedAmount(usdcPrime.id)).toBeHidden();
+                await expect(yieldSection.vaultWithdrawButton).toBeDisabled();
+                await expect(yieldSection.vaultPositionAmount).toBeHidden();
             });
         },
     );

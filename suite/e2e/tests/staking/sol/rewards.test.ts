@@ -137,10 +137,10 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 solanaStakingMock.setRewardsHistory(rewardsUntilPreviousEpoch);
                 await page.clock.fastForward(stakingSection.solanaEpochCachePeriod);
                 // Rewards history is refetched only when the staking position page opens again, so we
-                // leave it. The account row shows the Earn dashboard loaded, otherwise the way back
+                // leave it. The network row shows the Earn dashboard loaded, otherwise the way back
                 // may not reopen the page.
                 await stakingSection.earnMenuButton.click();
-                await expect(stakingSection.earnAccountRow(solSymbol)).toBeVisible();
+                await expect(stakingSection.earnOpportunityRow(solSymbol)).toBeVisible();
             });
 
             await test.step('Verify rewards warning is hidden', async () => {

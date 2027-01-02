@@ -119,6 +119,7 @@ export {
     selectStakeableStakingProductDescriptorsBySymbol,
     selectStakingAccountRateProductDescriptor,
     selectStakingAccountShownProductDescriptor,
+    selectStakingAnalyticsNavigateFrom,
     selectStakingOperationMessageContent,
     selectStakingProductAccess,
     selectStakingPromoProductDescriptors,

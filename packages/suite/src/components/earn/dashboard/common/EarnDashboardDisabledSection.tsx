@@ -30,7 +30,7 @@ export const EarnDashboardDisabledSection = ({ type }: EarnDashboardDisabledSect
 
     // Yield badges anchor at a single dashboard row. With the section disabled no row
     // exists, so it answers for the row anchor itself and scrolls the explanation into
-    // view — without a highlight, same as the fallback in EarnYieldTable.
+    // view — without a highlight, same as the section does for a row it does not render.
     const routerAnchor = useSelector(selectRouterAnchor);
     const shouldClaimRowAnchor = type === 'yield' && isEarnYieldRowAnchor(routerAnchor);
     const { anchorRef } = useAnchor(shouldClaimRowAnchor && routerAnchor ? routerAnchor : anchor);

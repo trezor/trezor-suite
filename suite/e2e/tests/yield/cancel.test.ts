@@ -24,10 +24,10 @@ const USDT_VAULT_CONTEXT = { networkSymbol: 'eth', vaultId: usdtPrime.id };
 const WITHDRAW_CONTEXT = { ...USDC_VAULT_CONTEXT, action: 'continue', operation: 'withdraw' };
 const CLAIM_CONTEXT = { action: 'continue', networkSymbol: 'eth' };
 
-const NAVIGATE_DASHBOARD_TO_NUTSHELL = {
+const NAVIGATE_VAULT_TO_NUTSHELL = {
     ...USDT_VAULT_CONTEXT,
     action: 'continue',
-    from: 'earn-dashboard',
+    from: 'vault-detail',
     to: 'deposit-in-a-nutshell-modal',
 };
 const NAVIGATE_NUTSHELL_TO_LEGAL = {
@@ -93,14 +93,22 @@ test.describe(
                 const withdrawEvents = analytics.trackEvents(events.yieldWithdrawEvent.name);
                 const claimEvents = analytics.trackEvents(events.yieldClaimEvent.name);
 
-                await test.step('Open the Earn dashboard', async () => {
+                await test.step('Open the USDT vault from the Earn dashboard', async () => {
                     await yieldSection.earnMenuButton.click();
                     await expect(yieldSection.yieldTitle).toHaveTranslation('TR_EARN_DEFI_YIELD');
+
+                    await yieldSection.openVault(usdtPrime.id);
+                    await navigateEvents.expectNext({
+                        ...USDT_VAULT_CONTEXT,
+                        action: 'continue',
+                        from: 'earn-dashboard',
+                        to: 'vault-detail',
+                    });
                 });
 
                 await test.step('Cancel the earn-in-a-nutshell modal', async () => {
-                    await yieldSection.clickDepositNow(usdtPrime.id);
-                    await navigateEvents.expectNext(NAVIGATE_DASHBOARD_TO_NUTSHELL);
+                    await yieldSection.vaultDepositNowButton.click();
+                    await navigateEvents.expectNext(NAVIGATE_VAULT_TO_NUTSHELL);
                     await expect(earnNutshellModal.heading).toHaveTranslation(
                         'TR_EARN_DEFI_YIELD_IN_A_NUTSHELL',
                     );
@@ -116,8 +124,8 @@ test.describe(
                 });
 
                 await test.step('Cancel the provider consent modal', async () => {
-                    await yieldSection.clickDepositNow(usdtPrime.id);
-                    await navigateEvents.expectNext(NAVIGATE_DASHBOARD_TO_NUTSHELL);
+                    await yieldSection.vaultDepositNowButton.click();
+                    await navigateEvents.expectNext(NAVIGATE_VAULT_TO_NUTSHELL);
                     await earnNutshellModal.continueButton.click();
                     await navigateEvents.expectNext(NAVIGATE_NUTSHELL_TO_LEGAL);
                     await expect(yieldConsentModal.heading).toHaveTranslation(
@@ -138,8 +146,8 @@ test.describe(
                 });
 
                 await test.step('Cancel the approve modal', async () => {
-                    await yieldSection.clickDepositNow(usdtPrime.id);
-                    await navigateEvents.expectNext(NAVIGATE_DASHBOARD_TO_NUTSHELL);
+                    await yieldSection.vaultDepositNowButton.click();
+                    await navigateEvents.expectNext(NAVIGATE_VAULT_TO_NUTSHELL);
                     await earnNutshellModal.continueButton.click();
                     await navigateEvents.expectNext(NAVIGATE_NUTSHELL_TO_LEGAL);
                     await yieldConsentModal.acknowledgeCheckbox.click();
@@ -180,7 +188,7 @@ test.describe(
                         to: 'earn-dashboard',
                     });
                     await expect(yieldSection.yieldTitle).toHaveTranslation('TR_EARN_DEFI_YIELD');
-                    await expect(yieldSection.depositNowButton(usdtPrime.id)).toBeVisible();
+                    await expect(yieldSection.opportunityRow(usdtPrime.id)).toBeVisible();
                 });
 
                 await test.step('Close the claim account selection', async () => {
@@ -201,11 +209,18 @@ test.describe(
 
                 await test.step('Cancel the withdrawal simulation', async () => {
                     await yieldMock.mockUsdcWithdraw();
-                    await yieldSection.withdrawButton(usdcPrime.id).click();
+                    await yieldSection.openVault(usdcPrime.id);
                     await navigateEvents.expectNext({
                         ...USDC_VAULT_CONTEXT,
                         action: 'continue',
                         from: 'earn-dashboard',
+                        to: 'vault-detail',
+                    });
+                    await yieldSection.vaultWithdrawButton.click();
+                    await navigateEvents.expectNext({
+                        ...USDC_VAULT_CONTEXT,
+                        action: 'continue',
+                        from: 'vault-detail',
                         to: 'withdraw-form',
                     });
 
@@ -239,7 +254,7 @@ test.describe(
                         to: 'earn-dashboard',
                     });
                     await expect(yieldSection.yieldTitle).toHaveTranslation('TR_EARN_DEFI_YIELD');
-                    await expect(yieldSection.withdrawButton(usdcPrime.id)).toBeVisible();
+                    await expect(yieldSection.opportunityRow(usdcPrime.id)).toBeVisible();
                 });
 
                 await test.step('Cancel the claim simulation', async () => {

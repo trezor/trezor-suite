@@ -1,6 +1,5 @@
 import styled from 'styled-components';
 
-import { AccountLabel } from '@suite/account';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
@@ -17,15 +16,14 @@ import {
     compareAccountsByCoin,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
-import { CardList, Column, Icon, Modal, Row, Text, Tooltip } from '@trezor/components';
-import { CaretRightIcon } from '@trezor/icons';
-import { TokenIcon } from '@trezor/product-components';
+import { CardList, Column, Modal, Text, Tooltip } from '@trezor/components';
 import { typography } from '@trezor/theme';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
+import { EarnSelectAccountItem } from '../common/EarnSelectAccountItem';
 
 const getRewardTokenAmounts = ({ rewards }: YieldAccountRewards) => {
     const tokenAmounts = new Map<string, { amount: BigNumber; decimals: number; symbol: string }>();
@@ -187,36 +185,11 @@ export const EarnYieldClaimSelectAccountModal = ({
                     const rewardTokenAmounts = getRewardTokenAmounts(accountRewards);
 
                     return (
-                        <CardList.Item
+                        <EarnSelectAccountItem
                             key={accountRewards.account.key}
-                            onClick={() => handleOnSelect(accountRewards)}
-                            data-testid={`@earn/claim-select-account/account/${accountRewards.account.symbol}-${accountRewards.account.accountType}-${accountRewards.account.index}`}
-                        >
-                            <Row flex="1" overflow="hidden">
-                                <TokenIcon
-                                    networkSymbol={accountRewards.account.symbol}
-                                    size={32}
-                                />
-
-                                <Column
-                                    flex="1"
-                                    overflow="hidden"
-                                    gap={2}
-                                    alignItems="flex-start"
-                                    padding={{ left: 16 }}
-                                >
-                                    <AccountLabel
-                                        account={accountRewards.account}
-                                        showAccountTypeBadge
-                                        accountTypeBadgeSize="small"
-                                        typographyStyle="body-md-strong"
-                                    />
-
-                                    <RewardTokenAmounts rewardTokenAmounts={rewardTokenAmounts} />
-                                </Column>
-                            </Row>
-
-                            <Row gap={8} alignItems="center" flex="none">
+                            account={accountRewards.account}
+                            details={<RewardTokenAmounts rewardTokenAmounts={rewardTokenAmounts} />}
+                            value={
                                 <Tooltip
                                     content={
                                         isDebugModeActive ? (
@@ -245,15 +218,10 @@ export const EarnYieldClaimSelectAccountModal = ({
                                         </Text>
                                     </HiddenPlaceholder>
                                 </Tooltip>
-
-                                <Icon
-                                    as={CaretRightIcon}
-                                    size={16}
-                                    intent="neutral"
-                                    priority="secondary"
-                                />
-                            </Row>
-                        </CardList.Item>
+                            }
+                            onClick={() => handleOnSelect(accountRewards)}
+                            data-testid={`@earn/claim-select-account/account/${accountRewards.account.symbol}-${accountRewards.account.accountType}-${accountRewards.account.index}`}
+                        />
                     );
                 })}
             </CardList>

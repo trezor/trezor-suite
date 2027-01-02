@@ -32,6 +32,7 @@ import {
     selectStakeableStakingProductDescriptorsBySymbol,
     selectStakingAccountRateProductDescriptor,
     selectStakingAccountShownProductDescriptor,
+    selectStakingAnalyticsNavigateFrom,
     selectStakingOperationMessageContent,
     selectStakingProductAccess,
     selectStakingPromoProductDescriptors,
@@ -853,6 +854,57 @@ describe('selectIsStakingAccountDelegatedOutside', () => {
         };
 
         expect(selectIsStakingAccountDelegatedOutside(state, ethAccount.key)).toBe(false);
+    });
+});
+
+describe('selectStakingAnalyticsNavigateFrom', () => {
+    // The product of the network takes 0.1 ETH at least.
+    const unstakedEthAccount = mockWalletAccount({
+        symbol: asNetworkSymbol('eth'),
+        descriptor: asAccountDescriptor('unstaked'),
+    });
+
+    it('tells an account with a stake by what it can still stake', () => {
+        const state = createAccountState();
+
+        expect(
+            selectStakingAnalyticsNavigateFrom(state, {
+                ...ethAccount,
+                availableBalance: '1000000000000000000',
+            }),
+        ).toBe('dashboard/staking-dashboard/staking-active');
+        expect(
+            selectStakingAnalyticsNavigateFrom(state, {
+                ...ethAccount,
+                availableBalance: '10000000000000000',
+            }),
+        ).toBe('dashboard/staking-dashboard/staked-but-insufficient-funds');
+        expect(
+            selectStakingAnalyticsNavigateFrom(state, { ...ethAccount, availableBalance: '0' }),
+        ).toBe('dashboard/staking-dashboard/staking-max');
+    });
+
+    it('tells an account without a stake by whether it holds the minimum', () => {
+        const state = createAccountState();
+
+        expect(
+            selectStakingAnalyticsNavigateFrom(state, {
+                ...unstakedEthAccount,
+                availableBalance: '100000000000000000',
+            }),
+        ).toBe('dashboard/staking-dashboard/staking-inactive');
+        expect(
+            selectStakingAnalyticsNavigateFrom(state, {
+                ...unstakedEthAccount,
+                availableBalance: '99999999999999999',
+            }),
+        ).toBe('dashboard/staking-dashboard/insufficient-funds');
+    });
+
+    it('is unknown on a network without a product to stake on', () => {
+        expect(selectStakingAnalyticsNavigateFrom(createAccountState(), btcAccount)).toBe(
+            'unknown',
+        );
     });
 });
 

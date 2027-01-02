@@ -8,7 +8,6 @@ export const YIELD_VAULTS = {
         id: 'steakusdc-prime-eth',
         name: 'Trezor Steakhouse USDC Prime',
         apy: '~4.26%',
-        yearlyReward: '0 USDC',
         potentialReward: '42.60 USDC',
         apyBreakdown: {
             apyPercent: '4.26',
@@ -21,7 +20,6 @@ export const YIELD_VAULTS = {
         id: 'steakusdt-prime-eth',
         name: 'Trezor Steakhouse USDT Prime',
         apy: '~6.4%',
-        yearlyReward: '0 USDT',
         potentialReward: '64.00 USDT',
     },
     wethPrime: {

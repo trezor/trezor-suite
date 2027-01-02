@@ -30,7 +30,6 @@ const DASHBOARD_CONTEXT = {
     hasClaimBanner: 'false',
     availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
     availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
-    hasShowMore: 'false',
 };
 
 const FEEDBACK_RATING = '5';
@@ -89,31 +88,32 @@ test.describe('stablecoin yield withdrawal', { tag: ['@webOnly', '@T3W1', '@T3T1
             const ratingSelectedEvents = analytics.trackEvents(feedbackRatingSelectedEvent.name);
             const feedbackSentEvents = analytics.trackEvents(feedbackSentEvent.name);
 
-            await test.step('Deposited position is shown on the dashboard', async () => {
+            await test.step('The vault shows the deposited position', async () => {
                 await yieldSection.earnMenuButton.click();
                 await earnEntryEvents.expectNext({ from: 'settings-coins' });
                 await dashboardReadyEvents.expectNext(DASHBOARD_CONTEXT);
 
-                await expect(yieldSection.depositedAmount(usdcPrime.id)).toHaveTranslation(
-                    'TR_EARN_YIELD_DASHBOARD_DEPOSITED',
-                    {
-                        values: {
-                            amount: YIELD_USDC_DEPOSITED_AMOUNT_COMPACT,
-                            displaySymbol: 'USDC',
-                        },
-                    },
-                );
-                await expect(yieldSection.yearlyRewardAmount(usdcPrime.id)).toHaveText('0.42 USDC');
-                await expect(yieldSection.depositMoreButton(usdcPrime.id)).toBeVisible();
-                await expect(yieldSection.depositNowButton(usdcPrime.id)).toBeHidden();
-
-                await yieldSection.withdrawButton(usdcPrime.id).click();
+                await yieldSection.openVault(usdcPrime.id);
                 await navigateEvents.expectNext({
                     ...VAULT_CONTEXT,
                     action: 'continue',
                     from: 'earn-dashboard',
+                    to: 'vault-detail',
+                });
+                await expect(yieldSection.vaultPositionAmount).toHaveText(
+                    `${YIELD_USDC_DEPOSITED_AMOUNT_COMPACT} USDC`,
+                );
+                await expect(yieldSection.vaultDepositMoreButton).toBeVisible();
+                await expect(yieldSection.vaultDepositNowButton).toBeHidden();
+
+                await yieldSection.vaultWithdrawButton.click();
+                await navigateEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    action: 'continue',
+                    from: 'vault-detail',
                     to: 'withdraw-form',
                 });
+                await expect(yieldFlowSection.amountInput).toBeVisible();
             });
 
             await test.step('How it works opens the earn-in-a-nutshell modal', async () => {
@@ -300,7 +300,7 @@ test.describe('stablecoin yield withdrawal', { tag: ['@webOnly', '@T3W1', '@T3T1
                 await feedbackSentEvents.expectNext(FEEDBACK_CONTEXT);
             });
 
-            await test.step('Dashboard shows the reduced position', async () => {
+            await test.step('The vault shows the reduced position', async () => {
                 await yieldFlowSection.backToOverviewButton.click();
                 await navigateEvents.expectNext({
                     ...VAULT_CONTEXT,
@@ -311,17 +311,11 @@ test.describe('stablecoin yield withdrawal', { tag: ['@webOnly', '@T3W1', '@T3T1
                 await earnEntryEvents.expectNext({ from: 'earn-yield-withdraw' });
                 await dashboardReadyEvents.expectNext(DASHBOARD_CONTEXT);
 
-                await expect(yieldSection.depositedAmount(usdcPrime.id)).toHaveTranslation(
-                    'TR_EARN_YIELD_DASHBOARD_DEPOSITED',
-                    {
-                        values: {
-                            amount: YIELD_USDC_REMAINING_AMOUNT_COMPACT,
-                            displaySymbol: 'USDC',
-                        },
-                    },
+                await yieldSection.openVault(usdcPrime.id);
+                await expect(yieldSection.vaultPositionAmount).toHaveText(
+                    `${YIELD_USDC_REMAINING_AMOUNT_COMPACT} USDC`,
                 );
-                await expect(yieldSection.yearlyRewardAmount(usdcPrime.id)).toHaveText('0.21 USDC');
-                await expect(yieldSection.withdrawButton(usdcPrime.id)).toBeVisible();
+                await expect(yieldSection.vaultWithdrawButton).toBeEnabled();
             });
         },
     );

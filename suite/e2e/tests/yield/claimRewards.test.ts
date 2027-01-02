@@ -42,7 +42,6 @@ const DASHBOARD_CONTEXT = {
     hasClaimBanner: 'true',
     availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
     availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
-    hasShowMore: 'false',
 };
 
 test.describe('stablecoin yield claim', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {

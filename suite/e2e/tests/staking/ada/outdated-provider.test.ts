@@ -184,13 +184,11 @@ test.describe(
 
                 await test.step('Banner button navigates to Earn', async () => {
                     await stakingSection.cardanoOutdatedBannerUpdateProviderButton.click();
-                    await expect(
-                        stakingSection.earnDashboardUpdateProviderButton,
-                    ).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
+                    await expect(stakingSection.earnOpportunityRow(adaSymbol)).toBeVisible();
                 });
 
-                await test.step('Earn button navigates to the staking position page', async () => {
-                    await stakingSection.earnDashboardUpdateProviderButton.click();
+                await test.step('Earn row navigates to the staking position page', async () => {
+                    await stakingSection.earnOpportunityRow(adaSymbol).click();
                     await expect(stakingSection.stakingPositionContent).toBeVisible();
                     await expect(stakingSection.providerNotice).toContainTranslation(
                         'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',

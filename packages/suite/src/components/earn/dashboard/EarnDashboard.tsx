@@ -5,9 +5,9 @@ import { useMessageSystemEarnDashboard } from '#src/hooks/suite/useMessageSystem
 
 import { EarnDashboardDisabledSection } from './common/EarnDashboardDisabledSection';
 import { EarnDashboardHeader } from './common/EarnDashboardHeader/EarnDashboardHeader';
-import { EarnStakingTable } from './staking/EarnStakingTable';
+import { EarnStakingOpportunities } from './staking/EarnStakingOpportunities';
 import { useReportEarnDashboardReadyEvent } from './useReportEarnDashboardReadyEvent';
-import { EarnYieldTable } from './yield/EarnYieldTable';
+import { EarnYieldOpportunities } from './yield/EarnYieldOpportunities';
 
 export const EarnDashboard = () => {
     useRefreshStakingProductInfo();
@@ -27,13 +27,13 @@ export const EarnDashboard = () => {
             {stakingDashboard.isDisabled ? (
                 <EarnDashboardDisabledSection type="staking" />
             ) : (
-                <EarnStakingTable onReady={onStakingReady} />
+                <EarnStakingOpportunities onReady={onStakingReady} />
             )}
 
             {yieldDashboard.isDisabled ? (
                 <EarnDashboardDisabledSection type="yield" />
             ) : (
-                <EarnYieldTable onReady={onYieldReady} />
+                <EarnYieldOpportunities onReady={onYieldReady} />
             )}
         </Column>
     );

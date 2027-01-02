@@ -4,14 +4,11 @@ import { useStore } from 'react-redux';
 import { type StakingNavigateFrom } from '@suite-common/analytics';
 import {
     type StakingRootState,
-    selectIsStakingAccountActive,
-    selectStakeableStakingProductDescriptorBySymbol,
+    selectStakingAnalyticsNavigateFrom,
 } from '@suite-common/earn-staking';
 import { type Account } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
-
-import { getStakingAnalyticsNavigateFrom } from '../utils/getStakingAnalyticsNavigateFrom';
 
 export const useStakingNavigateAnalytics = () => {
     const { analytics } = useServices(injectNativeAnalytics);
@@ -23,22 +20,7 @@ export const useStakingNavigateAnalytics = () => {
                 type: events.stakingNavigateEvent.name,
                 payload: {
                     action: 'navigate',
-                    from:
-                        from ??
-                        getStakingAnalyticsNavigateFrom({
-                            isStakingActive: selectIsStakingAccountActive(
-                                store.getState(),
-                                account.key,
-                            ),
-                            availableBalance: account.availableBalance,
-                            // The bucket compares with the minimum of the product the network
-                            // stakes on, as the legacy limits table did.
-                            minStakeAmount:
-                                selectStakeableStakingProductDescriptorBySymbol(
-                                    store.getState(),
-                                    account.symbol,
-                                )?.limits.minStakeAmount ?? null,
-                        }),
+                    from: from ?? selectStakingAnalyticsNavigateFrom(store.getState(), account),
                     networkSymbol: account.symbol,
                 },
             });

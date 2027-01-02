@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { EarnAnchor, gotoThunk } from '@suite/router';
+import { getEarnYieldRowAnchor, gotoThunk } from '@suite/router';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
 import { type Account } from '@suite-common/wallet-types';
 import { Badge, type BadgeProps, commonFocusStyles } from '@trezor/components';
@@ -10,7 +10,6 @@ import { TrendUpIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { getBorderRadiusCssValue } from '@trezor/theme';
 
-import { getYieldOpportunityAnchor } from '#src/components/earn/utils/getYieldOpportunityAnchor';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 
 import { useReportYieldNavigation } from '../yield/hooks/useReportYieldNavigation';
@@ -38,8 +37,8 @@ type YieldBadgeVariantConfig = {
     priority?: BadgeProps['priority'];
     iconLeft?: BadgeProps['iconLeft'];
     /**
-     * Token badges point at the vault row of their account, the trade box teaser covers
-     * staking too, so it opens the Earn page plain — no anchor, nothing highlighted.
+     * Token badges point at the row of their vault, the trade box teaser covers staking
+     * too, so it opens the Earn page plain — no anchor, nothing highlighted.
      */
     shouldAnchorAtVaultRow: boolean;
 };
@@ -131,11 +130,9 @@ export const YieldBadge = ({
     const goToEarnYield = () => {
         if (!vaultId) return;
 
-        // The row anchor scrolls to and highlights the vault row of this very account; the
-        // Earn page falls back to scrolling the yield section when that row is not rendered.
-        const anchor = shouldAnchorAtVaultRow
-            ? (getYieldOpportunityAnchor({ account, vaultId }) ?? EarnAnchor.Yield)
-            : undefined;
+        // The row anchor scrolls to and highlights the row of the vault; the Earn page falls
+        // back to scrolling the yield section when that row is not rendered.
+        const anchor = shouldAnchorAtVaultRow ? getEarnYieldRowAnchor(vaultId) : undefined;
 
         dispatch(gotoThunk({ routeName: 'suite-earn', anchor }));
 

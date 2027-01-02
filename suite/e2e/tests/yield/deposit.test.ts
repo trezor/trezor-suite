@@ -32,7 +32,6 @@ const DASHBOARD_CONTEXT = {
     hasClaimBanner: 'false',
     availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
     availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
-    hasShowMore: 'false',
 };
 
 const FEEDBACK_RATING = '5';
@@ -73,7 +72,6 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
         async ({
             analytics,
             page,
-            walletPage,
             yieldSection,
             yieldFlowSection,
             earnNutshellModal,
@@ -101,26 +99,16 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                     hasYieldPosition: 'false',
                 });
 
-                const ethAccountName = await walletPage
-                    .accountLabel({ symbol: asNetworkSymbol('eth'), type: 'normal', atIndex: 0 })
-                    .innerText();
-
                 await expect(yieldSection.yieldTitle).toHaveTranslation('TR_EARN_DEFI_YIELD');
 
                 for (const expectedRow of EXPECT_YIELD_DASHBOARD_ROWS) {
-                    await expect(yieldSection.accountLabel(expectedRow.id)).toHaveText(
-                        ethAccountName,
-                    );
-                    await expect(yieldSection.vaultSubtitle(expectedRow.id)).toHaveText(
+                    await expect(yieldSection.opportunityRow(expectedRow.id)).toContainText(
                         expectedRow.name,
                     );
-                    await expect(yieldSection.apyPercentage(expectedRow.id)).toHaveText(
+                    await expect(yieldSection.apyPercentage(expectedRow.id)).toContainText(
                         expectedRow.apy,
                     );
-                    await expect(yieldSection.yearlyRewardAmount(expectedRow.id)).toHaveText(
-                        expectedRow.yearlyReward,
-                    );
-                    await expect(yieldSection.potentialRewardAmount(expectedRow.id)).toHaveText(
+                    await expect(yieldSection.potentialRewards(expectedRow.id)).toContainText(
                         expectedRow.potentialReward,
                     );
                 }
@@ -142,12 +130,22 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await interactionEvents.expectNext({ ...VAULT_CONTEXT, element: 'apy-tooltip' });
             });
 
-            await yieldSection.clickDepositNow(usdcPrime.id);
-            await navigateEvents.expectNext({
-                ...VAULT_CONTEXT,
-                action: 'continue',
-                from: 'earn-dashboard',
-                to: 'deposit-in-a-nutshell-modal',
+            await test.step('Open the vault and start a deposit', async () => {
+                await yieldSection.openVault(usdcPrime.id);
+                await navigateEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    action: 'continue',
+                    from: 'earn-dashboard',
+                    to: 'vault-detail',
+                });
+
+                await yieldSection.vaultDepositNowButton.click();
+                await navigateEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    action: 'continue',
+                    from: 'vault-detail',
+                    to: 'deposit-in-a-nutshell-modal',
+                });
             });
 
             await test.step('Check earn-in-a-nutshell modal', async () => {
@@ -190,6 +188,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                     from: 'deposit-legal-modal',
                     to: 'deposit-form',
                 });
+                await expect(yieldFlowSection.amountInput).toBeVisible();
             });
 
             await test.step('How it works reopens the earn-in-a-nutshell modal', async () => {
@@ -505,7 +504,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 ).toHaveLength(1);
             });
 
-            await test.step('Returning to the dashboard shows the deposited position', async () => {
+            await test.step('The vault shows the deposited position', async () => {
                 await yieldFlowSection.backToOverviewButton.click();
                 await navigateEvents.expectNext({
                     ...VAULT_CONTEXT,
@@ -519,10 +518,11 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                     hasYieldPosition: 'true',
                 });
 
-                // The vault row now offers deposit-more + withdraw actions instead of "Deposit now".
-                await expect(yieldSection.withdrawButton(usdcPrime.id)).toBeVisible();
-                await expect(yieldSection.depositMoreButton(usdcPrime.id)).toBeVisible();
-                await expect(yieldSection.depositNowButton(usdcPrime.id)).toBeHidden();
+                // The vault now offers deposit-more + withdraw actions instead of "Deposit now".
+                await yieldSection.openVault(usdcPrime.id);
+                await expect(yieldSection.vaultWithdrawButton).toBeEnabled();
+                await expect(yieldSection.vaultDepositMoreButton).toBeVisible();
+                await expect(yieldSection.vaultDepositNowButton).toBeHidden();
             });
         },
     );

@@ -69,7 +69,6 @@ export const useReportEarnDashboardReadyEvent = ({
                 hasStakingPosition,
                 availableVaultCount,
                 availableStakingCount,
-                hasShowMore: false,
             },
         });
     }, [

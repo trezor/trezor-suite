@@ -228,6 +228,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
                             width="100%"
                             isDisabled={isDepositMoreDisabled}
                             onClick={onDepositClick}
+                            data-testid="@earn/yield-vault/deposit-more-button"
                         >
                             <Translation id="TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_MORE" />
                         </Button>
@@ -245,6 +246,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
                             width="100%"
                             isDisabled={isDepositNowDisabled}
                             onClick={onDepositClick}
+                            data-testid="@earn/yield-vault/deposit-now-button"
                         >
                             <Translation id="TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW" />
                         </Button>
@@ -263,6 +265,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
                         width="100%"
                         isDisabled={isWithdrawDisabled}
                         onClick={onWithdrawClick}
+                        data-testid="@earn/yield-vault/withdraw-button"
                     >
                         <Translation id="TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW" />
                     </Button>

@@ -1,5 +1,5 @@
+import { type StakingNavigateFrom } from '@suite-common/analytics';
 import { type StakingAmount } from '@suite-common/earn-staking-common';
-import { type StakingNavigateFrom } from '@suite-native/analytics';
 import { BigNumber } from '@trezor/utils';
 
 type GetStakingAnalyticsNavigateFromParams = {

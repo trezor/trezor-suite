@@ -21,7 +21,6 @@ type Attributes = {
         | 'wrap-max'
         | 'unwrap-max'
         | 'pending-tx-open'
-        | 'show-more-accounts'
         | 'feedback-submit'
         | 'insufficient-funds-banner'
         | 'allowance-error-banner'
@@ -84,6 +83,10 @@ export const yieldInteractionEvent: EventDef<Attributes, EventType.YieldInteract
                 {
                     version: '26.11.0',
                     notes: 'Added mobile Earn fee error banner, retry and recovery elements.',
+                },
+                {
+                    version: '27.1.0',
+                    notes: 'Removed `show-more-accounts`: the desktop Earn dashboard no longer has a "Show more" button.',
                 },
             ],
         },

@@ -15,6 +15,7 @@
     "dependencies": {
         "@suite-common/earn-staking": "workspace:*",
         "@suite-common/earn-staking-api": "workspace:*",
+        "@suite-common/earn-staking-common": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
@@ -23,7 +24,6 @@
     },
     "devDependencies": {
         "@suite-common/earn-stablecoin-api": "workspace:*",
-        "@suite-common/earn-staking-common": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@suite-common/suite-types": "workspace:*",
         "@suite-common/test-utils": "workspace:*",
