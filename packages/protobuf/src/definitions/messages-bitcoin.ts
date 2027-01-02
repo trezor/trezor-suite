@@ -3,7 +3,7 @@
 // DO NOT EDIT
 import { CloneType, type Static, Type } from '@trezor/schema-utils';
 
-import { HDNodeType } from './messages-common';
+import { ContactInfo, HDNodeType } from './messages-common';
 
 export enum AmountUnit {
     BITCOIN = 0,
@@ -84,6 +84,7 @@ export const Address = Type.Object(
     {
         address: Type.String(),
         mac: Type.Optional(Type.String()),
+        contact: Type.Optional(ContactInfo),
     },
     { $id: 'Address' },
 );
@@ -147,6 +148,7 @@ export const GetAddress = Type.Object(
         script_type: Type.Optional(InputScriptType),
         ignore_xpub_magic: Type.Optional(Type.Boolean()),
         chunkify: Type.Optional(Type.Boolean()),
+        contact_attestation: Type.Optional(Type.Boolean()),
     },
     { $id: 'GetAddress' },
 );
@@ -380,6 +382,7 @@ export const TxOutputType = Type.Union(
             orig_hash: Type.Optional(Type.String()),
             orig_index: Type.Optional(Type.Number()),
             payment_req_index: Type.Optional(Type.Number()),
+            contact: Type.Optional(ContactInfo),
         }),
         Type.Object({
             address: Type.Optional(Type.Never()),
@@ -390,6 +393,7 @@ export const TxOutputType = Type.Union(
             orig_hash: Type.Optional(Type.String()),
             orig_index: Type.Optional(Type.Number()),
             payment_req_index: Type.Optional(Type.Number()),
+            contact: Type.Optional(Type.Never()),
         }),
         Type.Object({
             address: Type.Optional(Type.Never()),
@@ -400,6 +404,7 @@ export const TxOutputType = Type.Union(
             orig_hash: Type.Optional(Type.String()),
             orig_index: Type.Optional(Type.Number()),
             payment_req_index: Type.Optional(Type.Number()),
+            contact: Type.Optional(Type.Never()),
         }),
     ],
     { $id: 'TxOutputType' },

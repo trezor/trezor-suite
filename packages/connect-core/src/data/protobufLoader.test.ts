@@ -14,7 +14,7 @@ describe('protobufLoader', () => {
         await loadProtobufModules();
 
         // the warm up starts on the next task, so nothing is built when init returns
-        expect(protobufManager.listFiles()).toHaveLength(20);
+        expect(protobufManager.listFiles()).toHaveLength(21);
         expect(preload).not.toHaveBeenCalled();
 
         await warmProtobufModules();

@@ -242,6 +242,53 @@ describe('redactMessage', () => {
         });
     });
 
+    describe('contacts', () => {
+        it('redacts the contact attestation of an address', () => {
+            expect(
+                redactMessage('Address', {
+                    address: 'bc1qexample',
+                    contact: { pubkey: 'bb', signature: 'aa' },
+                }),
+            ).toEqual({
+                address: REDACTED_PLACEHOLDER,
+                contact: REDACTED_PLACEHOLDER,
+            });
+        });
+
+        it('redacts the contact of an output but keeps its script type', () => {
+            expect(
+                redactMessage('TxAckOutput', {
+                    tx: {
+                        output: {
+                            address: 'bc1qexample',
+                            amount: 5678,
+                            script_type: 'PAYTOADDRESS',
+                            contact: { pubkey: 'bb', signature: 'aa', name: 'Alice', mac: 'cc' },
+                        },
+                    },
+                }),
+            ).toEqual({
+                tx: {
+                    output: {
+                        address: REDACTED_PLACEHOLDER,
+                        amount: REDACTED_PLACEHOLDER,
+                        script_type: 'PAYTOADDRESS',
+                        contact: REDACTED_PLACEHOLDER,
+                    },
+                },
+            });
+        });
+
+        it('hides a contact to authorize, and the code that authorizes it', () => {
+            expect(redactMessage('ContactAuthorize', { pubkey: 'bb', name: 'Alice' })).toBe(
+                REDACTED_PLACEHOLDER,
+            );
+            expect(redactMessage('ContactAuthorization', { mac: 'cc' })).toEqual({
+                mac: REDACTED_PLACEHOLDER,
+            });
+        });
+    });
+
     describe('transactions', () => {
         it('redacts nested inputs and outputs but keeps the structure', () => {
             expect(

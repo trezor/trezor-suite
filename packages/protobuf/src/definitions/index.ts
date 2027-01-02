@@ -74,6 +74,12 @@ import {
     Success,
 } from './messages-common';
 import {
+    ContactAuthorization,
+    ContactAuthorize,
+    ContactGetIdentity,
+    ContactIdentity,
+} from './messages-contact';
+import {
     CipherKeyValue,
     CipheredKeyValue,
     ECDHSessionKey,
@@ -302,6 +308,7 @@ export * from './messages-bitcoin';
 export * from './messages-ble';
 export * from './messages-bootloader';
 export * from './messages-cardano';
+export * from './messages-contact';
 export * from './messages-crypto';
 export * from './messages-management';
 export * from './messages-definitions';
@@ -389,6 +396,10 @@ export const MessageType = Type.Object(
         CardanoMessageDataRequest,
         CardanoMessageDataResponse,
         CardanoMessageSignature,
+        ContactGetIdentity,
+        ContactIdentity,
+        ContactAuthorize,
+        ContactAuthorization,
         CipherKeyValue,
         CipheredKeyValue,
         SignIdentity,
@@ -648,6 +659,8 @@ export type WireInMessage =
     | 'CardanoTxHostAck'
     | 'CardanoSignMessageInit'
     | 'CardanoMessageDataResponse'
+    | 'ContactGetIdentity'
+    | 'ContactAuthorize'
     | 'CipherKeyValue'
     | 'SignIdentity'
     | 'GetECDHSessionKey'
@@ -801,6 +814,8 @@ export type WireOutMessage =
     | 'CardanoSignTxFinished'
     | 'CardanoMessageDataRequest'
     | 'CardanoMessageSignature'
+    | 'ContactIdentity'
+    | 'ContactAuthorization'
     | 'CipheredKeyValue'
     | 'SignedIdentity'
     | 'ECDHSessionKey'
