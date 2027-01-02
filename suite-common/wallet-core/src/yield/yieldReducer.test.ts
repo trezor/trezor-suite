@@ -583,27 +583,20 @@ describe('yieldReducer', () => {
             expect(getSession(state, 'deposit')?.step).toBe('approve');
         });
 
-        it('preserves the in-flight pending transaction when entering modify mode', () => {
+        it('keeps a pending deposit when its finished approve step is reopened', () => {
+            const sessionPayload = { flowType: 'deposit', flowKey: FLOW_KEY } as const;
             const pendingTransaction: YieldPendingTransactionState = {
                 type: 'deposit',
                 txid: '0xpendingtxid',
                 amount: '100',
             };
-            const state = yieldReducer(
-                yieldReducer(
-                    initSession('deposit'),
-                    yieldActions.setPendingTx({
-                        flowType: 'deposit',
-                        flowKey: FLOW_KEY,
-                        tx: pendingTransaction,
-                    }),
-                ),
-                yieldActions.enterModifyMode({
-                    flowType: 'deposit',
-                    flowKey: FLOW_KEY,
-                }),
-            );
+            const state = [
+                yieldActions.setPendingTx({ ...sessionPayload, tx: pendingTransaction }),
+                yieldActions.enterModifyMode({ ...sessionPayload, amount: '100' }),
+                yieldActions.completeApproval({ ...sessionPayload, amount: '100' }),
+            ].reduce(yieldReducer, approveConfirmed());
 
+            expect(getSession(state, 'deposit')?.step).toBe('action');
             expect(getSession(state, 'deposit')?.action.pendingTransaction).toEqual(
                 pendingTransaction,
             );

@@ -479,9 +479,11 @@ const yieldSlice = createSlice({
             action: PayloadAction<YieldSessionActionPayload & { amount?: string }>,
         ) {
             withSession(state, action.payload, session => {
+                if (session.action.pendingTransaction) {
+                    return;
+                }
+
                 session.approval.modalState = null;
-                // The pendingTransaction is intentionally preserved — an in-flight action tx must
-                // stay tracked so its confirmation is still processed into `completeAction`.
                 session.action.review = null;
                 session.error = null;
                 applyYieldStepTransition(session, {
