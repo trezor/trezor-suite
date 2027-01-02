@@ -454,9 +454,13 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
     if (
         isAnyOf(
             suiteSyncQuotaManagerActions.quotaManagerDeviceFetched,
+            suiteSyncQuotaManagerActions.quotaManagerOwnerFetched,
+            suiteSyncQuotaManagerActions.noQuotaLeftWarningDismissed,
             suiteSyncQuotaManagerActions.updateQuotaManagerBaseUrl,
             suiteSyncQuotaManagerActions.enforceQuotaManagerUpdated,
             suiteSyncQuotaManagerActions.eraseFetchedData,
+            deviceActions.setRememberDevice,
+            deviceActions.forgetDevice,
         )(action)
     ) {
         api.dispatch(storageActions.saveSuiteSyncQuotaManagerThunk());

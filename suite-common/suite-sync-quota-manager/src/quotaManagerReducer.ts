@@ -1,5 +1,8 @@
 import { createReducer } from '@reduxjs/toolkit';
 
+import { deviceActions } from '@suite-common/device';
+import { parseStaticSessionId } from '@trezor/device-utils';
+
 import {
     enforceQuotaManagerUpdated,
     eraseFetchedData,
@@ -90,5 +93,16 @@ export const suiteSyncQuotaManagerReducer = createReducer<SuiteSyncQuotaManagerS
             })
             .addCase(enforceQuotaManagerUpdated, (state, { payload }) => {
                 state.enforceQuotaManager = payload.enforce;
+            })
+            .addCase(deviceActions.forgetDevice, (state, { payload }) => {
+                const staticSessionId = payload.device.state?.staticSessionId;
+
+                if (!staticSessionId) return;
+
+                const { walletDescriptor } = parseStaticSessionId(staticSessionId);
+
+                state.ownersAllowance = state.ownersAllowance.filter(
+                    owner => owner.walletDescriptor !== walletDescriptor,
+                );
             }),
 );

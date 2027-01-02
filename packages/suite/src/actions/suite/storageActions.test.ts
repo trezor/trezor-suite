@@ -17,7 +17,10 @@ import { persistentDeviceDataInitialState } from '@suite-common/persistent-devic
 import { asEncryptedHex } from '@suite-common/platform-encryption';
 import { prepareReceiveReducer } from '@suite-common/receive';
 import { setSuiteSyncOwner } from '@suite-common/suite-sync';
-import { type WithSuiteSyncQuotaManagerState } from '@suite-common/suite-sync-quota-manager';
+import {
+    type WithSuiteSyncQuotaManagerState,
+    suiteSyncQuotaManagerActions,
+} from '@suite-common/suite-sync-quota-manager';
 import { type SuiteSyncOwnerSerialized } from '@suite-common/suite-sync-storage';
 import { type AcquiredDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -43,7 +46,11 @@ import {
 import * as discoveryActions from '@suite-common/wallet-core';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getAccountIdentifier, getAccountTransactions } from '@suite-common/wallet-utils';
-import { type StaticSessionId, asWalletDescriptor } from '@trezor/device-utils';
+import {
+    type StaticSessionId,
+    asWalletDescriptor,
+    parseStaticSessionId,
+} from '@trezor/device-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
@@ -244,6 +251,7 @@ const mockStore = (db: Db, preloadedState: State) =>
                 flags: nextState.flags,
                 metadata: nextState.metadata,
                 suiteSync: nextState.suiteSync,
+                suiteSyncQuotaManager: nextState.suiteSyncQuotaManager,
                 device: nextState.device,
                 wallet: nextState.wallet,
             };
@@ -703,6 +711,71 @@ describe('Storage actions', () => {
         await store.dispatch(storageActions.forgetDeviceThunk(dev1));
 
         expect(await db.getItemByPK('suiteSyncOwners', deviceStaticId)).toBeUndefined();
+    });
+
+    it('should store the Suite Sync quota of a wallet and remove it on forgetDevice', async () => {
+        const initialState = getInitialState();
+        const store = mockStore(db, {
+            ...initialState,
+            device: { ...initialState.device, devices: [dev1] },
+        });
+        const { walletDescriptor, deviceId } = parseStaticSessionId(dev1.state!.staticSessionId!);
+        const loadQuota = async () => {
+            const reloadedStore = mockStore(db, getInitialState());
+            reloadedStore.dispatch((await preloadStore())!);
+
+            return reloadedStore.getState().suiteSyncQuotaManager;
+        };
+
+        store.dispatch(
+            suiteSyncQuotaManagerActions.quotaManagerDeviceFetched({
+                deviceId,
+                totalStorageSize: 10,
+                unspentStorageSize: 0,
+            }),
+        );
+        store.dispatch(
+            suiteSyncQuotaManagerActions.quotaManagerOwnerFetched({
+                walletDescriptor,
+                totalSpace: 5,
+            }),
+        );
+        store.dispatch(suiteSyncQuotaManagerActions.noQuotaLeftWarningDismissed({ deviceId }));
+
+        const savedQuota = await loadQuota();
+        expect(savedQuota.ownersAllowance).toEqual([{ walletDescriptor, totalSpace: 5 }]);
+        expect(savedQuota.registeredDevices[0]?.dismissedNoQuotaLeftWarning).toBe(true);
+
+        store.dispatch(deviceActions.forgetDevice({ device: dev1 }));
+
+        expect((await loadQuota()).ownersAllowance).toEqual([]);
+    });
+
+    it('persists wallet quota only while the device is remembered', async () => {
+        const initialState = getInitialState();
+        const device = { ...dev1, remember: false };
+        const store = mockStore(db, {
+            ...initialState,
+            device: { ...initialState.device, devices: [device] },
+        });
+        const { walletDescriptor } = parseStaticSessionId(device.state!.staticSessionId!);
+        const quota = { walletDescriptor, totalSpace: 5 };
+        const loadOwners = async () => {
+            const reloadedStore = mockStore(db, getInitialState());
+            reloadedStore.dispatch((await preloadStore())!);
+
+            return reloadedStore.getState().suiteSyncQuotaManager.ownersAllowance;
+        };
+
+        store.dispatch(suiteSyncQuotaManagerActions.quotaManagerOwnerFetched(quota));
+        expect(store.getState().suiteSyncQuotaManager.ownersAllowance).toEqual([quota]);
+        expect(await loadOwners()).toEqual([]);
+
+        store.dispatch(deviceActions.setRememberDevice({ device, remember: true }));
+        expect(await loadOwners()).toEqual([quota]);
+
+        store.dispatch(deviceActions.setRememberDevice({ device, remember: false }));
+        expect(await loadOwners()).toEqual([]);
     });
 
     it('should load the trade API install salt created by the database migration', async () => {
