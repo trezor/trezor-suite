@@ -16,18 +16,9 @@ type VideoProps = {
     videoRef: React.Ref<HTMLVideoElement>;
     onMouseOver?: MouseEventHandler<HTMLVideoElement>;
     onEnded?: () => void;
-    rerenderKey: string;
 };
 
-export const Video = ({
-    src,
-    loop,
-    videoRef,
-    onMouseOver,
-    rerenderKey,
-    autoPlay,
-    onEnded,
-}: VideoProps) => {
+export const Video = ({ src, loop, videoRef, onMouseOver, autoPlay, onEnded }: VideoProps) => {
     const commonProps = {
         loop,
         autoPlay,
@@ -38,7 +29,7 @@ export const Video = ({
     };
 
     return (
-        <StyledVideo key={rerenderKey} preload="auto" {...commonProps}>
+        <StyledVideo key={src} preload="auto" {...commonProps}>
             <source src={resolveStaticPath(src)} type="video/webm" />
         </StyledVideo>
     );
