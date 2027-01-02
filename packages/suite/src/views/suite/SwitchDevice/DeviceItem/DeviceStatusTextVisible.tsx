@@ -3,11 +3,11 @@ import React from 'react';
 import { Translation } from '@suite/intl';
 import { useWalletLabel } from '@suite/wallet';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import * as deviceUtils from '@suite-common/suite-utils';
 import { TOOLTIP_DELAY_LONG, TruncateWithTooltip } from '@trezor/components';
-import { LinkBreakIcon, LinkIcon, LockIcon } from '@trezor/icons';
+import { LinkBreakIcon, LinkIcon } from '@trezor/icons';
 
 import { DeviceConnectionText } from './DeviceConnectionText';
+import { getDeviceStatusLabel } from './getDeviceStatusLabel';
 
 type DeviceStatusTextVisibleProps = {
     device: TrezorDevice;
@@ -21,22 +21,19 @@ export const DeviceStatusTextVisible = ({
     const { connected } = device;
     const { label } = useWalletLabel({ device });
 
-    const deviceStatus = deviceUtils.getStatus(device);
-    const isLocked =
-        deviceStatus === 'device-pin-locked' ||
-        deviceStatus === 'device-hard-locked' ||
-        deviceStatus === 'device-bootloader-locked';
+    const statusLabel = getDeviceStatusLabel(device);
 
-    // A locked device cannot be used even though it is connected, so "Connected" would mislead.
-    if (isLocked) {
+    // "Connected" or a wallet label would hide that the device can't be used yet.
+    if (statusLabel) {
         return (
             <DeviceConnectionText
-                intent="warning"
-                icon={LockIcon}
-                data-testid="@deviceStatus-locked"
+                intent={statusLabel.intent}
+                icon={statusLabel.icon}
+                isLoading={statusLabel.isLoading}
+                data-testid={`@deviceStatus-${statusLabel.testId}`}
                 data-testid-alt="@deviceStatus"
             >
-                <Translation id="TR_DEVICE_STATUS_LOCKED" />
+                <Translation id={statusLabel.translationId} />
             </DeviceConnectionText>
         );
     }
