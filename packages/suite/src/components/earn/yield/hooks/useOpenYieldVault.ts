@@ -7,22 +7,16 @@ import { useReportYieldNavigation } from './useReportYieldNavigation';
 import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
 
 type UseOpenYieldVaultParams = {
-    from: 'earn-dashboard' | 'earn-positions';
-    account: Account | null | undefined;
+    from: 'earn-dashboard' | 'earn-positions' | 'asset-detail';
     vaultId: string;
     vaultAddress: string | null;
 };
 
-export const useOpenYieldVault = ({
-    from,
-    account,
-    vaultId,
-    vaultAddress,
-}: UseOpenYieldVaultParams) => {
+export const useOpenYieldVault = ({ from, vaultId, vaultAddress }: UseOpenYieldVaultParams) => {
     const { dispatch } = useServices(injectDispatch);
     const reportYieldNavigation = useReportYieldNavigation();
 
-    return () => {
+    return (account: Account | undefined) => {
         if (!account || !vaultAddress) return;
 
         reportYieldNavigation({

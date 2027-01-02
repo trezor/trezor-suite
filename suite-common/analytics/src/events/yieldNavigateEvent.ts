@@ -73,7 +73,7 @@ export const yieldNavigateEvent: EventDef<Attributes, EventType.YieldNavigate> =
         },
         from: {
             description:
-                'Origin of the navigation. On desktop, `earn-positions` identifies a vault opened from My positions. On mobile, `deposit-in-a-nutshell-modal` = How yield works screen, `deposit-legal-modal` = consents screen and `claim-select-account-modal` = claim account sheet (named after their desktop counterparts); `choose-account-sheet`, `enable-network-sheet`, `account-detail` and `insufficient-balance-screen` are mobile-only as an origin, `account-defi-tokens` is desktop-only; `account-tokens` = yield badge on the account Tokens tab or the token row actions there, `account-defi-tokens` also covers the yield badge and token row actions on the DeFi tab, `account-tradebox` = yield badge or Earn button in the account trade box, `asset-detail-banner` = ETH or token yield banner on the Home asset detail on desktop, token yield banner on the asset detail on mobile, `asset-detail-menu` = Unwrap in the menu of the wrapped native token on the Home asset detail on desktop, (Un)wrap in the settings sheet of the asset detail on mobile, `asset-detail` = Manage position in the DeFi Yield section of the asset detail on mobile',
+                'Origin of the navigation. On desktop, `earn-positions` identifies a vault opened from My positions. On mobile, `deposit-in-a-nutshell-modal` = How yield works screen, `deposit-legal-modal` = consents screen and `claim-select-account-modal` = claim account sheet (named after their desktop counterparts); `choose-account-sheet`, `enable-network-sheet`, `account-detail` and `insufficient-balance-screen` are mobile-only as an origin, `account-defi-tokens` is desktop-only; `account-tokens` = yield badge on the account Tokens tab or the token row actions there, `account-defi-tokens` also covers the yield badge and token row actions on the DeFi tab, `account-tradebox` = yield badge or Earn button in the account trade box, `asset-detail-banner` = ETH or token yield banner on the Home asset detail on desktop, token yield banner on the asset detail on mobile, `asset-detail-menu` = Unwrap in the menu of the wrapped native token on the Home asset detail on desktop, (Un)wrap in the settings sheet of the asset detail on mobile, `asset-detail` = Manage position on the asset detail of a vault token',
             changelog: [
                 { version: '26.5.0', notes: 'added' },
                 {
@@ -105,6 +105,7 @@ export const yieldNavigateEvent: EventDef<Attributes, EventType.YieldNavigate> =
                     notes: 'added `asset-detail-menu` value',
                 },
                 { version: '27.1.0', notes: 'Added `earn-positions` on desktop.' },
+                { version: '27.1.0', notes: '`asset-detail` reported from desktop as well' },
             ],
         },
         to: {
@@ -138,7 +139,7 @@ export const yieldNavigateEvent: EventDef<Attributes, EventType.YieldNavigate> =
                 },
                 {
                     version: '27.1.0',
-                    notes: 'Desktop reports `vault-detail` when opening a vault from the Earn dashboard or My positions.',
+                    notes: 'Desktop reports `vault-detail` when opening a vault from the Earn dashboard, My positions or the asset detail.',
                 },
             ],
         },

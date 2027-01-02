@@ -5,7 +5,7 @@ import { getYieldVaultByOutputTokenAddress } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type UseYieldVaultByOutputTokenAddressParams = {
-    networkSymbol: NetworkSymbol;
+    networkSymbol: NetworkSymbol | undefined;
     outputTokenAddress: TokenAddress | undefined;
 };
 
@@ -14,7 +14,9 @@ export const useYieldVaultByOutputTokenAddress = ({
     outputTokenAddress,
 }: UseYieldVaultByOutputTokenAddressParams): YieldDtoV2 | null => {
     const isVaultLookupRelevant =
-        outputTokenAddress !== undefined && getNetworkType(networkSymbol) === 'ethereum';
+        networkSymbol !== undefined &&
+        outputTokenAddress !== undefined &&
+        getNetworkType(networkSymbol) === 'ethereum';
     const { data: vaults } = useAllYieldOpportunities({ enabled: isVaultLookupRelevant });
 
     if (!isVaultLookupRelevant) {
