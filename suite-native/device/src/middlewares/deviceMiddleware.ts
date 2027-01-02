@@ -24,7 +24,7 @@ import {
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import {
     type NativeBluetoothRootState,
-    selectIsBluetoothDeviceOsUnpairingRequired,
+    selectIsOsUnpairingRequiredForDevice,
 } from '@suite-native/bluetooth';
 import { clearAndUnlockDeviceAccessQueue } from '@suite-native/device-mutex';
 import { reportSecurityCheck } from '@suite-native/sentry';
@@ -77,7 +77,7 @@ export const prepareDeviceMiddleware = createMiddlewareWithExtraDeps<
         dispatch(
             forgetDisconnectedDevicesThunk({
                 device: action.payload,
-                forceForget: selectIsBluetoothDeviceOsUnpairingRequired(getState()),
+                forceForget: selectIsOsUnpairingRequiredForDevice(getState(), action.payload),
             }),
         );
 

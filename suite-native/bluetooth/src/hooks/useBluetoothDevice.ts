@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 
 import { bluetoothActions } from '@suite-common/bluetooth';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
-import TrezorConnect from '@trezor/connect';
+import TrezorConnect, { type BluetoothDeviceId } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { bluetoothManager } from '@trezor/transport-native-bluetooth';
@@ -10,6 +10,7 @@ import { bluetoothManager } from '@trezor/transport-native-bluetooth';
 import { type BluetoothDevice } from '../types';
 
 type UnpairDeviceProps = {
+    bluetoothId?: BluetoothDeviceId;
     onSuccess: () => void;
     onCancel: () => void;
 };
@@ -31,7 +32,7 @@ export const useBluetoothDevice = () => {
     );
 
     const unpairBluetoothDevice = useCallback(
-        async ({ onSuccess, onCancel }: UnpairDeviceProps): Promise<void> => {
+        async ({ bluetoothId, onSuccess, onCancel }: UnpairDeviceProps): Promise<void> => {
             const result = await requestPrioritizedDeviceAccess(() => TrezorConnect.bleUnpair({}));
 
             if (!result.success) {
@@ -40,7 +41,7 @@ export const useBluetoothDevice = () => {
 
             const unwrappedResult = result.payload;
             if (unwrappedResult.success || unwrappedResult.error.code === 'Device_Disconnected') {
-                dispatch(bluetoothActions.setIsDeviceOsUnpairingRequired(true));
+                dispatch(bluetoothActions.setIsDeviceOsUnpairingRequired(true, { bluetoothId }));
                 onSuccess();
             } else if (
                 unwrappedResult.error.code === 'Failure_ActionCancelled' ||

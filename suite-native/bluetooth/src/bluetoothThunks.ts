@@ -7,7 +7,11 @@ import { createThunk } from '@trezor/redux-utils';
 
 export const forgetBluetoothDeviceThunk = createThunk<void, ForgetBluetoothDeviceThunkParams, void>(
     `${BLUETOOTH_PREFIX}/forgetBluetoothDevice`,
-    ({ isOsUnpairingFinished }, { dispatch }) => {
-        dispatch(bluetoothActions.setIsDeviceOsUnpairingRequired(!isOsUnpairingFinished));
+    ({ bluetoothId, isOsUnpairingFinished }, { dispatch }) => {
+        dispatch(
+            bluetoothActions.setIsDeviceOsUnpairingRequired(!isOsUnpairingFinished, {
+                bluetoothId,
+            }),
+        );
     },
 );
