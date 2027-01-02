@@ -723,6 +723,10 @@ export const getTotalFiatBalance = ({
 
 export const isTestnet = (symbol: NetworkSymbol) => getNetwork(symbol).testnet;
 
+// Stellar asset codes are case-sensitive even when the issuer is the same.
+const getTokenBalanceKey = (token: TokenInfo) =>
+    token.standard === 'STELLAR-CLASSIC' ? token.contract : token.contract.toLowerCase();
+
 /**
  * Whether the backend's token list disagrees with what the account stores. Backend balances are in
  * subunits and stored ones in units, so the fresh list goes through the same conversion first. A
@@ -734,10 +738,10 @@ export const haveTokenBalancesChanged = (
     accountTokens: Account['tokens'],
 ) => {
     const fresh = new Map(
-        enhanceTokens(freshTokens).map(token => [token.contract.toLowerCase(), token.balance]),
+        enhanceTokens(freshTokens).map(token => [getTokenBalanceKey(token), token.balance]),
     );
     const stored = new Map(
-        (accountTokens ?? []).map(token => [token.contract.toLowerCase(), token.balance]),
+        (accountTokens ?? []).map(token => [getTokenBalanceKey(token), token.balance]),
     );
 
     const freshDiffers = [...fresh].some(([contract, balance]) => stored.get(contract) !== balance);
@@ -853,8 +857,9 @@ export const isAccountOutdated = (account: Account, freshInfo: AccountInfo) => {
                 freshInfo.misc!.stellarSequence !== account.misc.stellarSequence ||
                 freshInfo.balance !== account.balance ||
                 freshInfo.misc!.reserve !== account.misc.reserve ||
-                // compare token balances (detect token balance changes)
-                JSON.stringify(freshInfo.tokens) !== JSON.stringify(account.tokens)
+                haveTokenBalancesChanged(freshInfo.tokens, account.tokens) ||
+                // a contract token the user removed at zero balance
+                (freshInfo.tokens?.length ?? 0) !== (account.tokens?.length ?? 0)
             );
         case 'ethereum':
             return (
