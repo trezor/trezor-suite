@@ -1,19 +1,15 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/core/methods/CardanoGetPublicKey.js
 
-import {
-    Bundle,
-    CardanoGetPublicKey as CardanoGetPublicKeySchema,
-    UI_EVENTS,
-    createUiEventMessage,
-} from '@trezor/connect-common';
+import { Bundle, CardanoGetPublicKey as CardanoGetPublicKeySchema } from '@trezor/connect-common';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
-import type { MethodContext, MethodMessage, MethodReturnType } from '../../../core/AbstractMethod';
+import type { MethodContext, MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getMiscNetwork } from '../../../data/coinInfo';
 import { getSerializedPath, validatePath } from '../../../utils/pathUtils';
 import { bundlify } from '../../common/paramsValidator';
+import { runBundle } from '../../common/runBundle';
 
 interface Params {
     proto: PROTO.CardanoGetPublicKey;
@@ -53,46 +49,24 @@ export default class CardanoGetPublicKey extends AbstractMethod<'cardanoGetPubli
         this.requiredFirmwareCoins = [getMiscNetwork('ada')];
     }
 
-    async run({ sendCoreMessage }: MethodContext) {
-        const responses: MethodReturnType<typeof this.name> = [];
+    run({ sendCoreMessage }: MethodContext) {
         const cmd = this.getDevice().getCommands();
-        for (let i = 0; i < this.params.length; i++) {
-            const { params } = this;
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const param: (typeof params)[number] = params[i];
-            const batch = param.proto;
-            const { message } = await cmd.typedCall(
-                'CardanoGetPublicKey',
-                'CardanoPublicKey',
-                batch,
-            );
-            responses.push({
-                path: batch.address_n,
-                serializedPath: getSerializedPath(batch.address_n),
-                publicKey: message.node.public_key,
-                xpub: message.xpub,
+
+        return runBundle({
+            items: this.params,
+            hasBundle: this.hasBundle,
+            sendCoreMessage,
+            call: async ({ proto }) =>
+                (await cmd.typedCall('CardanoGetPublicKey', 'CardanoPublicKey', proto)).message,
+            toResult: ({ node, xpub }, { proto }) => ({
+                path: proto.address_n,
+                serializedPath: getSerializedPath(proto.address_n),
+                publicKey: node.public_key,
+                xpub,
                 // Firmware before 2.6.1 shows the public key without the chain code.
-                displayablePublicKey: this.getDevice().atLeast('2.6.1')
-                    ? message.xpub
-                    : message.node.public_key,
-                node: message.node,
-            });
-
-            if (this.hasBundle) {
-                // send progress
-                sendCoreMessage(
-                    createUiEventMessage(UI_EVENTS.BUNDLE_PROGRESS, {
-                        total: this.params.length,
-                        progress: i,
-                        response: message,
-                    }),
-                );
-            }
-        }
-
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const first: (typeof responses)[number] = responses[0];
-
-        return this.hasBundle ? responses : first;
+                displayablePublicKey: this.getDevice().atLeast('2.6.1') ? xpub : node.public_key,
+                node,
+            }),
+        });
     }
 }

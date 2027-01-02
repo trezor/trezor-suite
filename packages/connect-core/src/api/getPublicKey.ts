@@ -1,19 +1,15 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/core/methods/GetPublicKey.js
 
 import type { BitcoinNetworkInfo } from '@trezor/connect-common';
-import {
-    Bundle,
-    GetPublicKey as GetPublicKeySchema,
-    UI_EVENTS,
-    createUiEventMessage,
-} from '@trezor/connect-common';
+import { Bundle, GetPublicKey as GetPublicKeySchema } from '@trezor/connect-common';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
-import type { MethodContext, MethodMessage, MethodReturnType } from '../core/AbstractMethod';
+import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetwork, getBitcoinNetworkOrThrow } from '../data/coinInfo';
 import { bundlify, validateCoinPath } from './common/paramsValidator';
+import { runBundle } from './common/runBundle';
 import { validatePath } from '../utils/pathUtils';
 
 type Params = {
@@ -81,32 +77,16 @@ export default class GetPublicKey extends AbstractMethod<'getPublicKey', Params[
 
     hasBundle?: boolean;
 
-    async run({ sendCoreMessage }: MethodContext) {
-        const responses: MethodReturnType<typeof this.name> = [];
+    run({ sendCoreMessage }: MethodContext) {
         const cmd = this.getDevice().getCommands();
-        for (let i = 0; i < this.params.length; i++) {
-            const { params } = this;
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const batch: (typeof params)[number] = params[i];
-            const { coinInfo, unlockPath, proto } = batch;
-            const response = await cmd.getHDNode(proto, { coinInfo, unlockPath });
-            responses.push(response);
 
-            if (this.hasBundle) {
-                // send progress
-                sendCoreMessage(
-                    createUiEventMessage(UI_EVENTS.BUNDLE_PROGRESS, {
-                        total: this.params.length,
-                        progress: i,
-                        response,
-                    }),
-                );
-            }
-        }
-
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const first: (typeof responses)[number] = responses[0];
-
-        return this.hasBundle ? responses : first;
+        return runBundle({
+            items: this.params,
+            hasBundle: this.hasBundle,
+            sendCoreMessage,
+            call: ({ proto, coinInfo, unlockPath }) =>
+                cmd.getHDNode(proto, { coinInfo, unlockPath }),
+            toResult: response => response,
+        });
     }
 }

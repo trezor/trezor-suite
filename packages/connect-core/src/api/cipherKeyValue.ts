@@ -1,10 +1,6 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/core/methods/CipherKeyValue.js
 
-import {
-    CipherKeyValue as CipherKeyValueSchema,
-    UI_EVENTS,
-    createUiEventMessage,
-} from '@trezor/connect-common';
+import { CipherKeyValue as CipherKeyValueSchema } from '@trezor/connect-common';
 import { Bundle } from '@trezor/connect-common/src/types/params';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
@@ -12,6 +8,7 @@ import { Assert } from '@trezor/schema-utils';
 import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { bundlify } from './common/paramsValidator';
+import { runBundle } from './common/runBundle';
 import { validatePath } from '../utils/pathUtils';
 
 export default class CipherKeyValue extends AbstractMethod<
@@ -41,31 +38,15 @@ export default class CipherKeyValue extends AbstractMethod<
         super(message, params);
         this.hasBundle = hasBundle;
     }
-    async run({ sendCoreMessage }: MethodContext) {
-        const responses: PROTO.CipheredKeyValue[] = [];
+    run({ sendCoreMessage }: MethodContext) {
         const cmd = this.getDevice().getCommands();
-        for (let i = 0; i < this.params.length; i++) {
-            const { params } = this;
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const batch: (typeof params)[number] = params[i];
-            const response = await cmd.typedCall('CipherKeyValue', 'CipheredKeyValue', batch);
-            responses.push(response.message);
 
-            if (this.hasBundle) {
-                // send progress
-                sendCoreMessage(
-                    createUiEventMessage(UI_EVENTS.BUNDLE_PROGRESS, {
-                        total: this.params.length,
-                        progress: i,
-                        response,
-                    }),
-                );
-            }
-        }
-
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const first: (typeof responses)[number] = responses[0];
-
-        return this.hasBundle ? responses : first;
+        return runBundle({
+            items: this.params,
+            hasBundle: this.hasBundle,
+            sendCoreMessage,
+            call: batch => cmd.typedCall('CipherKeyValue', 'CipheredKeyValue', batch),
+            toResult: ({ message }) => message,
+        });
     }
 }
