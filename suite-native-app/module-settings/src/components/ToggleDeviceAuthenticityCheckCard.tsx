@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { selectIsDeviceAuthenticityCheckSupported } from '@suite-common/device-authenticity';
-import { TouchableSwitchRow } from '@suite-native/atoms';
+import { BannerInline, TouchableSwitchRow } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
 import { SettingsStackRoutes } from '@suite-native/navigation';
@@ -45,14 +45,16 @@ export const ToggleDeviceAuthenticityCheckCard = () => {
             description={
                 <Translation id="moduleSettings.advanced.authenticityChecks.device.subtitle" />
             }
-            additionalInfo={
-                !isDeviceAuthenticityCheckSupported && (
-                    <Translation id="moduleSettings.notSupported" />
-                )
-            }
             onLearnMorePress={handleLearnMorePress}
             isChecked={isDeviceAuthenticityCheckEnabled}
             onChange={handleToggle}
-        />
+        >
+            {!isDeviceAuthenticityCheckSupported && (
+                <BannerInline
+                    intent="neutral"
+                    title={<Translation id="moduleSettings.notSupported" />}
+                />
+            )}
+        </TouchableSwitchRow>
     );
 };

@@ -44,6 +44,7 @@ import {
     pushSendFormTransactionThunk,
     replaceTransactionThunk,
     selectIsMevProtectionEnabled,
+    selectIsPushMevProtected,
     selectPrecomposedSendForm,
     selectSendFormDrafts,
     selectSendSerializedTx,
@@ -404,9 +405,14 @@ export const signAndPushSendFormTransactionThunk = createThunk<
 
         const isBumpFeeRbf = isRbfBumpFeeTransaction(enhancedPrecomposedTransaction);
 
+        const isMevProtectionFeatureEnabled = selectIsMevProtectionFeatureEnabled(getState());
         const isMevProtectionEnabled =
-            selectIsMevProtectionEnabled(getState()) &&
-            selectIsMevProtectionFeatureEnabled(getState());
+            selectIsMevProtectionEnabled(getState()) && isMevProtectionFeatureEnabled;
+        const isMevProtected = selectIsPushMevProtected(
+            getState(),
+            selectedAccount.symbol,
+            isMevProtectionFeatureEnabled,
+        );
 
         // NOTE: due to need of the gathering state of the transaction before push, we need to cache the state here and pass it on
         const stateBeforePush = asStateBeforePush(getState());
@@ -475,6 +481,6 @@ export const signAndPushSendFormTransactionThunk = createThunk<
         // Clean send form state and close review modal.
         dispatch(cancelSignSendFormTransactionThunk());
 
-        return result;
+        return { ...result, payload: { ...result.payload, isMevProtected } };
     },
 );

@@ -80,6 +80,7 @@
     },
     "devDependencies": {
         "@reduxjs/toolkit": "2.13.0",
+        "@suite-common/networks": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
         "@suite-native/test-utils-store": "workspace:*",
         "@suite-native/transaction-management": "workspace:*",
