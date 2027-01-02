@@ -13,7 +13,9 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     mainWindowProxy.on('init', mainWindow => {
         mainWindow.webContents.setWindowOpenHandler((details: HandlerDetails) => {
             const { url } = details;
-            const { protocol } = new URL(url);
+            const { protocol, origin, pathname } = new URL(url);
+            // The query and the fragment can carry one-time tokens, so they are not logged.
+            const loggedUrl = `${origin}${pathname}`;
 
             // https://benjamin-altpeter.de/shell-openexternal-dangers/
             if (!config.allowedProtocols.includes(protocol)) {
@@ -23,7 +25,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             }
 
             if (config.oauthUrls.some(u => url.startsWith(u))) {
-                logger.info(SERVICE_NAME, `${url} was allowed (OAuth list)`);
+                logger.info(SERVICE_NAME, `${loggedUrl} was allowed (OAuth list)`);
             }
 
             if (url !== mainWindow.webContents.getURL()) {
@@ -39,7 +41,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
                     const cancel = result === 0;
                     logger.info(
                         SERVICE_NAME,
-                        `${url} was ${cancel ? 'not ' : ''}allowed by user in TOR mode`,
+                        `${loggedUrl} was ${cancel ? 'not ' : ''}allowed by user in TOR mode`,
                     );
 
                     if (cancel) {
@@ -47,7 +49,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
                         return { action: 'deny' };
                     }
                 }
-                logger.info(SERVICE_NAME, `${url} opened in default browser`);
+                logger.info(SERVICE_NAME, `${loggedUrl} opened in default browser`);
             }
 
             // open URL in the user's default browser instead of headless browser window

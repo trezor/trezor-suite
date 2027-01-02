@@ -1,6 +1,7 @@
 import { type ExchangeTradeQuoteRequest } from 'invity-api';
 
 import { type DesktopApiDep } from '@suite/desktop-app-api';
+import { buildHttpReceiverRedirectUrl } from '@suite/trading';
 import { type TradingComposedTransactionInfo } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { getLocationOrigin, isDesktop } from '@trezor/env-utils';
@@ -23,9 +24,9 @@ export const createQuoteLink = async (
     const params = `exchange-offers/${account.symbol}/${account.accountType}/${account.index}/${hash}`;
 
     if (isDesktop()) {
-        const url = await desktopApi.getHttpReceiverAddress('/exchange-redirect');
+        const address = await desktopApi.getHttpReceiverAddress('/exchange-redirect');
 
-        return `${url}?p=${encodeURIComponent(`/coinmarket-redirect/${params}`)}`;
+        return buildHttpReceiverRedirectUrl(address, `/coinmarket-redirect/${params}`);
     }
 
     return `${locationOrigin}${assetPrefix}/coinmarket-redirect#${params}`;

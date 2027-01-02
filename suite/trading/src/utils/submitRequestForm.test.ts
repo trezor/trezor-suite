@@ -8,11 +8,11 @@ jest.mock('@trezor/env-utils', () => ({
     isDesktop: jest.fn(),
 }));
 
-const SERVER_URL = 'http://127.0.0.1:21335/buy-post';
+const RECEIVER_ADDRESS = { url: 'http://127.0.0.1:21335/buy-post', token: 'tk-1' };
 const FORM_ACTION = 'https://provider.example/buy';
 const FIELDS = { amount: '100', note: 'a&b' };
 
-const getHttpReceiverAddress = jest.fn().mockResolvedValue(SERVER_URL);
+const getHttpReceiverAddress = jest.fn().mockResolvedValue(RECEIVER_ADDRESS);
 const deps: DesktopApiDep<'getHttpReceiverAddress'> = { desktopApi: { getHttpReceiverAddress } };
 
 describe('submitRequestForm', () => {
@@ -65,7 +65,7 @@ describe('submitRequestForm', () => {
 
         expect(getHttpReceiverAddress).toHaveBeenCalledWith('/buy-post');
         expect(windowOpen).toHaveBeenCalledWith(
-            `${SERVER_URL}?a=${encodeURIComponent(FORM_ACTION)}&amount=100&note=a%26b`,
+            `${RECEIVER_ADDRESS.url}?token=tk-1&a=${encodeURIComponent(FORM_ACTION)}&amount=100&note=a%26b`,
             '_blank',
         );
         expect(formSubmit).not.toHaveBeenCalled();
