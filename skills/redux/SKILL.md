@@ -1,6 +1,6 @@
 ---
 name: redux
-description: Redux Toolkit patterns including slices, selectors, thunks, and middleware conventions for Trezor Suite. Use when writing or reviewing Redux state management code.
+description: Redux Toolkit patterns including slices, selectors, actions, and middleware conventions for Trezor Suite. Use when writing or reviewing Redux state management code.
 ---
 
 # Redux
@@ -18,7 +18,7 @@ Co-locating logic for a given feature in one place typically makes it easier to 
 This [Single-File approach](https://redux.js.org/style-guide/#structure-files-as-feature-folders-with-single-file-logic) is **strongly recommended by official Redux Style Guide** and offers many benefits over a "file-by-type" structure. In our case, in our monorepo, we do something similar but with packages and folders. Usually we have one package per feature or in some specific cases we have packages where you have multiple feature folders. Benefits of this approach:
 
 1. **Co-locating logic makes maintenance easier** - Redux code is usually closely tied-up. Are you changing an action? You probably need to update a reducer. Are you changing the state shape? You will need to update selectors.
-2. **Faster setup and less file system noise** - instead of creating two, three or maybe even four files (actions, reducers, selectors, thunks) in multiple folders you can quickly create all files you need in one folder.
+2. **Faster setup and less file system noise** - instead of creating two, three or maybe even four files (actions, reducers, selectors) in multiple folders you can quickly create all files you need in one folder.
 
 ### Examples of file/folder structure
 
@@ -26,12 +26,10 @@ This [Single-File approach](https://redux.js.org/style-guide/#structure-files-as
 // good
 myPackage / myPackageReducer.ts;
 myPackageActions.ts;
-myPackageThunks.ts;
 
 // good
 myPackage / myPackageReducer.ts;
 myPackageActions.ts;
-myPackageThunks.ts;
 myPackageSelectors.ts;
 ```
 
@@ -134,7 +132,7 @@ const language = useSelector(state => state.settings.language);
 const transactions = useSelector(state => selectTransactions(state, accountKey));
 const language = useSelector(selectLanguage);
 
-// Thunks
+// Legacy thunks
 const myThunk = createThunk('myThunk', ({ accountKey }, { getState }) => {
     // bad
     const transactions = getState().wallet.transactions[accountKey];
@@ -193,6 +191,13 @@ const account = useSelector(selectAccountByKey(key));
 
 ## Thunks
 
+Do not write new thunks; read the [Dependency injection](../dependency-injection/SKILL.md) skill for
+all new orchestration logic ([ADR-005](../../docs/adr/005-dependency-injection.md)).
+
+### Legacy thunks
+
+Remaining thunks follow these rules until their feature moves to services.
+
 - For both synchronous and asynchronous thunks use the `createThunk()` method
 - Use the `Thunk` postfix, e.g. `connectInitThunk()`
 - Use `npm-module-or-app/reducer/ACTION_TYPE` for naming a thunk. Each slice should have an `actionPrefix` defined in `constants.ts`
@@ -216,7 +221,7 @@ await TrezorConnect.init({
 - For async thunks, try to make use of the [lifecycle actions](https://redux-toolkit.js.org/api/createAsyncThunk#promise-lifecycle-actions) whenever it makes sense. For example, when you have an async thunk that fetches something and saves in state. If fetching was not successful, you can explicitly modify the slice state in a relevant way: add an error message, change some status or reset the state (if business logic deems no data better than not-up-to-date data)
 - When using async thunks in effects, cancel the action by calling the [abort() method](https://redux-toolkit.js.org/api/createAsyncThunk#canceling-while-running) in effect cleanup.
 
-### State and dependency contracts
+#### State and dependency contracts
 
 A thunk must describe only the state and injected dependencies that it actually uses. This keeps
 the thunk reusable in every application whose store satisfies that small contract and lets tests
@@ -258,11 +263,6 @@ export const closeDialogThunk = createThunk<void, CloseDialogParams, void>(
     },
 );
 ```
-
-### Composition roots
-
-Composition roots must be synchronous. They construct and wire services; asynchronous startup
-belongs in services that are called after composition is complete.
 
 ## Middlewares
 
