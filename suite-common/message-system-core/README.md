@@ -1,8 +1,12 @@
 ### Message System Core
 
-Platform-agnostic core of the message system: config acquisition, JWS verification, sequence checks
-and condition evaluation. It contains no React, no Redux and no `window` access, so it can also run
-in the Electron main process.
+`@suite-common/message-system-core` runs without Redux, React or a browser window.
+It provides helpers to fetch and verify signed configs, compare sequence numbers and decide
+when a remote refresh is due.
 
-[`@suite-common/message-system`](../message-system/README.md) is the Redux and React layer built on
-top of it. More info in [Documentation](../../docs/features/message-system.md).
+The core evaluates rules against the current time, platform and app context. It returns matching
+messages (including feature restrictions) and experiment IDs.
+[`@suite-common/message-system`](../message-system/README.md) depends on this package and makes
+the final selection for the UI.
+
+See the [Message System guide](../../docs/features/message-system.md) for polling and configuration.
