@@ -55,7 +55,7 @@ export const useYieldWithdrawController = () => {
     const {
         bottomSheetRef: pendingBottomSheetRef,
         closeModal: closePendingBottomSheet,
-        openModal: openPendingBottomSheet,
+        openModal,
     } = useBottomSheetModal();
 
     const { isFocused, messageSystem, session, yieldFlowData } = useYieldFlowScreenBase({
@@ -199,8 +199,12 @@ export const useYieldWithdrawController = () => {
         'withdraw',
     );
     const isWithdrawPending = !!actionPendingTransaction;
-    const { displayedPendingTransaction, isSheetPresented, handleSheetDismissed } =
-        useYieldPendingSheet(actionPendingTransaction);
+    const {
+        displayedPendingTransaction,
+        isSheetPresented,
+        openSheet: openPendingBottomSheet,
+        handleSheetDismissed,
+    } = useYieldPendingSheet(actionPendingTransaction, openModal);
     const { explorerUrl, openInBlockchain } = useYieldPendingTransactionDetails({
         accountKey: account?.key ?? null,
         txid: displayedPendingTransaction?.txid ?? null,

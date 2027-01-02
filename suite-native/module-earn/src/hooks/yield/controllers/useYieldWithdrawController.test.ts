@@ -92,6 +92,7 @@ const withdrawFees = {
 const pendingSheet: ReturnType<typeof useYieldPendingSheet> = {
     displayedPendingTransaction: undefined,
     isSheetPresented: false,
+    openSheet: jest.fn(),
     handleSheetDismissed: jest.fn(),
 };
 
