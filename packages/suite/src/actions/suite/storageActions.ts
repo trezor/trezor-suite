@@ -708,9 +708,9 @@ export const saveStellarContractTokensThunk =
             : extra.services.db.removeItemByPK('stellarContractTokens', accountKey);
     };
 
-type SaveTokenManagementThunkState = TokenDefinitionsRootState;
+export type SaveTokenManagementThunkState = TokenDefinitionsRootState;
 
-type SaveTokenManagementThunkDeps = WithServices<DbDep>;
+export type SaveTokenManagementThunkDeps = WithServices<DbDep>;
 
 export const saveTokenManagementThunk =
     (symbol: NetworkSymbol, type: DefinitionType, status: TokenManagementAction) =>
@@ -723,11 +723,11 @@ export const saveTokenManagementThunk =
 
         const key = `${symbol}-${type}-${status}`;
 
-        // Both start at once, so the data can't get lost if the db becomes inaccessible in between.
-        await Promise.all([
-            extra.services.db.removeItemByPK('tokenManagement', key),
-            data ? extra.services.db.addItem('tokenManagement', data, key, true) : undefined,
-        ]);
+        if (data) {
+            await extra.services.db.addItem('tokenManagement', data, key, true);
+        } else {
+            await extra.services.db.removeItemByPK('tokenManagement', key);
+        }
     };
 
 type SaveAnalyticsThunkState = AnalyticsRootState;

@@ -26,6 +26,7 @@ import {
     testMocks,
     wireEnabledNetworksMock,
 } from '@suite-common/test-utils';
+import { DefinitionType, TokenManagementAction } from '@suite-common/token-definitions';
 import { prepareTradingReducer, tradingActions } from '@suite-common/trading';
 import {
     type ChangeCoinVisibilityThunkState,
@@ -47,7 +48,7 @@ import { type StaticSessionId, asWalletDescriptor } from '@trezor/device-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
-import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
+import { createMockDispatch, mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { prepareSuiteSyncQuotaManagerReducer } from '#src/actions/suiteSyncQuotaManager/suiteSyncQuotaManagerSlice';
@@ -67,6 +68,8 @@ import {
     type RememberDeviceThunkState,
     type SaveMetadataSettingsThunkState,
     type SaveSuiteSettingsThunkState,
+    type SaveTokenManagementThunkDeps,
+    type SaveTokenManagementThunkState,
     type SaveWalletSettingsThunkState,
 } from './storageActions';
 import { createInMemoryDbMock } from '../../../mocks/createInMemoryDbMock';
@@ -276,6 +279,60 @@ describe('Storage actions', () => {
 
     afterEach(async () => {
         await db.removeDatabase();
+    });
+
+    describe('saveTokenManagementThunk', () => {
+        const symbol = asNetworkSymbol('eth');
+        const key = 'eth-coin-hide';
+
+        const save = (hide?: string[]) => {
+            const getState = (): SaveTokenManagementThunkState => ({
+                tokenDefinitions: hide
+                    ? { [symbol]: { coin: { hide, show: [], error: false, isLoading: false } } }
+                    : {},
+            });
+            const extra: SaveTokenManagementThunkDeps = { services: { db } };
+            const { dispatch } = createMockDispatch({ getState, extra });
+
+            return dispatch(
+                storageActions.saveTokenManagementThunk(
+                    symbol,
+                    DefinitionType.COIN,
+                    TokenManagementAction.HIDE,
+                ),
+            );
+        };
+
+        beforeEach(async () => {
+            await db.addItem('tokenManagement', ['old'], key, true);
+        });
+
+        it.each([{ hide: ['new'] }, { hide: [] }])(
+            'overwrites the stored list with $hide',
+            async ({ hide }) => {
+                const remove = jest.spyOn(db, 'removeItemByPK');
+
+                await expect(save(hide)).resolves.toBeUndefined();
+
+                expect(remove).not.toHaveBeenCalled();
+                expect(await db.getItemByPK('tokenManagement', key)).toEqual(hide);
+            },
+        );
+
+        it('removes the stored list when the definition is missing', async () => {
+            await expect(save()).resolves.toBeUndefined();
+
+            expect(await db.getItemByPK('tokenManagement', key)).toBeUndefined();
+        });
+
+        it('keeps the previous list when the write fails', async () => {
+            const error = new Error('Write failed');
+            jest.spyOn(db, 'addItem').mockRejectedValueOnce(error);
+
+            await expect(save(['new'])).rejects.toBe(error);
+
+            expect(await db.getItemByPK('tokenManagement', key)).toEqual(['old']);
+        });
     });
 
     it('should store wallet settings in the db and update them automatically', async () => {
