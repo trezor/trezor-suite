@@ -3,9 +3,13 @@ import { useSelector } from 'react-redux';
 import { AssetPickerEmpty } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectHasRunningDiscovery,
+    selectVisibleDeviceAccountsByNetworkSymbol,
+} from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -20,6 +24,10 @@ export function GlobalSendEmptyState() {
     const filledSearch = useSelector(globalSendReceiveFiltersSelectors.filledSearch);
     const { scheme, shouldFill } = useSelector(selectProtocol).sendForm;
     const protocolSymbol = useSelector(selectProtocolSendFormNetworkSymbol);
+    const hasNetworkAccount = useSelector(
+        (state: AccountsRootState & DeviceRootState) =>
+            selectVisibleDeviceAccountsByNetworkSymbol(state, protocolSymbol).length > 0,
+    );
     const device = useSelector(selectSelectedDevice);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const { NetworkNameFormatter } = useFormatters();
@@ -33,6 +41,15 @@ export function GlobalSendEmptyState() {
     }
 
     const network = protocolSymbol ? <NetworkNameFormatter value={protocolSymbol} /> : undefined;
+
+    if (hasNetworkAccount) {
+        return (
+            <AssetPickerEmpty
+                heading={<Translation id="TR_ACCOUNT_SEARCH_NO_BALANCE" values={{ network }} />}
+            />
+        );
+    }
+
     const openActivateNetworkModal = () => {
         if (!protocolSymbol || !device) {
             return;

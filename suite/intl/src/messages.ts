@@ -8262,6 +8262,10 @@ export const messages = defineMessages({
         id: 'TR_ACCOUNT_SEARCH_ACTIVATE_NETWORK_CTA',
         defaultMessage: 'Activate {network}',
     },
+    TR_ACCOUNT_SEARCH_NO_BALANCE: {
+        id: 'TR_ACCOUNT_SEARCH_NO_BALANCE',
+        defaultMessage: 'No {network} account with a balance',
+    },
     TR_ACCOUNT_SEARCH_NO_RESULTS: {
         id: 'TR_ACCOUNT_SEARCH_NO_RESULTS',
         defaultMessage: 'No results',
