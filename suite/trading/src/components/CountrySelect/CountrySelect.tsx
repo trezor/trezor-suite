@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Translation, type TranslationKey } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { getCountryFlag } from '@suite-common/flags';
 import { type TradingCountryCode, getDefaultCountry } from '@suite-common/trading';
 import { Flag, Row, Skeleton } from '@trezor/components';
@@ -14,16 +14,10 @@ export type CountrySelectValue = TradingCountryCode;
 type CountrySelectProps = {
     value: CountrySelectValue;
     onChange: (country: CountrySelectValue) => void;
-    label: TranslationKey;
     isLoading?: boolean;
 };
 
-export const CountrySelect = ({
-    value,
-    onChange,
-    label,
-    isLoading = false,
-}: CountrySelectProps) => {
+export const CountrySelect = ({ value, onChange, isLoading = false }: CountrySelectProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const getCountryName = useGetCountryName();
 
@@ -33,7 +27,7 @@ export const CountrySelect = ({
     return (
         <>
             <FormSelectRow
-                label={<Translation id={label} />}
+                label={<Translation id="TR_TRADING_COUNTRY" />}
                 onClick={() => setIsModalOpen(true)}
                 isDisabled={isLoading}
                 data-testid="@trading/form/country-select"
@@ -51,7 +45,6 @@ export const CountrySelect = ({
                 <CountrySelectModal
                     onCountrySelect={onChange}
                     onClose={() => setIsModalOpen(false)}
-                    heading={label}
                 />
             )}
         </>

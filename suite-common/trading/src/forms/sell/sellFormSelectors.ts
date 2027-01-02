@@ -23,6 +23,7 @@ import {
     selectTradingFormAccount,
     selectTradingFormCryptoId,
 } from '../../selectors/tradingSelectors';
+import { type TradingAmountType } from '../../types';
 import {
     cryptoIdToNetworkSymbolAndContractAddress,
     getNetworkDecimalsWithFallback,
@@ -46,6 +47,7 @@ import {
 import {
     type TradingAmountError,
     isTradingAmountErrorBlockingQuotes,
+    validateTradingAmountBalance,
 } from '../../validation/tradingAmountValidation';
 import { validateFormSchema } from '../../validation/validateFormSchema';
 
@@ -91,7 +93,7 @@ export const selectSellFormAccount = (state: SellFormSelectorState) =>
 export const selectSellFormCryptoId = (state: SellFormSelectorState) =>
     selectTradingFormCryptoId(state, 'sell');
 
-const selectSellFormNetworkSymbolAndContractAddress = createMemoizedSelector(
+export const selectSellFormNetworkSymbolAndContractAddress = createMemoizedSelector(
     [selectSellFormCryptoId],
     cryptoIdToNetworkSymbolAndContractAddress,
 );
@@ -222,7 +224,7 @@ export const selectSellFormCryptoAmount = (
 
 export const selectSellFormIsAmountFromQuote = (
     state: SellFormSelectorState,
-    side: 'fiat' | 'crypto',
+    side: TradingAmountType,
 ) =>
     selectSellFormAmountInCrypto(state) !== (side === 'crypto') &&
     selectSellFormAmount(state) !== '';
@@ -276,6 +278,11 @@ export const selectSellFormValidation = createMemoizedSelector(
 export const selectSellFormAmountError = (
     state: SellFormSelectorState,
 ): TradingAmountError | undefined => selectSellFormValidation(state).errors.amount;
+
+export const selectSellFormQuoteBalanceError = createMemoizedSelector(
+    [selectSellFormCryptoAmount, selectSellFormValidationContext],
+    validateTradingAmountBalance,
+);
 
 export const selectSellFormIsSubdivisionMissing = (
     state: SellFormSelectorState,

@@ -20,6 +20,7 @@ import {
     mockRawBuyQuote,
     mockTradingQueryClient,
 } from '../../../mocks';
+import { selectBuyFormAmountError } from '../../forms/buy/buyFormSelectors';
 import { buyFormActions } from '../../forms/buy/buyFormSlice';
 import { type TradingFormsState, tradingFormsReducer } from '../../forms/tradingFormsReducer';
 import {
@@ -27,6 +28,11 @@ import {
     initialState as tradingInitialState,
 } from '../../reducers/tradingCommonReducer';
 import { tradeApi } from '../../tradeApi';
+
+jest.mock('../../forms/buy/buyFormSelectors', () => ({
+    ...jest.requireActual('../../forms/buy/buyFormSelectors'),
+    selectBuyFormAmountError: jest.fn(),
+}));
 
 type TestState = {
     tradingForms: TradingFormsState;
@@ -81,6 +87,7 @@ const setOnline = (isOnline: boolean) =>
 let fetchBuyQuotes: jest.SpyInstance;
 
 beforeEach(() => {
+    jest.mocked(selectBuyFormAmountError).mockReturnValue(undefined);
     jest.spyOn(tradeApi, 'setApiKey').mockImplementation(() => {});
     fetchBuyQuotes = jest
         .spyOn(tradeApi, 'fetchBuyQuotes')
@@ -152,5 +159,18 @@ describe('useBuyFormQuote', () => {
         expect(result.current.hasNoOffer).toBe(false);
 
         await waitFor(() => expect(result.current.hasNoOffer).toBe(true));
+    });
+
+    it('has no offer only without an amount error', async () => {
+        fetchBuyQuotes.mockResolvedValue([]);
+        const { result, requestQuotes, dispatch } = renderWithBuyForm(useBuyFormQuote);
+
+        requestQuotes('1');
+        await waitFor(() => expect(result.current.hasNoOffer).toBe(true));
+
+        jest.mocked(selectBuyFormAmountError).mockReturnValue({ type: 'minFiat', amount: '7' });
+        dispatch(buyFormActions.amountLimitsChanged({ currency: 'usd', minFiat: '7' }));
+
+        expect(result.current.hasNoOffer).toBe(false);
     });
 });

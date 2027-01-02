@@ -8,10 +8,9 @@ import {
     selectSellFormFiatAmount,
     selectSellFormIsAmountFromQuote,
 } from '../../forms/sell/sellFormSelectors';
+import { type TradingAmountType } from '../../types';
 
-type SellFormAmountSide = 'fiat' | 'crypto';
-
-const useIsAmountLoading = (side: SellFormAmountSide, isQuoteLoading: boolean) => {
+const useIsAmountLoading = (side: TradingAmountType, isQuoteLoading: boolean) => {
     const isAmountFromQuote = useSelector((state: SellFormSelectorState) =>
         selectSellFormIsAmountFromQuote(state, side),
     );
@@ -19,7 +18,7 @@ const useIsAmountLoading = (side: SellFormAmountSide, isQuoteLoading: boolean) =
     return isAmountFromQuote && isQuoteLoading;
 };
 
-export const useSellFormAmount = (side: SellFormAmountSide) => {
+export const useSellFormAmount = (side: TradingAmountType) => {
     const { quote, isLoading: isQuoteLoading } = useSellFormQuote();
     const value = useSelector((state: SellFormSelectorState) =>
         side === 'crypto'

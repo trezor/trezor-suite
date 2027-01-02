@@ -31,6 +31,7 @@ import {
     type TradingFormAccountRootState,
     selectTradingFormCryptoId,
 } from '../../selectors/tradingSelectors';
+import { type TradingAmountType } from '../../types';
 import {
     cryptoIdToNetworkSymbol,
     cryptoIdToNetworkSymbolAndContractAddress,
@@ -275,7 +276,7 @@ export const selectBuyFormCryptoAmount = (
  */
 export const selectBuyFormIsAmountFromQuote = (
     state: BuyFormSelectorState,
-    side: 'fiat' | 'crypto',
+    side: TradingAmountType,
 ) =>
     selectBuyFormAmountInCrypto(state) !== (side === 'crypto') && selectBuyFormAmount(state) !== '';
 
