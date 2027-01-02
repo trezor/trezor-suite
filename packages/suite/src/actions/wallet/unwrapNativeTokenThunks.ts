@@ -10,7 +10,7 @@ import {
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { createThunk, unwrapWithError } from '@trezor/redux-utils';
 
 import {
     type SendEarnTransactionDeps,
@@ -85,9 +85,9 @@ export const submitUnwrapNativeTokenThunk = createThunk<
         };
 
         try {
-            const result = await dispatch(
-                composeYieldUnwrapTransactionThunk({ account, token, unwrapAmount }),
-            ).unwrap();
+            const result = await unwrapWithError(
+                dispatch(composeYieldUnwrapTransactionThunk({ account, token, unwrapAmount })),
+            );
 
             if (result.type === 'error') {
                 reportError(result.reason);

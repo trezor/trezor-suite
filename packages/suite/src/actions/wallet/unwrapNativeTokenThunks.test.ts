@@ -119,6 +119,26 @@ describe('submitUnwrapNativeTokenThunk', () => {
         expect(JSON.stringify(report.mock.calls)).not.toContain('private-compose-details');
     });
 
+    it('shows the reason in the toast when composing throws', async () => {
+        mockComposeYieldUnwrapTransactionThunk.mockImplementation(
+            jest.requireActual('@suite-common/wallet-core').composeYieldUnwrapTransactionThunk,
+        );
+        const store = buildStore(jest.fn());
+
+        await store
+            .dispatch(submitUnwrapNativeTokenThunk({ account, token, unwrapAmount: '-1' }))
+            .unwrap();
+
+        expect(store.getActions().filter(notificationsActions.addToast.match)).toEqual([
+            expect.objectContaining({
+                payload: expect.objectContaining({
+                    type: 'sign-tx-error',
+                    error: 'Failed to encode WETH withdraw calldata: NEGATIVE_AMOUNT',
+                }),
+            }),
+        ]);
+    });
+
     it('passes the selected fee level from simulation to signing', async () => {
         mockOpenDeferredModal.mockImplementation(
             () => () =>
