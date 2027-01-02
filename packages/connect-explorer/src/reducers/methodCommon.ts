@@ -57,15 +57,6 @@ export const getParam = (field: FieldBasic<any>, $params: Record<string, any> = 
         } catch (error) {
             value = `Invalid json, ${error.toString()}`;
         }
-    } else if (field.type === 'function') {
-        try {
-            if (typeof field.value !== 'function') {
-                throw new Error('Invalid function');
-            }
-            value = field.value;
-        } catch (error) {
-            value = `Invalid function, ${error.toString()}`;
-        }
     } else if (field.type === 'number') {
         if (!Number.isNaN(Number.parseInt(field.value, 10))) {
             value = Number.parseInt(field.value, 10);

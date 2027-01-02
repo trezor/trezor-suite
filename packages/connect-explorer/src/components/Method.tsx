@@ -133,7 +133,6 @@ export const getField = (field: Field<any> | FieldWithBundle<any>, props: Props)
                 </Card>
             );
         case 'textarea':
-        case 'function':
             return (
                 <TextArea key={field.name} field={field} onChange={props.actions.onFieldChange} />
             );
