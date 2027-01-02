@@ -35,6 +35,8 @@ import {
 import {
     type GeneralPrecomposedTransaction,
     type GeneralPrecomposedTransactionFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
+    type PrecomposedTransactionFinalCardano,
 } from '@trezor/network-module-suite-common-types';
 import { BigNumber, versionUtils } from '@trezor/utils';
 
@@ -265,6 +267,95 @@ export const isClearSignedWrappedNativeTransaction = ({
     );
 };
 
+const getBumpFeeOutputs = (
+    precomposedTx: PrecomposedTransactionFinalBumpFeeRbf,
+    decreaseOutputId: number | undefined,
+): TransactionReviewOutput[] => {
+    const outputs: TransactionReviewOutput[] = [{ type: 'txid', value: precomposedTx.prevTxid }];
+
+    if (typeof decreaseOutputId === 'number') {
+        // A missing output has to throw. Without its row, the review would not match the device.
+        const decreasedOutput = precomposedTx.outputs[decreaseOutputId]!;
+        outputs.push({
+            type: 'reduce-output',
+            label: decreasedOutput.address!,
+            value: precomposedTx.feeDifference,
+            value2: decreasedOutput.amount.toString(),
+        });
+    }
+
+    outputs.push({
+        type: 'fee-replace',
+        value: precomposedTx.feeDifference,
+        value2: precomposedTx.fee,
+    });
+
+    return outputs;
+};
+
+type GetCardanoOutputsParams = {
+    precomposedTx: PrecomposedTransactionFinalCardano;
+    account: Account;
+    isAdaAmountShown: boolean;
+};
+
+const getCardanoOutputs = ({
+    precomposedTx,
+    account,
+    isAdaAmountShown,
+}: GetCardanoOutputsParams): TransactionReviewOutput[] => {
+    const outputs: TransactionReviewOutput[] = [];
+
+    precomposedTx.outputs.forEach(o => {
+        // iterate only through "external" outputs (change output has addressParameters field instead of address)
+        if ('address' in o) {
+            const tokenBundle = getCardanoTokenBundle(account, o)?.[0]; // send form supports one token per output
+
+            // each output will include certain amount of ADA (cardano token outputs require ADA)
+            outputs.push({
+                type: 'regular_legacy',
+                value: o.address,
+            });
+
+            // if the output also includes a token then we need to render another row with the token
+            if (tokenBundle) {
+                outputs.push({
+                    type: 'amount',
+                    label: o.address,
+                    value: tokenBundle.balance ?? '0',
+                    token: tokenBundle,
+                });
+            } else if (isAdaAmountShown) {
+                outputs.push({
+                    type: 'amount',
+                    label: o.address,
+                    value: o.amount,
+                });
+            }
+        }
+    });
+
+    return outputs;
+};
+
+type GetLocktimeOutputsParams = Pick<
+    FormState,
+    'bitcoinLocktimeBlockHeight' | 'bitcoinLocktimeDatetime'
+>;
+
+const getLocktimeOutputs = ({
+    bitcoinLocktimeBlockHeight,
+    bitcoinLocktimeDatetime,
+}: GetLocktimeOutputsParams): TransactionReviewOutput[] => {
+    if (bitcoinLocktimeBlockHeight) {
+        return [{ type: 'locktime', value: bitcoinLocktimeBlockHeight }];
+    }
+
+    const locktime = datetimeToLocktime(bitcoinLocktimeDatetime);
+
+    return locktime ? [{ type: 'locktime', value: locktime.toString() }] : [];
+};
+
 const constructOldFlow = ({
     precomposedTx,
     decreaseOutputId,
@@ -300,60 +391,9 @@ const constructOldFlow = ({
 
     // used in the bump fee flow
     if (isBumpFeeRbf && precomposedTx.useNativeRbf) {
-        outputs.push(
-            {
-                type: 'txid',
-                value: precomposedTx.prevTxid,
-            },
-            {
-                type: 'fee-replace',
-                value: precomposedTx.feeDifference,
-                value2: precomposedTx.fee,
-            },
-        );
-
-        // add decrease output confirmation step between txid and fee
-        if (typeof decreaseOutputId === 'number') {
-            const { outputs: precomposedOutputs } = precomposedTx;
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const decreasedOutput: (typeof precomposedOutputs)[number] =
-                precomposedOutputs[decreaseOutputId];
-            outputs.splice(1, 0, {
-                type: 'reduce-output',
-                label: decreasedOutput.address!,
-                value: precomposedTx.feeDifference,
-                value2: decreasedOutput.amount.toString(),
-            });
-        }
+        outputs.push(...getBumpFeeOutputs(precomposedTx, decreaseOutputId));
     } else if (isCardano) {
-        precomposedTx.outputs.forEach(o => {
-            // iterate only through "external" outputs (change output has addressParameters field instead of address)
-            if ('address' in o) {
-                const tokenBundle = getCardanoTokenBundle(account, o)?.[0]; // send form supports one token per output
-
-                // each output will include certain amount of ADA (cardano token outputs require ADA)
-                outputs.push({
-                    type: 'regular_legacy',
-                    value: o.address,
-                });
-
-                // if the output also includes a token then we need to render another row with the token
-                if (tokenBundle) {
-                    outputs.push({
-                        type: 'amount',
-                        label: o.address,
-                        value: tokenBundle.balance ?? '0',
-                        token: tokenBundle,
-                    });
-                } else {
-                    outputs.push({
-                        type: 'amount',
-                        label: o.address,
-                        value: o.amount,
-                    });
-                }
-            }
-        });
+        outputs.push(...getCardanoOutputs({ precomposedTx, account, isAdaAmountShown: true }));
     } else if (isStellar) {
         outputs.push(
             {
@@ -397,16 +437,7 @@ const constructOldFlow = ({
         });
     }
 
-    if (precomposedForm.bitcoinLocktimeBlockHeight) {
-        outputs.push({ type: 'locktime', value: precomposedForm.bitcoinLocktimeBlockHeight });
-    } else if (precomposedForm.bitcoinLocktimeDatetime) {
-        const locktime = datetimeToLocktime(precomposedForm.bitcoinLocktimeDatetime);
-        if (locktime)
-            outputs.push({
-                type: 'locktime',
-                value: locktime.toString(),
-            });
-    }
+    outputs.push(...getLocktimeOutputs(precomposedForm));
 
     if (networkType === 'tron' && precomposedForm.destinationTag) {
         outputs.push({ type: 'note', value: precomposedForm.destinationTag });
@@ -621,60 +652,11 @@ const constructNewFlow = ({
 
     // used in the bump fee flow
     if (isRbf && precomposedTx.useNativeRbf) {
-        outputs.push(
-            {
-                type: 'txid',
-                value: precomposedTx.prevTxid,
-            },
-            {
-                type: 'fee-replace',
-                value: precomposedTx.feeDifference,
-                value2: precomposedTx.fee,
-            },
-        );
-
-        // add decrease output confirmation step between txid and fee
-        if (typeof decreaseOutputId === 'number') {
-            const { outputs: precomposedOutputs } = precomposedTx;
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const decreasedOutput: (typeof precomposedOutputs)[number] =
-                precomposedOutputs[decreaseOutputId];
-            outputs.splice(1, 0, {
-                type: 'reduce-output',
-                label: decreasedOutput.address!,
-                value: precomposedTx.feeDifference,
-                value2: decreasedOutput.amount.toString(),
-            });
-        }
+        outputs.push(...getBumpFeeOutputs(precomposedTx, decreaseOutputId));
     } else if (isCardano) {
-        precomposedTx.outputs.forEach(o => {
-            // iterate only through "external" outputs (change output has addressParameters field instead of address)
-            if ('address' in o) {
-                const tokenBundle = getCardanoTokenBundle(account, o)?.[0]; // send form supports one token per output
-
-                // each output will include certain amount of ADA (cardano token outputs require ADA)
-                outputs.push({
-                    type: 'regular_legacy',
-                    value: o.address,
-                });
-
-                // if the output also includes a token then we need to render another row with the token
-                if (tokenBundle) {
-                    outputs.push({
-                        type: 'amount',
-                        label: o.address,
-                        value: tokenBundle.balance ?? '0',
-                        token: tokenBundle,
-                    });
-                } else if (!stakeType) {
-                    outputs.push({
-                        type: 'amount',
-                        label: o.address,
-                        value: o.amount,
-                    });
-                }
-            }
-        });
+        outputs.push(
+            ...getCardanoOutputs({ precomposedTx, account, isAdaAmountShown: !stakeType }),
+        );
     } else if (
         (precomposedForm.trading?.isSlip24Active || isClearSignedTradingSwap) &&
         isCompleteTradingForm(trading)
@@ -803,16 +785,7 @@ const constructNewFlow = ({
         });
     }
 
-    if (precomposedForm.bitcoinLocktimeBlockHeight) {
-        outputs.push({ type: 'locktime', value: precomposedForm.bitcoinLocktimeBlockHeight });
-    } else if (precomposedForm.bitcoinLocktimeDatetime) {
-        const locktime = datetimeToLocktime(precomposedForm.bitcoinLocktimeDatetime);
-        if (locktime)
-            outputs.push({
-                type: 'locktime',
-                value: locktime.toString(),
-            });
-    }
+    outputs.push(...getLocktimeOutputs(precomposedForm));
 
     if (isTron && precomposedTx.token) {
         const feeLimitValue =
