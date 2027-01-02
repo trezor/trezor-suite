@@ -1,5 +1,8 @@
 import { UI_EVENTS } from '@trezor/connect-common';
-import type { VerifyAuthenticityProofResult } from '@trezor/device-authenticity';
+import type {
+    VerifyAuthenticityProofParams,
+    VerifyAuthenticityProofResult,
+} from '@trezor/device-authenticity';
 import { AuthenticateDeviceParams } from '@trezor/device-authenticity';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
@@ -171,61 +174,37 @@ export default class AuthenticateDevice extends AbstractMethod<
             blacklistConfig,
         };
 
-        const getOptigaResult = async (): Promise<VerifyAuthenticityProofResult> => {
-            const { optiga_signature: signature, optiga_certificates: certificates } =
-                authenticityProof;
+        const verifyProof = async <TMissing extends VerifyAuthenticityProofResult | null>(
+            proofType: VerifyAuthenticityProofParams['proofType'],
+            resultWhenMissing: TMissing,
+        ): Promise<VerifyAuthenticityProofResult | TMissing> => {
+            const signature = authenticityProof[`${proofType}_signature`];
+            const certificates = authenticityProof[`${proofType}_certificates`];
             const isAvailable = signature && certificates.length > 0;
             if (isAvailable) {
                 return await verifyAuthenticityProof({
-                    proofType: 'optiga',
+                    proofType,
                     ...commonParams,
                     certificates,
                     signature,
                 });
             }
 
-            // all devices capable of 'authenticateDevice' (see src/data/config.ts) have Optiga, so it's always required
-            return { valid: false, error: 'RESPONSE_PAYLOAD_MISSING' };
+            return resultWhenMissing;
         };
 
+        const missingError: VerifyAuthenticityProofResult = {
+            valid: false,
+            error: 'RESPONSE_PAYLOAD_MISSING',
+        };
         const hasTropicAbility = !unavailableCapabilities['tropicDeviceAuthentication'];
-        const getTropicResult = async (): Promise<VerifyAuthenticityProofResult | null> => {
-            const { tropic_signature: signature, tropic_certificates: certificates } =
-                authenticityProof;
-            const isAvailable = signature && certificates.length > 0;
-            const isRequired = hasTropicAbility;
-            if (isAvailable) {
-                return await verifyAuthenticityProof({
-                    proofType: 'tropic',
-                    ...commonParams,
-                    certificates,
-                    signature,
-                });
-            }
-
-            return isRequired ? { valid: false, error: 'RESPONSE_PAYLOAD_MISSING' } : null;
-        };
-
-        const getMCUResult = async (): Promise<VerifyAuthenticityProofResult | null> => {
-            const { mcu_signature: signature, mcu_certificates: certificates } = authenticityProof;
-            const isAvailable = signature && certificates.length > 0;
-            const isRequired = !unavailableCapabilities['mcuDeviceAuthentication'];
-            if (isAvailable) {
-                return await verifyAuthenticityProof({
-                    proofType: 'mcu',
-                    ...commonParams,
-                    certificates,
-                    signature,
-                });
-            }
-
-            return isRequired ? { valid: false, error: 'RESPONSE_PAYLOAD_MISSING' } : null;
-        };
+        const hasMcuAbility = !unavailableCapabilities['mcuDeviceAuthentication'];
 
         const [optigaResult, tropicResult, mcuResult] = await Promise.all([
-            getOptigaResult(),
-            getTropicResult(),
-            getMCUResult(),
+            // all devices capable of 'authenticateDevice' (see src/data/config.ts) have Optiga, so it's always required
+            verifyProof('optiga', missingError),
+            verifyProof('tropic', hasTropicAbility ? missingError : null),
+            verifyProof('mcu', hasMcuAbility ? missingError : null),
         ]);
 
         const results = { optigaResult, tropicResult, mcuResult };
