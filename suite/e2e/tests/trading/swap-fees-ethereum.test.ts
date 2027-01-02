@@ -3,9 +3,9 @@ import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
+import { evmRecipientScreen } from '../../support/deviceScreens';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { transformAddress } from '../../support/testExtends/customMatchers';
 
 const ethSymbol = asNetworkSymbol('eth');
 const btcSymbol = asNetworkSymbol('btc');
@@ -82,17 +82,7 @@ test.describe('Trading - Swap fees', { tag: ['@T3W1', '@T3T1'] }, () => {
                 const recipientAddress = (
                     await devicePrompt.outputValueOf('address').innerText()
                 ).replace(/\s/g, '');
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [transformAddress(recipientAddress, 'evmTetragrams')],
-                        actions: { right_button: 'Continue' },
-                    },
-                    T3T1: {
-                        header: { title: 'Address', subtitle: 'Recipient' },
-                        body: [transformAddress(recipientAddress, 'evmTetragrams')],
-                    },
-                });
+                await expect(device).toShowOnDisplay(evmRecipientScreen(recipientAddress));
                 await devicePrompt.waitForPromptAndClick();
             });
 

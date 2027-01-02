@@ -5,9 +5,9 @@ import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { swapStatusFlow } from '../../fixtures/trading/statusFlow';
 import { formatAddressWithNewlines } from '../../support/common';
+import { bitcoinRecipientScreen } from '../../support/deviceScreens';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { transformAddress } from '../../support/testExtends/customMatchers';
 
 const btcSymbol = asNetworkSymbol('btc');
 const ethSymbol = asNetworkSymbol('eth');
@@ -84,16 +84,7 @@ test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(devicePrompt.outputValueOf('address')).toHaveText(
                     formatAddressWithNewlines(sendAddress),
                 );
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [transformAddress(sendAddress, 'fourTetragrams')],
-                        actions: { right_button: 'Continue' },
-                    },
-                    T3T1: {
-                        header: { title: 'Address', subtitle: 'Recipient #1' },
-                    },
-                });
+                await expect(device).toShowOnDisplay(bitcoinRecipientScreen(sendAddress));
                 await devicePrompt.waitForPromptAndConfirm();
             });
 

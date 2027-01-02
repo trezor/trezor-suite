@@ -4,9 +4,9 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { formatAddressWithNewlines, replaceTemplatesInTranslation } from '../../support/common';
+import { bitcoinRecipientScreen } from '../../support/deviceScreens';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { transformAddress } from '../../support/testExtends/customMatchers';
 
 const signTxErrorMessage = replaceTemplatesInTranslation(
     messages.TOAST_SIGN_TX_ERROR.defaultMessage,
@@ -60,16 +60,7 @@ test.describe('Doge Send', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
             });
 
             await test.step('Verify info on modals and confirm', async () => {
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [transformAddress(recipientAddress, 'fourTetragrams')],
-                        actions: { right_button: 'Continue' },
-                    },
-                    T3T1: {
-                        header: { title: 'Address', subtitle: 'Recipient #1' },
-                    },
-                });
+                await expect(device).toShowOnDisplay(bitcoinRecipientScreen(recipientAddress));
                 await device.pressYes();
                 await expect(devicePrompt.outputValueOf('amount')).toContainText(
                     `${localizeNumber(sendAmount)} DOGE`,

@@ -3,6 +3,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { Model } from '@trezor/trezor-user-env-link';
 
 import { toADA } from '../../../support/common';
+import { cardanoConfirmationScreen } from '../../../support/deviceScreens';
 import { expect, test } from '../../../support/fixtures';
 import { ADA_MOCKED_ACCOUNT } from '../../../support/mocks/ada-endpoints';
 
@@ -127,32 +128,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1', '@optional', '@webO
                 });
 
                 await devicePrompt.waitForPromptAndClick();
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Confirm transaction' },
-                        body: [
-                            ['Transaction fee'],
-                            [toADA(feeAmount)],
-                            ['Network'],
-                            ['Mainnet'],
-                            ['Valid since'],
-                            ['n/a'],
-                            ['TTL'],
-                            [/\d{9}$/],
-                        ],
-                        actions: { right_button: 'Hold to confirm' },
-                    },
-                    T3T1: {
-                        body: [
-                            ['Transaction fee'],
-                            [toADA(feeAmount)],
-                            ['Network'],
-                            ['Mainnet'],
-                            ['Valid since'],
-                            ['n/a'],
-                        ],
-                    },
-                });
+                await expect(device).toShowOnDisplay(cardanoConfirmationScreen(toADA(feeAmount)));
 
                 blockbookMock.updateAccountState({
                     availableBalance: finalBalance.toString(),

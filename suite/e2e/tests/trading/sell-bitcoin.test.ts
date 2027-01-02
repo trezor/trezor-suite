@@ -4,9 +4,9 @@ import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { sellStatusFlow } from '../../fixtures/trading/statusFlow';
 import { formatAddressWithNewlines } from '../../support/common';
+import { bitcoinRecipientScreen } from '../../support/deviceScreens';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { transformAddress } from '../../support/testExtends/customMatchers';
 
 const btcSymbol = asNetworkSymbol('btc');
 
@@ -108,16 +108,7 @@ test.describe('Trading - Sell BTC', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(devicePrompt.outputValueOf('address')).toHaveText(
                     formatAddressWithNewlines(depositAddress),
                 );
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [transformAddress(depositAddress, 'fourTetragrams')],
-                        actions: { right_button: 'Continue' },
-                    },
-                    T3T1: {
-                        header: { title: 'Address', subtitle: 'Recipient #1' },
-                    },
-                });
+                await expect(device).toShowOnDisplay(bitcoinRecipientScreen(depositAddress));
                 await devicePrompt.waitForPromptAndConfirm();
             });
 
