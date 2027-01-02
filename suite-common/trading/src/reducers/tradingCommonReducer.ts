@@ -84,6 +84,16 @@ export const initialState: TradingState = {
     tradeApiInstallSalt: undefined,
 };
 
+// The server doesn't have to return the transaction ID, or it can return a different one.
+const keepSellTxid = (trades: TradingTransaction[], savedTrade: TradingTransaction | undefined) =>
+    savedTrade?.tradeType === 'sell' && savedTrade.data.txid
+        ? trades.map(trade =>
+              trade.tradeType === 'sell' && trade.key === savedTrade.key
+                  ? { ...trade, data: { ...trade.data, txid: savedTrade.data.txid } }
+                  : trade,
+          )
+        : trades;
+
 const tradingCommonSlice = createSlice({
     name: TRADING_PREFIX,
     initialState,
@@ -103,7 +113,10 @@ const tradingCommonSlice = createSlice({
                 const trades = state.trades.filter(t => t.key !== action.payload.key);
                 trades.push(apiKey ? { ...action.payload, apiKey } : action.payload);
 
-                state.trades = trades;
+                state.trades = keepSellTxid(
+                    trades,
+                    state.trades.find(t => t.key === action.payload.key),
+                );
             }
         },
         setModalAccountKey(state: TradingState, action: PayloadAction<AccountKey | undefined>) {

@@ -5,7 +5,10 @@ import {
     type SellTradeStatus,
 } from 'invity-api';
 
+import { typedObjectEntries } from '@trezor/utils';
+
 import { type TradingAmountLimitProps } from '../../types';
+import { isFinalStatus } from '../../utils';
 
 type GetAmountLimitsProps = {
     request: SellFiatTradeQuoteRequest;
@@ -99,7 +102,39 @@ const needToRegisterOrVerifyBankAccount = ({ provider, quote }: SellQuoteParams)
 };
 
 const isReadyToSendCrypto = (trade: SellFiatTrade) =>
-    trade.status === 'SEND_CRYPTO' && !!trade.destinationAddress;
+    trade.status === 'SEND_CRYPTO' && !!trade.destinationAddress && !trade.txid;
+
+type MergeTradeUpdateParams = {
+    requestedData: SellFiatTrade;
+    currentData: SellFiatTrade;
+    updates: Partial<SellFiatTrade>;
+};
+
+const mergeTradeUpdate = ({
+    requestedData,
+    currentData,
+    updates,
+}: MergeTradeUpdateParams): SellFiatTrade => {
+    const isFinal = isFinalStatus('sell', currentData.status);
+    const isFirstFinal = !isFinal && isFinalStatus('sell', updates.status);
+    const changes = typedObjectEntries(updates).filter(([key, value]) => {
+        if (key === 'orderId' || key === 'txid' || value === currentData[key]) return false;
+        if (key === 'id' && currentData.id) return false;
+
+        // A late error can refer to an earlier step, even before the transaction was sent.
+        if (key === 'error') return isFirstFinal || (!isFinal && currentData === requestedData);
+        if (key === 'status')
+            return isFirstFinal || (!isFinal && currentData.status === requestedData.status);
+
+        // A final response can correct an amount, but an echo of the request must not undo a newer value.
+        return (
+            currentData[key] === requestedData[key] ||
+            (isFirstFinal && value !== requestedData[key])
+        );
+    });
+
+    return changes.length > 0 ? { ...currentData, ...Object.fromEntries(changes) } : currentData;
+};
 
 export const sellUtils = {
     getAmountLimits,
@@ -107,4 +142,5 @@ export const sellUtils = {
     getStatusMessage,
     needToRegisterOrVerifyBankAccount,
     isReadyToSendCrypto,
+    mergeTradeUpdate,
 };

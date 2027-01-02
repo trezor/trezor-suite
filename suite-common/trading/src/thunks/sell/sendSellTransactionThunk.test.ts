@@ -65,6 +65,8 @@ describe('sendSellTransactionThunk', () => {
         ({
             ...sellUtilsFixtures.MIN_MAX_QUOTES_OK[0],
             orderId: 'orderId',
+            status: 'SEND_CRYPTO',
+            error: undefined,
             cryptoStringAmount: '0.01',
             destinationAddress: 'destinationAddress',
             destinationPaymentExtraId: 'extraId',
@@ -218,32 +220,24 @@ describe('sendSellTransactionThunk', () => {
         });
     });
 
-    describe('should return error after request API', () => {
-        it.each<[string, unknown, TradingError]>([
-            ['when response is undefined', undefined, { type: 'error', code: 'no-response' }],
-            [
-                'when response error is present',
-                { error: 'Error message' },
-                {
-                    type: 'error',
-                    code: 'invalid-response',
-                    cause: { source: 'invity', message: 'Error message' },
-                },
-            ],
-            [
-                'when response status is not filled',
-                { status: undefined, orderId: 'orderId' },
-                { type: 'error', code: 'invalid-response' },
-            ],
-            [
-                'when response orderId is not filled',
-                { status: 'SUBMITTED', orderId: undefined },
-                { type: 'error', code: 'invalid-response' },
-            ],
-        ])('%s', async (_, response, expectedPayload) => {
+    describe('should save the sent trade when the confirmation fails', () => {
+        it.each<[string, unknown]>([
+            ['when response is undefined', undefined],
+            ['when response error is present', { error: 'Error message' }],
+            ['when response status is not filled', { orderId: 'orderId' }],
+            ['when response orderId is not filled', { status: 'SUBMITTED', orderId: undefined }],
+            ['when response still asks to send', { status: 'SEND_CRYPTO', orderId: 'orderId' }],
+            ['when response is for another trade', { status: 'SUBMITTED', orderId: 'another' }],
+        ])('%s', async (_, response) => {
             const { store, account, trade, mockNextStep } = getMocks();
 
-            tradeApi.doSellConfirm = () => Promise.resolve(response as unknown as SellFiatTrade);
+            const getSavedTrades = () => store.getState().wallet.trading.trades;
+            let tradesDuringConfirmation = getSavedTrades();
+            tradeApi.doSellConfirm = () => {
+                tradesDuringConfirmation = getSavedTrades();
+
+                return Promise.resolve(response as unknown as SellFiatTrade);
+            };
 
             const result = await store.dispatch(
                 sellThunks.sendTransactionThunk({
@@ -259,13 +253,140 @@ describe('sendSellTransactionThunk', () => {
 
             expect(tradingState.modalAccountKey).toBe(account.key);
             expect(tradingThunks.recomposeAndSignTxThunk).toHaveBeenCalledTimes(1);
-            expect(mockNextStep).not.toHaveBeenCalled();
-            expect(tradingState.trades).toEqual([]);
-            expect(tradingState.sell.transactionId).toBeUndefined();
-            expect(result.meta.requestStatus).toEqual('rejected');
-            expect(result.payload).toEqual(expectedPayload);
+            expect(tradesDuringConfirmation).toEqual([
+                expect.objectContaining({
+                    data: { ...trade.data, txid: 'txid' },
+                }),
+            ]);
+            expect(tradingState.trades).toEqual([
+                {
+                    tradeType: 'sell',
+                    date: dateISO,
+                    data: { ...trade.data, txid: 'txid' },
+                    key: 'orderId',
+                    sendAccountKey: accountBtc.key,
+                },
+            ]);
+            expect(tradingState.sell.transactionId).toBe('orderId');
+            expect(mockNextStep).toHaveBeenCalledTimes(1);
+            expect(result.meta.requestStatus).toEqual('fulfilled');
         });
     });
+
+    it('keeps updates received while sending even if confirmation fails', async () => {
+        const { store, account, trade, mockNextStep } = getMocks();
+        store.dispatch(tradingActions.saveTrade(trade));
+        tradeApi.doSellConfirm = () => Promise.resolve({ error: 'offline' });
+
+        const sending = store.dispatch(
+            sellThunks.sendTransactionThunk({
+                account,
+                trade: trade.data,
+                decimals: getNetwork(account.symbol).decimals,
+                shouldSendInSats: false,
+                nextStep: mockNextStep,
+                signAndPushSendFormTransaction: jest.fn(),
+            }),
+        );
+        const updated: SellFiatTrade = { ...trade.data, status: 'SUCCESS', fiatStringAmount: '25' };
+        store.dispatch(tradingActions.saveTrade({ ...trade, data: updated }));
+        await sending.unwrap();
+
+        expect(store.getState().wallet.trading.trades[0]?.data).toEqual({
+            ...updated,
+            txid: 'txid',
+        });
+    });
+
+    it('should send the transaction of a trade only once', async () => {
+        const { store, account, trade, mockNextStep } = getMocks();
+
+        tradeApi.doSellConfirm = () =>
+            Promise.resolve({ error: 'Error message' } as unknown as SellFiatTrade);
+
+        const send = () =>
+            store.dispatch(
+                sellThunks.sendTransactionThunk({
+                    account,
+                    trade: { ...trade.data },
+                    decimals: getNetwork(account.symbol).decimals,
+                    shouldSendInSats: false,
+                    nextStep: mockNextStep,
+                    signAndPushSendFormTransaction: jest.fn(),
+                }),
+            );
+
+        await send();
+        const result = await send();
+
+        expect(tradingThunks.recomposeAndSignTxThunk).toHaveBeenCalledTimes(1);
+        expect(mockNextStep).toHaveBeenCalledTimes(2);
+        expect(result.meta.requestStatus).toBe('fulfilled');
+    });
+
+    it('should keep the data which the confirmation does not contain', async () => {
+        const { store, account, trade, mockNextStep } = getMocks();
+
+        tradeApi.doSellConfirm = () =>
+            Promise.resolve({ status: 'SUBMITTED', orderId: 'orderId', txid: 'another', id: 'id' });
+
+        await store.dispatch(
+            sellThunks.sendTransactionThunk({
+                account,
+                trade: { ...trade.data, error: 'Error message' },
+                decimals: getNetwork(account.symbol).decimals,
+                shouldSendInSats: false,
+                nextStep: mockNextStep,
+                signAndPushSendFormTransaction: jest.fn(),
+            }),
+        );
+
+        expect(store.getState().wallet.trading.trades.map(({ data }) => data)).toEqual([
+            { ...trade.data, status: 'SUBMITTED', txid: 'txid', id: 'id', error: undefined },
+        ]);
+    });
+
+    it.each([
+        ['SUCCESS', '25', 'PENDING', '10'],
+        ['PENDING', '25', 'PENDING', '10'],
+        ['PENDING', '10', 'PENDING', '25'],
+        ['SUCCESS', '10', 'SUCCESS', '25'],
+    ] as const)(
+        'merges watch %s %s with confirmation %s %s',
+        async (status, fiatStringAmount, confirmStatus, confirmAmount) => {
+            const { store, account, trade, mockNextStep } = getMocks();
+            const newerTrade: TradingTransactionSell = {
+                ...trade,
+                data: { ...trade.data, status, fiatStringAmount, txid: 'txid' },
+            };
+
+            tradeApi.doSellConfirm = () => {
+                store.dispatch(tradingActions.saveTrade(newerTrade));
+
+                return Promise.resolve({
+                    ...trade.data,
+                    status: confirmStatus,
+                    fiatStringAmount: confirmAmount,
+                    id: 'id',
+                });
+            };
+
+            await store.dispatch(
+                sellThunks.sendTransactionThunk({
+                    account,
+                    trade: { ...trade.data },
+                    decimals: getNetwork(account.symbol).decimals,
+                    shouldSendInSats: false,
+                    nextStep: mockNextStep,
+                    signAndPushSendFormTransaction: jest.fn(),
+                }),
+            );
+
+            expect(store.getState().wallet.trading.trades.map(({ data }) => data)).toEqual([
+                { ...newerTrade.data, fiatStringAmount: '25', id: 'id' },
+            ]);
+        },
+    );
 
     it('should confirm the sell with the API key the trade was created with', async () => {
         const { store, account, trade, mockNextStep } = getMocks();
@@ -323,6 +444,7 @@ describe('sendSellTransactionThunk', () => {
                 date: dateISO,
                 data: {
                     ...responseData,
+                    txid: 'txid',
                 },
                 key: responseData.orderId,
                 sendAccountKey: accountBtc.key,
@@ -367,6 +489,7 @@ describe('sendSellTransactionThunk', () => {
                 date: dateISO,
                 data: {
                     ...responseData,
+                    txid: 'txid',
                 },
                 key: responseData.orderId,
                 sendAccountKey: accountBtc.key,
@@ -416,6 +539,7 @@ describe('sendSellTransactionThunk', () => {
                 date: dateISO,
                 data: {
                     ...responseData,
+                    txid: 'txid',
                 },
                 key: responseData.orderId,
                 sendAccountKey: accountBtc.key,

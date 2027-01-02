@@ -1,5 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import { type WatchExchangeTradeResponse } from 'invity-api';
+import { type WatchExchangeTradeResponse, type WatchSellTradeResponse } from 'invity-api';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -11,7 +11,11 @@ import { accountBtc } from '../../__fixtures__/utils';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { tradingSellActions } from '../../reducers/sellReducer';
-import { type TradingState, initialState } from '../../reducers/tradingCommonReducer';
+import {
+    type TradingState,
+    initialState,
+    tradingActions,
+} from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 import { tradeApi } from '../../tradeApi';
 import {
@@ -407,6 +411,92 @@ describe('watchTradeThunk', () => {
                     destinationPaymentExtraId: undefined,
                 },
                 sendAccountKey: 'sendAccountKey',
+            });
+        });
+
+        describe('with a transaction', () => {
+            const getSell = (data: TradingTransactionSell['data']): TradingTransactionSell => ({
+                date: dateISO,
+                key: 'tradeKey',
+                tradeType: 'sell',
+                data: { orderId: 'tradeKey', ...data },
+                sendAccountKey: account.key,
+            });
+            const sentTrade = getSell({ status: 'SEND_CRYPTO', txid: 'txid' });
+            const watch = async (
+                trade: TradingTransactionSell,
+                response: WatchSellTradeResponse,
+                savedDuringRequest?: TradingTransactionSell,
+            ) => {
+                const store = getStore({ trades: [trade] });
+                tradeApi.watchTrade = () => {
+                    if (savedDuringRequest) {
+                        store.dispatch(tradingActions.saveTrade(savedDuringRequest));
+                    }
+
+                    return Promise.resolve(response as any);
+                };
+                await store.dispatch(watchTradeThunk({ account, trade, refreshCount }));
+
+                return store.getState().wallet.trading.trades[0]?.data;
+            };
+
+            it('should update the data before the provider receives the crypto', async () => {
+                const response = { status: 'SEND_CRYPTO', fiatStringAmount: '25' } as const;
+
+                expect(await watch(sentTrade, response)).toEqual({
+                    ...sentTrade.data,
+                    ...response,
+                });
+            });
+
+            it.each([
+                ['sent', getSell({ status: 'SEND_CRYPTO' }), sentTrade],
+                ['finished', sentTrade, getSell({ status: 'SUCCESS', txid: 'txid' })],
+            ])('should keep the trade %s during the request', async (_, trade, savedTrade) => {
+                expect(await watch(trade, { error: 'Error' }, savedTrade)).toEqual(savedTrade.data);
+            });
+
+            it('keeps the saved reference when a late watch repeats the confirmation', async () => {
+                const store = getStore({ trades: [sentTrade] });
+                jest.spyOn(tradeApi, 'watchTrade').mockResolvedValue({ status: 'PENDING' });
+
+                const watching = store.dispatch(
+                    watchTradeThunk({ account, trade: sentTrade, refreshCount }),
+                );
+                store.dispatch(
+                    tradingActions.saveTrade(
+                        getSell({ ...sentTrade.data, status: 'PENDING', id: 'id' }),
+                    ),
+                );
+                const confirmed = store.getState().wallet.trading.trades[0];
+                await watching.unwrap();
+
+                expect(store.getState().wallet.trading.trades[0]).toBe(confirmed);
+            });
+
+            it.each(['PENDING', 'SUCCESS'] as const)(
+                'keeps the confirmation ID and applies the %s watch amount',
+                async status => {
+                    const trade = getSell({ ...sentTrade.data, fiatStringAmount: '10' });
+                    const confirmed = getSell({ ...trade.data, id: 'id', status: 'PENDING' });
+                    const response = { status, fiatStringAmount: '25' };
+
+                    expect(await watch(trade, response, confirmed)).toEqual({
+                        ...confirmed.data,
+                        ...response,
+                    });
+                },
+            );
+
+            it('should only add missing data to a trade saved during the request', async () => {
+                const savedTrade = getSell({ ...sentTrade.data, fiatStringAmount: '25' });
+                const response = { fiatStringAmount: '10', rate: 2 };
+
+                expect(await watch(sentTrade, response, savedTrade)).toEqual({
+                    ...savedTrade.data,
+                    rate: 2,
+                });
             });
         });
 

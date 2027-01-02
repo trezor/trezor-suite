@@ -294,6 +294,12 @@ export const selectDeviceHasTradingTrades = (state: TradingRootStateWithDeviceAn
 export const selectTradingTradeByOrderId = (state: TradingRootState, orderId: string | undefined) =>
     selectTradingTrades(state).find(t => orderId && t.data.orderId === orderId);
 
+export const selectTradingSellTradeByOrderId = (state: TradingRootState, orderId?: string) => {
+    const trade = selectTradingTradeByOrderId(state, orderId);
+
+    return trade?.tradeType === 'sell' ? trade : undefined;
+};
+
 export const selectTradingAccountKeyByOrderId = (
     state: TradingRootState,
     orderId: string | undefined,

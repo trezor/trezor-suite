@@ -199,6 +199,7 @@ describe('sellUtils', () => {
         it.each([
             ['the partner has not requested the crypto yet', { ...trade, status: 'SUBMITTED' }],
             ['the payin address is missing', { ...trade, destinationAddress: undefined }],
+            ['the transaction is already sent', { ...trade, txid: 'txid' }],
         ] as const)('is not ready when %s', (_, notReadyTrade) => {
             expect(sellUtils.isReadyToSendCrypto(notReadyTrade)).toBe(false);
         });

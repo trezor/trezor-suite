@@ -11,11 +11,13 @@ import { tradingSellActions } from '../../reducers/sellReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingSellSelectedQuote,
+    selectTradingSellTradeByOrderId,
     selectTradingTradeApiKey,
 } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import { type TradingError } from '../../types';
 import { getTradingFormState } from '../../utils';
+import { sellUtils } from '../../utils/sell/sellUtils';
 import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { tradingThunks } from '../common';
 import { buildRecomposeInputsFromTrade } from '../common/buildRecomposeInputsFromTrade';
@@ -69,7 +71,19 @@ export const sendSellTransactionThunk = createThunk<
         // destinationAddress may be set by useTradingWatchTrade hook to the trade object
         const destinationAddress = selectedTrade?.destinationAddress ?? trade?.destinationAddress;
 
+        const getSavedTrade = () =>
+            selectTradingSellTradeByOrderId(getState(), selectedTrade?.orderId);
+
+        const savedTrade = getSavedTrade();
+
         dispatch(tradingActions.setModalAccountKey(account.key));
+
+        if (savedTrade?.data.txid) {
+            dispatch(tradingSellActions.saveTransactionId(savedTrade.key));
+            nextStep();
+
+            return;
+        }
 
         if (!selectedTrade?.orderId || !destinationAddress || !selectedTrade.cryptoStringAmount) {
             return rejectWithValue({
@@ -111,46 +125,46 @@ export const sendSellTransactionThunk = createThunk<
             );
         }
 
-        // send txid to the server as confirmation
         const { txid } = recomposeAndSignTx.payload.payload;
-        const tradeRequest: SellFiatTrade = {
+        const { orderId, cryptoStringAmount } = selectedTrade;
+        // The saved trade could have been updated while the transaction was being sent.
+        const sentData: SellFiatTrade = {
             ...selectedTrade,
+            ...getSavedTrade()?.data,
             txid,
+            cryptoStringAmount,
             destinationAddress,
             destinationPaymentExtraId,
         };
+        const apiKey = selectTradingTradeApiKey(getState(), orderId) ?? tradeApi.getCurrentApiKey();
 
-        const apiKey =
-            selectTradingTradeApiKey(getState(), selectedTrade.orderId) ??
-            tradeApi.getCurrentApiKey();
-        const response = await tradeApi.doSellConfirm(tradeRequest, apiKey);
-
-        if (!response) {
-            return rejectWithValue({
-                type: 'error',
-                code: 'no-response',
-            });
-        }
-
-        if (response.error || !response.status || !response.orderId) {
-            return rejectWithValue({
-                type: 'error',
-                code: 'invalid-response',
-                cause: response.error ? { source: 'invity', message: response.error } : undefined,
-            });
-        }
-
+        // The transaction can't be taken back, so saving the trade must not wait for the confirmation.
         dispatch(
             tradingActions.saveTrade({
                 tradeType: 'sell',
                 date: new Date().toISOString(),
-                key: response.orderId,
-                data: response,
+                key: orderId,
+                data: sentData,
                 sendAccountKey: account.key,
                 apiKey,
             }),
         );
-        dispatch(tradingSellActions.saveTransactionId(selectedTrade.orderId));
+        dispatch(tradingSellActions.saveTransactionId(orderId));
         nextStep();
+
+        const response = await tradeApi.doSellConfirm(sentData, apiKey);
+        const currentTrade = getSavedTrade();
+
+        if (currentTrade && !response?.error && response?.orderId === orderId) {
+            const data = sellUtils.mergeTradeUpdate({
+                requestedData: sentData,
+                currentData: currentTrade.data,
+                updates: { ...response, error: undefined },
+            });
+
+            if (data !== currentTrade.data) {
+                dispatch(tradingActions.saveTrade({ ...currentTrade, data }));
+            }
+        }
     },
 );

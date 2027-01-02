@@ -65,7 +65,7 @@ export const useSellCompletionScreenControls = (): SellCompletionScreenControls 
         return { hasRequiredData: false };
     }
 
-    const shouldSendCrypto = currentQuote.status === 'SEND_CRYPTO';
+    const shouldSendCrypto = currentQuote.status === 'SEND_CRYPTO' && !currentQuote.txid;
     const errorString = txnErrorString ?? currentQuote.error;
     const isTransactionReady = shouldSendCrypto && precomposedTransaction?.type === 'final';
     const shouldShowConfirmButton =

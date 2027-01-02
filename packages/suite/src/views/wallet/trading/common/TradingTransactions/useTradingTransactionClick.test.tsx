@@ -173,10 +173,13 @@ describe('useTradingTransactionClick', () => {
         });
     });
 
-    it('opens the sell detail when an interrupted sell has no crypto currency', () => {
+    it.each([
+        ['has no crypto currency', { cryptoCurrency: undefined }],
+        ['is already sent', { txid: 'txid' }],
+    ])('opens the sell detail when an interrupted sell %s', (_, data) => {
         const { click, getActions, navigate } = renderClickHandler();
 
-        click({ ...submittedSell, data: { ...submittedSell.data, cryptoCurrency: undefined } });
+        click({ ...submittedSell, data: { ...submittedSell.data, ...data } });
 
         expect(getActions()).toEqual([tradingSellActions.saveTransactionId('sell-key')]);
         expect(navigate).toHaveBeenCalledWith({

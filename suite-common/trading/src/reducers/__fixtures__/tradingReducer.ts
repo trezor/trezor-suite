@@ -6,7 +6,11 @@ import { mockActionType } from '@trezor/redux-utils/mocks';
 import { accounts } from './account';
 import { buyThunks } from '../../thunks/buy';
 import { exchangeThunks } from '../../thunks/exchange';
-import { type TradingTransactionBuy, type TradingTransactionExchange } from '../../types';
+import {
+    type TradingTransactionBuy,
+    type TradingTransactionExchange,
+    type TradingTransactionSell,
+} from '../../types';
 import {
     type TradingComposedTransactionInfo,
     initialState,
@@ -54,6 +58,14 @@ const tradeExchange: TradingTransactionExchange = {
     },
     sendAccountKey: 'xxx' as AccountKey, // Todo: create properly via `createAccountKey()`
     receiveAccountKey: 'yyy' as AccountKey, // Todo: create properly via `createAccountKey()`
+};
+
+const sentSell: TradingTransactionSell = {
+    date: 'ddd',
+    key: 'orderId',
+    tradeType: 'sell',
+    data: { orderId: 'orderId', status: 'PENDING', txid: 'txid' },
+    sendAccountKey: 'xxx' as AccountKey,
 };
 
 const composedTransactionInfo: TradingComposedTransactionInfo = {
@@ -199,6 +211,22 @@ export const tradingFixtures = [
         result: {
             ...initialState,
             trades: [tradeBuy, tradeExchange],
+        },
+    },
+    {
+        description: 'should keep the transaction ID of a sell',
+        initialState: { ...initialState, trades: [sentSell] },
+        actions: [
+            {
+                type: tradingActions.saveTrade.type,
+                payload: { ...sentSell, data: { orderId: 'orderId', status: 'SUBMITTED' } },
+            },
+        ],
+        result: {
+            ...initialState,
+            trades: [
+                { ...sentSell, data: { orderId: 'orderId', status: 'SUBMITTED', txid: 'txid' } },
+            ],
         },
     },
     {
