@@ -63,6 +63,7 @@ export default class CardanoSignMessage extends AbstractMethod<
 
         super(message, params);
 
+        this.requiredDeviceCapabilities = ['Capability_Cardano'];
         this.requiredFirmwareCoins = [getMiscNetwork('ada')];
     }
 
