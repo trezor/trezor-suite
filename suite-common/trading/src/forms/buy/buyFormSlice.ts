@@ -2,12 +2,6 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import { type BuyTradeQuoteRequest, type CryptoId, type FiatCurrencyCode } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
-import {
-    asAmountSubunit,
-    asAmountUnit,
-    subunitsToUnits,
-    unitsToSubunits,
-} from '@suite-common/wallet-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
@@ -20,6 +14,11 @@ import {
     type TradingPaymentMethodProps,
 } from '../../types';
 import { type ExternalReceiveChange, type ReceiveSelection } from '../../types/receiveSelection';
+import {
+    type CryptoInputUnit,
+    convertCryptoAmountUnit,
+    convertCryptoInputUnit,
+} from '../../utils/cryptoInputUtils';
 
 const sliceName = 'tradingForms/buy';
 
@@ -57,15 +56,10 @@ export type BuyFormRootState = {
 
 export type BuyFormAmountChange = Pick<BuyFormState, 'amount' | 'amountInput'>;
 
-export type BuyFormAmountUnitChange = {
-    isAmountInSats: boolean;
-    networkDecimals: number;
-};
-
 export type BuyFormAssetChange = {
     cryptoId: CryptoId;
     cryptoDecimals: number;
-    amountUnitChange?: BuyFormAmountUnitChange;
+    amountUnitChange?: CryptoInputUnit;
 };
 
 export type BuyFormReceiveAccountChange = {
@@ -131,14 +125,6 @@ const resetForm = (state: BuyFormState): BuyFormState => ({
     isDebouncingQuotes: state.isDebouncingQuotes,
 });
 
-const convertCryptoAmountUnit = (
-    amount: BigNumber,
-    { isAmountInSats, networkDecimals: decimals }: BuyFormAmountUnitChange,
-): BigNumber =>
-    isAmountInSats
-        ? unitsToSubunits({ value: asAmountUnit(amount), decimals })
-        : subunitsToUnits({ value: asAmountSubunit(amount), decimals });
-
 const buyFormSlice = createSlice({
     name: sliceName,
     initialState: buyFormInitialState,
@@ -172,19 +158,9 @@ const buyFormSlice = createSlice({
                     .toFixed();
             }
         },
-        cryptoAmountUnitChanged(
-            state: BuyFormState,
-            { payload }: PayloadAction<BuyFormAmountUnitChange>,
-        ) {
-            const cryptoAmount = new BigNumber(state.amount);
-
-            if (state.amountInput === 'crypto' && !cryptoAmount.isNaN()) {
-                state.amount = convertCryptoAmountUnit(cryptoAmount, payload)
-                    .decimalPlaces(
-                        payload.isAmountInSats ? 0 : payload.networkDecimals,
-                        BigNumber.ROUND_DOWN,
-                    )
-                    .toFixed();
+        cryptoAmountUnitChanged(state: BuyFormState, { payload }: PayloadAction<CryptoInputUnit>) {
+            if (state.amountInput === 'crypto') {
+                state.amount = convertCryptoInputUnit(state.amount, payload);
             }
         },
         receiveAccountChanged(

@@ -90,6 +90,7 @@ export const SLIPPAGE_PRESETS = ['0.1', '0.5', '1', '3'];
 export const TRADE_API_RELOAD_DATA_AFTER_MS = 10 * 60 * 1000; // 10 minutes
 export const TRADING_ANONYMOUS_ID = getRandomAccountDescriptor();
 export const TRADE_API_RELOAD_QUOTES_AFTER_SECONDS = 30;
+export const TRADING_QUOTES_DEBOUNCE_MS = 300;
 
 export const CRYPTO_PLATFORM_SEPARATOR = '--';
 /**

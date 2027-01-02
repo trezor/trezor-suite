@@ -1,6 +1,7 @@
 import { type TranslationFunction, type TranslationKey, messages } from '@suite/intl';
 import { type TradingAmountError } from '@suite-common/trading';
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type AmountErrorMessageDeps, getAmountErrorMessage } from './getAmountErrorMessage';
 
@@ -37,6 +38,15 @@ const MESSAGE_CASES: MessageCase[] = [
         error: { type: 'maxCrypto', amount: '0.5' },
         id: 'TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO',
         values: { maximum: 'crypto 0.5' },
+    },
+    {
+        error: { type: 'notEnoughBalance' },
+        id: 'AMOUNT_IS_NOT_ENOUGH',
+    },
+    {
+        error: { type: 'accountReserve', reserve: '10', networkSymbol: asNetworkSymbol('xrp') },
+        id: 'AMOUNT_IS_MORE_THAN_RESERVE',
+        values: { reserve: '10', displaySymbol: 'XRP' },
     },
 ];
 

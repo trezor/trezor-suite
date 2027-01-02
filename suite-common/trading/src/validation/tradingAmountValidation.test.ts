@@ -1,9 +1,13 @@
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+
 import { type TradingAmountLimitProps } from '../types';
 import {
     type TradingAmountError,
     getTradingAmountErrorLimit,
     isTradingAmountError,
     isTradingAmountErrorBlockingQuotes,
+    validateTradingAmountBalance,
     validateTradingAmountDecimals,
     validateTradingAmountIsInteger,
     validateTradingAmountIsPositive,
@@ -151,6 +155,7 @@ describe('isTradingAmountErrorBlockingQuotes', () => {
         { reason: 'a limit error', error: { type: 'minFiat', amount: '20' }, isBlocking: false },
         { reason: 'a decimals error', error: { type: 'decimals', decimals: 2 }, isBlocking: true },
         { reason: 'an integer error', error: { type: 'integer' }, isBlocking: true },
+        { reason: 'a balance error', error: { type: 'notEnoughBalance' }, isBlocking: true },
     ])('is $isBlocking for $reason', ({ error, isBlocking }) => {
         expect(isTradingAmountErrorBlockingQuotes(error)).toBe(isBlocking);
     });
@@ -165,5 +170,88 @@ describe('isTradingAmountError', () => {
 
     it.each([undefined, null, 'notPositive', {}])('rejects %p', value => {
         expect(isTradingAmountError(value)).toBe(false);
+    });
+});
+
+describe('validateTradingAmountBalance', () => {
+    const account = mockWalletAccount({
+        symbol: asNetworkSymbol('btc'),
+        balance: '150000000',
+        availableBalance: '100000000',
+    });
+    const params = { account, contractAddress: undefined, isAmountInSats: false };
+
+    it('skips an empty amount', () => {
+        expect(validateTradingAmountBalance('', params)).toBeUndefined();
+    });
+
+    it('skips the balance check without an account', () => {
+        expect(
+            validateTradingAmountBalance('2', { ...params, account: undefined }),
+        ).toBeUndefined();
+    });
+
+    it('accepts the whole available balance', () => {
+        expect(validateTradingAmountBalance('1', params)).toBeUndefined();
+    });
+
+    it('rejects an amount above the available balance', () => {
+        expect(validateTradingAmountBalance('1.00000001', params)).toEqual({
+            type: 'notEnoughBalance',
+        });
+    });
+
+    it('compares an amount in sats with the balance in sats', () => {
+        const satsParams = { ...params, isAmountInSats: true };
+
+        expect(validateTradingAmountBalance('100000000', satsParams)).toBeUndefined();
+        expect(validateTradingAmountBalance('100000001', satsParams)).toEqual({
+            type: 'notEnoughBalance',
+        });
+    });
+
+    it('compares a token amount with the token balance', () => {
+        const contractAddress = '0xdac17f958d2ee523a2206206994597c13d831ec7';
+        const tokenAccount = mockWalletAccount({
+            symbol: asNetworkSymbol('eth'),
+            availableBalance: '0',
+            tokens: [
+                {
+                    standard: 'ERC20',
+                    contract: contractAddress,
+                    symbol: 'usdt',
+                    decimals: 6,
+                    balance: '25.5',
+                },
+            ],
+        });
+        const tokenParams = { account: tokenAccount, contractAddress, isAmountInSats: false };
+
+        expect(validateTradingAmountBalance('25.5', tokenParams)).toBeUndefined();
+        expect(validateTradingAmountBalance('25.6', tokenParams)).toEqual({
+            type: 'notEnoughBalance',
+        });
+    });
+
+    it('names the reserve of an account that holds the amount only with it', () => {
+        const xrpAccount = mockWalletAccount({
+            symbol: asNetworkSymbol('xrp'),
+            balance: '30000000',
+            availableBalance: '20000000',
+        });
+        const xrpParams = {
+            account: xrpAccount,
+            contractAddress: undefined,
+            isAmountInSats: false,
+        };
+
+        expect(validateTradingAmountBalance('25', xrpParams)).toEqual({
+            type: 'accountReserve',
+            reserve: '0.000021',
+            networkSymbol: 'xrp',
+        });
+        expect(validateTradingAmountBalance('31', xrpParams)).toEqual({
+            type: 'notEnoughBalance',
+        });
     });
 });

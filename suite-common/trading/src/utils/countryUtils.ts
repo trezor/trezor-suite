@@ -55,3 +55,37 @@ export const getCountrySubdivisionByCode = (
 
     return undefined;
 };
+
+type GetTradingFormCountryParams = {
+    country: TradingCountryCode | undefined;
+    catalogCountry: TradingCountryCode | undefined;
+};
+
+export const getTradingFormCountry = ({
+    country,
+    catalogCountry = regional.UNKNOWN_COUNTRY,
+}: GetTradingFormCountryParams): TradingCountryCode =>
+    country ?? regional.getCountryOptionWithWorldwideFallback(catalogCountry).value;
+
+type GetTradingFormCountrySubdivisionParams = GetTradingFormCountryParams & {
+    countrySubdivision: string | undefined;
+    catalogCountrySubdivision: string | undefined;
+};
+
+export const getTradingFormCountrySubdivision = ({
+    country,
+    countrySubdivision,
+    catalogCountry,
+    catalogCountrySubdivision,
+}: GetTradingFormCountrySubdivisionParams): string | undefined => {
+    const subdivision = country ? countrySubdivision : catalogCountrySubdivision;
+
+    if (!subdivision) {
+        return undefined;
+    }
+
+    return getCountrySubdivisionByCode(
+        subdivision,
+        getTradingFormCountry({ country, catalogCountry }),
+    )?.code;
+};
