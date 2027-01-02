@@ -32,14 +32,9 @@ type NavigationProps = StackNavigationProps<
 interface UseYieldDepositReviewProps {
     flowData: YieldFlowResolvedData;
     flowKey: string;
-    onReviewLeave?: () => void;
 }
 
-export const useYieldDepositReview = ({
-    flowData,
-    flowKey,
-    onReviewLeave,
-}: UseYieldDepositReviewProps) => {
+export const useYieldDepositReview = ({ flowData, flowKey }: UseYieldDepositReviewProps) => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProps>();
 
@@ -82,7 +77,6 @@ export const useYieldDepositReview = ({
             isSigned: isDepositSigned,
             navigation,
             onPushSuccess,
-            onReviewLeave,
             reportCancel: reportDepositCancel,
             reportError: reportDepositError,
             signAction,

@@ -1,68 +1,45 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { useConfirmOnTrezorController } from '@suite-native/confirm-on-trezor';
 
-import { useYieldReviewAutoStart } from './useYieldReviewAutoStart';
 import { type YieldReviewSigningResult } from '../../types';
+import { type ReviewAutoStartControls, useAutoStartReview } from '../earn/useAutoStartReview';
 
-type UseYieldReviewSheetAutoStartParams = {
-    closeSheet: () => void;
-    hasLeftReview: () => boolean;
+type UseYieldReviewScreenControlsParams = {
     isSigned: boolean;
-    leaveReviewFromDeviceCancel: () => Promise<void> | void;
-    revealConfirmOnTrezorSheet: () => void;
+    leaveReviewFromDeviceCancel: () => void;
     shouldAutoStartReview: boolean;
     startReview: () => Promise<YieldReviewSigningResult>;
 };
 
-export const useYieldReviewScreenControls = () => {
-    const { closeSheet, confirmOnTrezorRef, revealConfirmOnTrezorSheet } =
-        useConfirmOnTrezorController();
-    const hasLeftReviewRef = useRef(false);
-
-    const markReviewLeave = useCallback(() => {
-        hasLeftReviewRef.current = true;
-    }, []);
-
-    const hasLeftReview = useCallback(() => hasLeftReviewRef.current, []);
-
-    return {
-        closeSheet,
-        confirmOnTrezorRef,
-        hasLeftReview,
-        markReviewLeave,
-        revealConfirmOnTrezorSheet,
-    };
-};
-
-export const useYieldReviewSheetAutoStart = ({
-    closeSheet,
-    hasLeftReview,
+export const useYieldReviewScreenControls = ({
     isSigned,
     leaveReviewFromDeviceCancel,
-    revealConfirmOnTrezorSheet,
     shouldAutoStartReview,
     startReview,
-}: UseYieldReviewSheetAutoStartParams) => {
-    const handleReviewCancelled = useCallback(() => {
-        if (hasLeftReview()) {
-            return;
-        }
+}: UseYieldReviewScreenControlsParams) => {
+    const controller = useConfirmOnTrezorController();
+    const { closeSheet, revealConfirmOnTrezorSheet } = controller;
 
-        return leaveReviewFromDeviceCancel();
-    }, [hasLeftReview, leaveReviewFromDeviceCancel]);
+    const onReviewSettled = useCallback(
+        (result: YieldReviewSigningResult, { allowRestart }: ReviewAutoStartControls) => {
+            if (result === 'not-ready') allowRestart();
+            if (result === 'cancelled') leaveReviewFromDeviceCancel();
+            if (result === 'failed') closeSheet();
+        },
+        [closeSheet, leaveReviewFromDeviceCancel],
+    );
 
-    useYieldReviewAutoStart({
+    useAutoStartReview({
         onDeviceReviewReady: revealConfirmOnTrezorSheet,
-        onReviewCancelled: handleReviewCancelled,
-        onReviewFailed: closeSheet,
+        onReviewSettled,
         shouldAutoStartReview,
         startReview,
     });
 
     useEffect(() => {
-        if (isSigned) {
-            closeSheet();
-        }
+        if (isSigned) closeSheet();
     }, [closeSheet, isSigned]);
+
+    return controller;
 };

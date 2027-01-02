@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 
 import { selectIsDeviceConnected } from '@suite-common/device';
 import { type PushTransactionError } from '@suite-common/wallet-core';
-import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 
 import { useHandleEarnReviewError } from './useHandleEarnReviewError';
 import { useShowDeviceDisconnectedDuringEarnReviewAlert } from './useShowDeviceDisconnectedDuringEarnReviewAlert';
@@ -14,7 +13,7 @@ import {
     type YieldReviewStatus,
 } from '../../types';
 import { type EarnReviewErrorPayload, isUserCancelledSignError } from '../../utils/earn/utils';
-import { useYieldActionReviewBackNavigation } from '../yield/useYieldActionReviewBackNavigation';
+import { useYieldReviewLifecycle } from '../yield/useYieldReviewLifecycle';
 
 /** Structural shape of a dispatched thunk result, discriminated by `meta.requestStatus`. */
 type FulfilledThunkResult<TFulfilled> = {
@@ -41,7 +40,6 @@ type UseEarnTransactionReviewParams<TSigned, TPushed> = {
     isSigned: boolean;
     navigation: { pop: () => void };
     onPushSuccess: (payload: TPushed) => void;
-    onReviewLeave?: () => void;
     onSignSuccess?: (payload: TSigned) => void;
     reportCancel?: () => void;
     reportError?: (error: 'submit-failed' | 'push-failed') => void;
@@ -62,7 +60,6 @@ export const useEarnTransactionReview = <TSigned, TPushed>({
     isSigned,
     navigation,
     onPushSuccess,
-    onReviewLeave,
     onSignSuccess,
     reportCancel,
     reportError,
@@ -78,11 +75,11 @@ export const useEarnTransactionReview = <TSigned, TPushed>({
 
     const status: YieldReviewStatus = actionStatus === 'idle' && isSigned ? 'signed' : actionStatus;
 
-    const { leaveReviewFromDeviceCancel, markReviewNavigationSuccess } =
-        useYieldActionReviewBackNavigation({
-            onReviewLeave,
-            reviewStatus: status,
+    const { leaveReviewFromDeviceCancel, markReviewNavigationSuccess, requestSignature } =
+        useYieldReviewLifecycle({
+            status,
             networkSymbol,
+            reportSigningCancel: reportCancel,
         });
 
     const startReview = useCallback(async (): Promise<YieldReviewSigningResult> => {
@@ -106,11 +103,11 @@ export const useEarnTransactionReview = <TSigned, TPushed>({
 
         setActionStatus('signing');
 
-        const deviceAccessResponse = await requestPrioritizedDeviceAccess(() => signAction());
+        const deviceAccessResponse = await requestSignature(signAction);
 
         setActionStatus('idle');
 
-        if (!deviceAccessResponse.success) {
+        if (deviceAccessResponse && !deviceAccessResponse.success) {
             reportError?.('submit-failed');
             handleReviewError({
                 error: 'sign-transaction-failed',
@@ -120,8 +117,9 @@ export const useEarnTransactionReview = <TSigned, TPushed>({
             return 'failed';
         }
 
-        const signResponse = deviceAccessResponse.payload;
+        const signResponse = deviceAccessResponse?.payload;
 
+        if (!signResponse) return 'cancelled';
         if (isRejectedThunkResult(signResponse)) {
             if (isUserCancelledSignError(signResponse.payload)) {
                 reportCancel?.();
@@ -144,6 +142,7 @@ export const useEarnTransactionReview = <TSigned, TPushed>({
         onSignSuccess,
         reportCancel,
         reportError,
+        requestSignature,
         showDeviceDisconnectedAlert,
         signAction,
         status,

@@ -36,15 +36,27 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
     pushSendFormTransactionThunk: (params: unknown) => () => mockPush(params),
+    signTransactionThunk: () => () =>
+        Promise.resolve({
+            type: 'test/sign/fulfilled',
+            payload: { serializedTx: '00' },
+            meta: { requestStatus: 'fulfilled', requestId: 'local-sign' },
+        }),
 }));
 jest.mock('./useYieldApprovalReviewTransaction', () => ({
-    useYieldApprovalReviewTransaction: () => null,
+    useYieldApprovalReviewTransaction: () => ({
+        formState: { options: [] },
+        precomposedTransaction: { outputs: [], fee: '0' },
+    }),
 }));
-jest.mock('./useYieldApprovalReviewNavigation', () => ({
-    useYieldApprovalReviewNavigation: () => ({
+jest.mock('./useYieldReviewLifecycle', () => ({
+    useYieldReviewLifecycle: () => ({
         leaveReviewFromDeviceCancel: jest.fn(),
         markReviewNavigationSuccess: jest.fn(),
-        wasReviewCancelledByUser: () => false,
+        requestSignature: async (sign: () => Promise<unknown>) => ({
+            success: true,
+            payload: await sign(),
+        }),
     }),
 }));
 jest.mock('../earn/useHandleEarnReviewError', () => ({
@@ -85,6 +97,13 @@ it.each(
             () => useYieldApprovalReview({ flowData, flowKey: 'local-flow', transactionType }),
             { services: { ...analyticsServices, store: { ...store, dispatch } } },
         );
+        // A previous review may have finished signing after it was cancelled.
+        expect(result.current.isApprovalSigned).toBe(false);
+        await act(() => result.current.submitApproval());
+        expect(mockPush).not.toHaveBeenCalled();
+
+        await act(() => result.current.startApprovalReview());
+        expect(result.current.isApprovalSigned).toBe(true);
         await act(() => result.current.submitApproval());
         expect(mockPush).toHaveBeenCalledWith({
             selectedAccount: account,

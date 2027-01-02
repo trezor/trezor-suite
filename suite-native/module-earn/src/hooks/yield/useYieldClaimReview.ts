@@ -29,14 +29,9 @@ type NavigationProps = StackNavigationProps<YieldStackParamList, YieldStackRoute
 interface UseYieldClaimReviewProps {
     account: Account;
     flowKey: string;
-    onReviewLeave?: () => void;
 }
 
-export const useYieldClaimReview = ({
-    account,
-    flowKey,
-    onReviewLeave,
-}: UseYieldClaimReviewProps) => {
+export const useYieldClaimReview = ({ account, flowKey }: UseYieldClaimReviewProps) => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProps>();
 
@@ -78,7 +73,6 @@ export const useYieldClaimReview = ({
             isSigned: isClaimSigned,
             navigation,
             onPushSuccess,
-            onReviewLeave,
             reportCancel: reportClaimCancel,
             reportError: reportClaimError,
             signAction,

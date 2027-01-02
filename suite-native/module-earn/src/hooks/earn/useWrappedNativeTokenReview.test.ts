@@ -13,14 +13,12 @@ jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
     useNavigation: () => mockNavigation,
 }));
-jest.mock('@suite-native/device-mutex', () => ({
-    requestPrioritizedDeviceAccess: async (fn: () => Promise<unknown>) => ({
-        success: true,
-        payload: await fn(),
-    }),
-}));
-jest.mock('../yield/useYieldActionReviewBackNavigation', () => ({
-    useYieldActionReviewBackNavigation: () => ({
+jest.mock('../yield/useYieldReviewLifecycle', () => ({
+    useYieldReviewLifecycle: () => ({
+        requestSignature: async (sign: () => Promise<unknown>) => ({
+            success: true,
+            payload: await sign(),
+        }),
         leaveReviewFromDeviceCancel: jest.fn(),
         markReviewNavigationSuccess: jest.fn(),
     }),

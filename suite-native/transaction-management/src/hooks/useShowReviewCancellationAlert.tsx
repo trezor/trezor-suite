@@ -1,36 +1,17 @@
 import { useCallback } from 'react';
 
 import { cancelSignSendFormTransactionThunk } from '@suite-common/wallet-core';
-import { useAlert } from '@suite-native/alerts';
-import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-type AlertResolveValue = { wasReviewCanceled: boolean };
+import { useConfirmReviewCancellation } from './useConfirmReviewCancellation';
 
 export const useShowReviewCancellationAlert = () => {
-    const { showAlert } = useAlert();
     const { dispatch } = useServices(injectDispatch);
+    const confirmCancellation = useConfirmReviewCancellation();
 
     return useCallback(
-        () =>
-            new Promise<AlertResolveValue>(resolve =>
-                showAlert({
-                    title: <Translation id="transactionManagement.review.cancelAlert.title" />,
-                    primaryButtonTitle: <Translation id="generic.buttons.cancel" />,
-                    primaryButtonColorProps: { intent: 'critical', priority: 'primary' },
-                    secondaryButtonColorProps: { intent: 'critical', priority: 'secondary' },
-                    secondaryButtonTitle: (
-                        <Translation id="transactionManagement.review.cancelAlert.continueButton" />
-                    ),
-                    onPressPrimaryButton: () => {
-                        dispatch(cancelSignSendFormTransactionThunk());
-
-                        return resolve({ wasReviewCanceled: true });
-                    },
-                    onPressSecondaryButton: () => resolve({ wasReviewCanceled: false }),
-                }),
-            ),
-        [dispatch, showAlert],
+        () => confirmCancellation(() => dispatch(cancelSignSendFormTransactionThunk())),
+        [confirmCancellation, dispatch],
     );
 };
