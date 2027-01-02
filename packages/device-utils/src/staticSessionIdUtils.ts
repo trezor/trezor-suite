@@ -75,6 +75,12 @@ export const parseStaticSessionId = (input: StaticSessionId): ParsedStaticSessio
     };
 };
 
+// The descriptor is a pure function of the seed and the passphrase, so it identifies the wallet on
+// any device. The `deviceId` is ignored: wiping a device and recovering the same seed gives it a new
+// one. The `instance` is ignored too: it is a host-side number that can change on a reconnect.
+export const hasSameWalletDescriptor = (first: StaticSessionId, second: StaticSessionId): boolean =>
+    parseStaticSessionId(first).walletDescriptor === parseStaticSessionId(second).walletDescriptor;
+
 export const createStaticSessionId = (parts: StaticSessionIdParts): StaticSessionId => {
     const result = `${parts.walletDescriptor}@${parts.deviceId}:${parts.instance}`;
     // Round-trip the result through the validator so a malformed `parts` (negative or
