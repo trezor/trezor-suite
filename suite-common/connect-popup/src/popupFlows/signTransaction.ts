@@ -9,6 +9,7 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
 import { type PopupFlowPayload, type PopupFlowResponse } from './CommonPopupFlow';
+import { logConnectPopupError } from '../logConnectPopupError';
 import {
     describeCall,
     getBitcoinCoinInfo,
@@ -70,7 +71,7 @@ export class SignTransaction extends AbstractSignTransactionFlow<'signTransactio
         const [transactions] = await Promise.all([
             fetchRefTransactions(this.payload, this.signal).catch(error => {
                 if (error?.code === 'Method_Cancel') throw error;
-                console.error('Error in Connect Popup %s hook:', this.method, error);
+                logConnectPopupError(`Error in Connect Popup ${this.method} hook`, error);
             }),
             super.preCall(),
         ]);
