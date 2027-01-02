@@ -6,7 +6,7 @@ import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork } from '@suite-common/wallet-config';
 import { fetchAllTransactionsForAccountThunk } from '@suite-common/wallet-core';
 import { type Account, type ExportFileType } from '@suite-common/wallet-types';
-import { getTitleForCoinjoinAccount } from '@suite-common/wallet-utils';
+import { getTitleForCoinjoinAccount, isTrezorConnectBackendType } from '@suite-common/wallet-utils';
 import { Dropdown, Note } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ChecksIcon, FileArrowDownIcon, InfoIcon } from '@trezor/icons';
@@ -51,12 +51,15 @@ export const ExportAction = ({ account, searchQuery }: ExportActionProps) => {
 
             setIsExportRunning(true);
             try {
-                await dispatch(
-                    fetchAllTransactionsForAccountThunk({
-                        accountKey: account.key,
-                        noLoading: true,
-                    }),
-                );
+                // The coinjoin backend already stores every transaction and has nothing to load.
+                if (isTrezorConnectBackendType(account.backendType)) {
+                    await dispatch(
+                        fetchAllTransactionsForAccountThunk({
+                            accountKey: account.key,
+                            noLoading: true,
+                        }),
+                    ).unwrap();
+                }
                 await dispatch(
                     exportTransactionsThunk({
                         account,
@@ -64,9 +67,10 @@ export const ExportAction = ({ account, searchQuery }: ExportActionProps) => {
                         type,
                         searchQuery,
                     }),
-                );
-            } catch (error) {
-                console.error('Export transaction failed: ', error);
+                ).unwrap();
+            } catch {
+                // The error can contain the account key, so it isn't logged.
+                console.error('Export transaction failed');
                 dispatch(
                     notificationsActions.addToast({
                         type: 'error',
