@@ -94,7 +94,16 @@ export class BluetoothIpc extends TypedEmitter<BluetoothIpcEvents> implements Bl
             }
         };
 
-        api.on('device_discovered', emitListUpdate);
+        api.on('device_discovered', event => {
+            emitListUpdate(event);
+            // Auto-reconnect listens to device-update only. Do not wait for the next scan.
+            const device = this.filterConnectableDevices(event.devices).find(
+                d => d.id === event.id,
+            );
+            if (device) {
+                this.emit('device-update', device);
+            }
+        });
         api.on('device_connected', emitListUpdate);
         api.on('device_disconnected', emitListUpdate);
         api.on('adapter_state_changed', emitAdapterState);
