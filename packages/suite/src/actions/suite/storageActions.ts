@@ -580,6 +580,7 @@ export type RememberDeviceThunkState = AccountsRootState &
     FormDraftRootState &
     ReceiveRootState &
     SendRootState &
+    StellarContractTokensRootState &
     TransactionsRootState & {
         metadata: MetadataState;
         wallet: { graph: GraphState };
@@ -616,6 +617,8 @@ export const rememberDeviceThunk =
                         dispatch(saveCoinjoinAccountThunk(account.key)),
                         dispatch(saveAccountHistoricRatesThunk(account.key, historicRates)),
                         dispatch(saveEarnOnboardingThunk(account.key)),
+                        // eslint-disable-next-line  @typescript-eslint/no-use-before-define
+                        dispatch(saveStellarContractTokensThunk(account.key)),
                     ],
                     FormDraftPrefixKeyValues.map(prefix =>
                         dispatch(saveAccountFormDraftThunk(prefix, account.key)),
