@@ -899,12 +899,17 @@ export const runAdditionalDiscoveryThunk = createThunk<
                 selectEffectiveBackendType(getState(), asNetworkSymbol(event.response.symbol)),
             );
 
-            dispatch(
+            const { account } = dispatch(
                 accountsActions.createAccount(
                     accountPayload,
                     selectSupportedNetworkSymbols(getState()),
                 ),
-            );
+            ).payload;
+
+            // On direct RPC, tokens and history need a second request, as in runDiscoveryThunk.
+            if (shouldFetchAssetsAfterDiscovery(accountPayload)) {
+                dispatch(fetchAndUpdateAccountThunk({ accountKey: account.key }));
+            }
             dispatch(updateDiscoveryThunk({ status: discoveryPayload, path: device.path }));
         };
 
