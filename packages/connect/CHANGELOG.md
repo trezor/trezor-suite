@@ -16,6 +16,10 @@
 
 Use [connect.trezor.io/10.0.1](https://connect.trezor.io/10.0.1/) to access this release of Connect Explorer. The persistent link [connect.trezor.io/10](https://connect.trezor.io/10/) points to the latest stable version.
 
+# 10.0.2
+
+Fixes the TypeScript types of `cardanoComposeTransaction` in `@trezor/connect-web`, `@trezor/connect-webextension` and `@trezor/connect-mobile`, which accepted any value in `addressParameters`, `outputs` and `withdrawals`. Code that passes wrong values there no longer compiles. Every output needs `assets`; use `assets: []` to send only ADA. Nothing changes at run time.
+
 # 10.0.1
 
 Fixes communication between `@trezor/connect-webextension` and Suite Web due to message channel ID mismatch in version 10.0.0
