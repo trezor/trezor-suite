@@ -1,6 +1,13 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
+import {
+    type SuiteSyncContact,
+    type SuiteSyncContactAddress,
+    createSuiteSyncContactAddressId,
+    createSuiteSyncContactId,
+} from '@suite-common/suite-sync-storage';
 import { type StaticSessionId, asWalletDescriptor } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SuiteSyncListenerDeps, createSuiteSyncListener } from './createSuiteSyncListener';
 import {
@@ -45,7 +52,63 @@ describe(createSuiteSyncListener.name, () => {
                 accounts: {},
                 addresses: {},
                 outputs: {},
+                contacts: {},
+                contactAddresses: {},
             },
+        });
+    });
+
+    it('mirrors contacts and keeps their addresses when a contact is removed, and drops the signature of a removed address', () => {
+        const { listener, getSuiteSyncDataState } = createListenerWithState();
+        const contact: SuiteSyncContact = {
+            id: createSuiteSyncContactId('contact1bob'),
+            contactId: 'contact1bob',
+            name: 'Bob',
+            mac: 'aa',
+            authorizationKind: 'mac-v1',
+        };
+        const removedContact: SuiteSyncContact = {
+            ...contact,
+            name: null,
+            mac: null,
+            authorizationKind: null,
+        };
+        const contactAddressKey = {
+            contactId: contact.contactId,
+            networkSymbol: asNetworkSymbol('test'),
+            address: 'address',
+        };
+        const contactAddress: SuiteSyncContactAddress = {
+            id: createSuiteSyncContactAddressId(contactAddressKey),
+            ...contactAddressKey,
+            slip44: 1,
+            signature: 'cc',
+            isPaid: true,
+        };
+
+        listener.onEntityChange.contacts(DEVICE_STATIC_SESSION_ID, [contact]);
+        listener.onEntityChange.contactAddresses(DEVICE_STATIC_SESSION_ID, [contactAddress]);
+        // A label change replaces the wallet's entry and must carry the rest over.
+        listener.onEntityChange.wallets(DEVICE_STATIC_SESSION_ID, [
+            { walletDescriptor: EJECTED_WALLET_DESCRIPTOR, label: 'Wallet' },
+        ]);
+
+        const getWallet = () => getSuiteSyncDataState().wallets[EJECTED_WALLET_DESCRIPTOR];
+        expect(getWallet()?.contacts).toEqual({ [contact.id]: contact });
+
+        listener.onEntityChange.contacts(DEVICE_STATIC_SESSION_ID, [removedContact]);
+
+        expect(getWallet()?.contacts).toEqual({ [contact.id]: removedContact });
+        expect(getWallet()?.contactAddresses).toEqual({ [contactAddress.id]: contactAddress });
+
+        const removedContactAddress: SuiteSyncContactAddress = {
+            ...contactAddress,
+            signature: null,
+        };
+        listener.onEntityChange.contactAddresses(DEVICE_STATIC_SESSION_ID, [removedContactAddress]);
+
+        expect(getWallet()?.contactAddresses).toEqual({
+            [contactAddress.id]: removedContactAddress,
         });
     });
 });

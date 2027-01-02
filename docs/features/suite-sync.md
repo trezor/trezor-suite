@@ -147,7 +147,7 @@ Only if the owner has quota, Suite connects the storage to the relay. Evolu then
 
 ### 5. Subscription
 
-Suite subscribes to the storage tables (`wallets`, `accounts`, `addresses`, `outputs`) and mirrors them into Redux (`suiteSyncData`).
+Suite subscribes to the storage tables (`wallets`, `accounts`, `addresses`, `outputs`, `contacts`, `contactAddresses`) and mirrors them into Redux (`suiteSyncData`).
 
 ## Device calls
 
