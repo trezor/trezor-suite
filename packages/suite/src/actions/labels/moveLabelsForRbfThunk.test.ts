@@ -1,12 +1,19 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { metadataReducer, selectLabelingDataForAccount } from '@suite/metadata';
+import {
+    decrypt,
+    metadataLabelingConstants,
+    metadataReducer,
+    providerInstance,
+    selectLabelingDataForAccount,
+} from '@suite/metadata';
 import { prepareSuiteSettingsReducer } from '@suite/settings';
 import { suiteLifecycleReducer } from '@suite/suite-lifecycle';
-import { deviceInitialState } from '@suite-common/device';
+import { prepareDeviceReducer } from '@suite-common/device';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockMigrateSuiteSyncLabelsForRbfTransaction } from '@suite-common/suite-rbf-labels-migrations-types/mocks';
 import { suiteSyncReducer } from '@suite-common/suite-sync';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, initPreloadedState } from '@suite-common/test-utils';
 import { prepareAccountsReducer } from '@suite-common/wallet-core';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
@@ -31,6 +38,18 @@ import {
 import { mockExtraDependenciesForReducers } from '../../../mocks/mockExtraDependenciesForReducers';
 
 const accountsReducer = prepareAccountsReducer(mockExtraDependenciesForReducers);
+const deviceStaticSessionId = accountSpendingCoins.deviceState;
+const device = mockSuiteDevice({
+    state: { staticSessionId: deviceStaticSessionId },
+    connected: true,
+    metadata: {
+        [metadataLabelingConstants.ENCRYPTION_VERSION]: {
+            fileName: 'wallet.mtdt',
+            key: '01'.repeat(32),
+            aesKey: '02'.repeat(32),
+        },
+    },
+});
 
 const rootReducer = combineReducers({
     wallet: combineReducers({
@@ -43,7 +62,7 @@ const rootReducer = combineReducers({
         reducers: { storageLoadSuiteSettings: mockReducer() },
     }),
     suiteSync: suiteSyncReducer,
-    device: (state = deviceInitialState) => state,
+    device: prepareDeviceReducer(mockExtraDependenciesForReducers),
     messageSystem: (state = messageSystemInitialState) => state,
 });
 
@@ -58,6 +77,7 @@ const initStore = ({ wallet, metadata }: InitStoreParams) =>
         preloadedState: initPreloadedState({
             rootReducer,
             partialState: {
+                device: { devices: [device], selectedDevice: device },
                 wallet,
                 metadata,
             },
@@ -68,6 +88,10 @@ const initStore = ({ wallet, metadata }: InitStoreParams) =>
     }).services.store;
 
 describe(moveLabelsForRbfThunk.name, () => {
+    afterEach(() => {
+        providerInstance.labels = undefined;
+    });
+
     it('moves the labels onto new RBF transaction and deletes the label of the chained transaction', async () => {
         const store = initStore({
             wallet: {
@@ -90,7 +114,7 @@ describe(moveLabelsForRbfThunk.name, () => {
             moveLabelsForRbfThunk({
                 newTxId: transactionSendingCoinsReplacement.txid,
                 prevTxId: originalTransactionSpendAccount.txid,
-                deviceStaticSessionId: 'abcd@cdef:1234',
+                deviceStaticSessionId,
                 stateBeforePush,
             }),
         );
@@ -118,5 +142,17 @@ describe(moveLabelsForRbfThunk.name, () => {
                 '2': '2B',
             },
         });
+
+        for (const account of moveLabelsForRbfAccountsFixture) {
+            const keys = account.metadata[metadataLabelingConstants.ENCRYPTION_VERSION];
+            if (!keys) throw new Error('Missing account metadata keys');
+
+            const file = await providerInstance.labels?.getFileContent(keys.fileName);
+            if (!file?.success || !file.payload) throw new Error('Missing saved labels');
+
+            expect(decrypt(file.payload, keys.aesKey).outputLabels).toStrictEqual(
+                selectLabelingDataForAccount(store.getState(), account.key).outputLabels,
+            );
+        }
     });
 });

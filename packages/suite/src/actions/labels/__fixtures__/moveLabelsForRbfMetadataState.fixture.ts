@@ -15,7 +15,7 @@ export const moveLabelsForRbfMetadataStateFixture: MetadataState = {
             isCloud: false,
             tokens: {},
             user: '',
-            clientId: '',
+            clientId: 'inMemoryTest',
             data: {
                 '7061500d8482d422b07cbd59784db51ae60f72a5c25f47d3d344888585e0c37d.mtdt': {
                     accountLabel: '',
@@ -44,7 +44,7 @@ export const moveLabelsForRbfMetadataStateFixture: MetadataState = {
         },
     ],
     selectedProvider: {
-        labels: '',
+        labels: 'inMemoryTest',
         passwords: '',
     },
     error: {},
