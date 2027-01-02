@@ -1,11 +1,11 @@
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { IconButton, Row } from '@trezor/components';
+import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { CaretLeftIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { BasicName } from './BasicName';
+import { PageHeaderBackButton } from './PageHeaderBackButton';
 
 type HiddenTokensNameProps = {
     isAccountScoped?: boolean;
@@ -23,15 +23,7 @@ export const HiddenTokensName = ({ isAccountScoped = false }: HiddenTokensNamePr
 
     return (
         <Row alignItems="center" gap={16}>
-            <IconButton
-                icon={CaretLeftIcon}
-                intent="neutral"
-                priority="tertiary"
-                size="large"
-                onClick={goBack}
-                data-testid="@hidden-tokens/back"
-                tooltip={{ content: <Translation id="TR_BACK" /> }}
-            />
+            <PageHeaderBackButton onClick={goBack} data-testid="@hidden-tokens/back" />
             <BasicName>
                 <Translation id="TR_HIDDEN_TOKENS" />
             </BasicName>

@@ -1,33 +1,26 @@
 import { useSelector } from 'react-redux';
 
 import { useDebugModeActivator } from '@suite/debug';
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { gotoThunk, selectIsOnboardingSettings } from '@suite/router';
-import { IconButton, Row } from '@trezor/components';
+import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { CaretLeftIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { BasicName } from './BasicName';
+import { PageHeaderBackButton } from './PageHeaderBackButton';
 
 export const SettingsName = () => {
     const handleTitleClick = useDebugModeActivator();
     const { dispatch } = useServices(injectDispatch);
-    const { translationString } = useTranslation();
     const isOnboardingSettings = useSelector(selectIsOnboardingSettings);
 
     return (
         <Row alignItems="center" gap={16}>
             {isOnboardingSettings && (
-                <IconButton
-                    icon={CaretLeftIcon}
-                    intent="neutral"
-                    priority="secondary"
-                    size="large"
+                <PageHeaderBackButton
                     onClick={() => dispatch(gotoThunk({ routeName: 'onboarding-index' }))}
                     data-testid="@settings/back"
-                    aria-label={translationString('TR_BACK')}
-                    tooltip={{ content: <Translation id="TR_BACK" /> }}
                 />
             )}
             <BasicName onClick={handleTitleClick} data-testid="@settings/menu/title">

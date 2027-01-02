@@ -7,10 +7,10 @@ import { Column, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
 import { PageHeader } from '#src/components/suite/layouts/SuiteLayout/PageHeader/PageHeader';
+import { PageHeaderBackButton } from '#src/components/suite/layouts/SuiteLayout/PageHeader/PageNames/PageHeaderBackButton';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 
 import { EarnAccountPageHeaderGrid } from './EarnAccountPageHeaderGrid';
-import { EarnPageHeaderBackButton } from './EarnPageHeaderBackButton';
 
 type EarnAccountPageHeaderProps = {
     title: ReactNode;
@@ -37,7 +37,13 @@ export const EarnAccountPageHeader = ({
 }: EarnAccountPageHeaderProps) => {
     const { isBelowMobile, isBelowTablet } = useLayoutSize();
     const isCompactBalance = balanceFormat === 'compact';
-    const backButton = <EarnPageHeaderBackButton onClick={onBack} />;
+    const backButton = (
+        <PageHeaderBackButton
+            onClick={onBack}
+            isDisabled={!onBack}
+            data-testid="@account-subpage/back"
+        />
+    );
     const icon =
         tokenIcon ?? (account ? <TokenIcon networkSymbol={account.symbol} size={32} /> : null);
     const accountLabel = account ? (

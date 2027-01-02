@@ -1,14 +1,13 @@
-import { Translation } from '@suite/intl';
 import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
 import { type Account } from '@suite-common/wallet-types';
-import { IconButton, Row } from '@trezor/components';
+import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { CaretLeftIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AccountDetails } from './AccountDetails';
+import { PageHeaderBackButton } from '../PageHeaderBackButton';
 
 interface AccountSubpageNameProps {
     selectedAccount: Account;
@@ -23,15 +22,7 @@ export const AccountSubpageName = ({ selectedAccount }: AccountSubpageNameProps)
 
     return (
         <Row alignItems="center" gap={16}>
-            <IconButton
-                icon={CaretLeftIcon}
-                intent="neutral"
-                priority="tertiary"
-                size="large"
-                onClick={handleBackClick}
-                data-testid="@account-subpage/back"
-                tooltip={{ content: <Translation id="TR_BACK" /> }}
-            />
+            <PageHeaderBackButton onClick={handleBackClick} data-testid="@account-subpage/back" />
             <AccountDetails selectedAccount={selectedAccount} isBalanceShown />
         </Row>
     );

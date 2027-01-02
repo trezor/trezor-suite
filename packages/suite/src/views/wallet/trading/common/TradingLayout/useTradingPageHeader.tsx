@@ -2,13 +2,13 @@ import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { type Route, gotoThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
 import { leaveTradingFlowThunk } from '@suite/trading';
 import { selectTradingActiveSection } from '@suite-common/trading';
-import { Box, Button, IconButton, Row } from '@trezor/components';
+import { Box, Button, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { CaretLeftIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { PageHeader } from '#src/components/suite/layouts/SuiteLayout/PageHeader/PageHeader';
 import { BasicName } from '#src/components/suite/layouts/SuiteLayout/PageHeader/PageNames/BasicName';
+import { PageHeaderBackButton } from '#src/components/suite/layouts/SuiteLayout/PageHeader/PageNames/PageHeaderBackButton';
 import { useLayout } from '#src/hooks/suite/useLayout';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { TradingTransactionsExportButton } from '#src/views/wallet/trading/common/TradingTransactions/TradingTransactionsExportButton';
@@ -52,15 +52,7 @@ const TradingPageHeader = ({ title }: TradingPageHeaderProps) => {
         <PageHeader>
             <Row width="100%" gap={16}>
                 {!isTopLevelRoute && (
-                    <IconButton
-                        icon={CaretLeftIcon}
-                        intent="neutral"
-                        priority="tertiary"
-                        size="large"
-                        onClick={goBack}
-                        data-testid="@account-subpage/back"
-                        tooltip={{ content: <Translation id="TR_BACK" /> }}
-                    />
+                    <PageHeaderBackButton onClick={goBack} data-testid="@account-subpage/back" />
                 )}
                 <BasicName data-testid="@trading/page-header/title">
                     <Translation id={title} />

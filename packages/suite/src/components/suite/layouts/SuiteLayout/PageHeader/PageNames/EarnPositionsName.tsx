@@ -1,15 +1,14 @@
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { IconButton, Row } from '@trezor/components';
+import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { CaretLeftIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { BasicName } from './BasicName';
+import { PageHeaderBackButton } from './PageHeaderBackButton';
 
 export const EarnPositionsName = () => {
     const { dispatch } = useServices(injectDispatch);
-    const { translationString } = useTranslation();
 
     const onBackButtonClick = () => {
         dispatch(gotoThunk({ routeName: 'suite-earn' }));
@@ -17,16 +16,7 @@ export const EarnPositionsName = () => {
 
     return (
         <Row alignItems="center" gap={16}>
-            <IconButton
-                icon={CaretLeftIcon}
-                intent="neutral"
-                priority="tertiary"
-                size="large"
-                onClick={onBackButtonClick}
-                data-testid="@earn/positions/back"
-                aria-label={translationString('TR_BACK')}
-                tooltip={{ content: <Translation id="TR_BACK" /> }}
-            />
+            <PageHeaderBackButton onClick={onBackButtonClick} data-testid="@earn/positions/back" />
 
             <BasicName>
                 <Translation id="TR_EARN_MY_POSITIONS" />
