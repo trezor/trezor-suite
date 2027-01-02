@@ -10,11 +10,11 @@ import type {
 } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import type { MessagesSchema } from '@trezor/protobuf';
+import { addHexPrefix } from '@trezor/utils';
 
 import { getEthereumDefinitions } from './ethereumDefinitions';
 import type { TypedCall } from '../../device/DeviceCommands';
 import type { DefinitionsVersion } from '../../utils/definitionsUtils';
-import { addHexPrefix } from '../../utils/formatUtils';
 
 const splitString = (str?: string, len?: number): [string, string] => {
     if (str == null) {

@@ -6,7 +6,7 @@ import type { TypedDataDomain } from 'viem';
 import type { EthereumSignTypedDataTypes } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
-import { getIndexOrThrow } from '@trezor/utils';
+import { addHexPrefix, getIndexOrThrow } from '@trezor/utils';
 import { BigNumber } from '@trezor/utils/src/bigNumber';
 
 import { messageToHex } from '../../utils/formatUtils';
@@ -236,11 +236,8 @@ const arrayBufferToHex = (buf: ArrayBuffer) => {
 // (via @metamask/eth-sig-util) tolerated values without the `0x` prefix. Convert
 // to the canonical `0x`-prefixed hex form so viem's encoder produces identical
 // bytes to the legacy implementation.
-const ensureHexPrefix = (value: string | undefined): `0x${string}` | undefined => {
-    if (value === undefined) return undefined;
-
-    return (value.startsWith('0x') ? value : `0x${value}`) as `0x${string}`;
-};
+const ensureHexPrefix = (value: string | undefined) =>
+    value === undefined ? undefined : addHexPrefix(value);
 
 const normalizeDomain = (domain: LooseTypedDataDomain): TypedDataDomain => {
     let { chainId } = domain;

@@ -12,7 +12,7 @@ import {
     type WalletAccountTransaction,
 } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, addHexPrefix } from '@trezor/utils';
 
 import { Calldata } from './calldata/calldata';
 import { isWrappedNativeToken } from './wrappedNativeToken';
@@ -252,8 +252,4 @@ export const isYieldVaultTx = (
     );
 };
 
-export const ensureHexPrefix = (hex?: string): string => {
-    if (!hex) return '';
-
-    return hex.startsWith('0x') ? hex : `0x${hex}`;
-};
+export const ensureHexPrefix = (hex?: string): string => (hex ? addHexPrefix(hex) : '');

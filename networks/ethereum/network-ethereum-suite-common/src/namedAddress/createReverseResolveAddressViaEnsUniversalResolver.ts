@@ -2,11 +2,11 @@ import { BaseError, decodeFunctionResult } from 'viem';
 import { toCoinType } from 'viem/ens';
 
 import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, addHexPrefix } from '@trezor/utils';
 
 import type { ReverseResolveAddress } from './ReverseResolveAddress';
 import type { CallEnsUniversalResolverDep } from './createCallEnsUniversalResolver';
-import { asHex, buildCalldata, isOffchainError, isRevertError } from './ensUniversalResolverUtils';
+import { buildCalldata, isOffchainError, isRevertError } from './ensUniversalResolverUtils';
 import { getNamedAddressChainId } from './namedAddressUtils';
 import { Calldata } from '../calldata/calldata';
 import { EVM_ABI } from '../calldata/constants/evm';
@@ -43,7 +43,7 @@ export const createReverseResolveAddressViaEnsUniversalResolver =
     async (symbol, address, options) => {
         const data = buildCalldata(
             Calldata.evm.ens.reverse.encode({
-                lookupAddress: asHex(address),
+                lookupAddress: addHexPrefix(address),
                 // The builder validates the coin type as a uint256, which it expresses as a BigNumber.
                 coinType: new BigNumber(getReverseCoinType(symbol).toString()),
             }),

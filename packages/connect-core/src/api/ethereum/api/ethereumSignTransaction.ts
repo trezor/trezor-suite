@@ -10,12 +10,13 @@ import type { EthereumTransaction, EthereumTransactionEIP1559 } from '@trezor/co
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import type { MessagesSchema } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
+import { addHexPrefix } from '@trezor/utils';
 
 import type { MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getEthereumNetwork } from '../../../data/coinInfo';
 import { getDefinitionsVersion } from '../../../utils/definitionsUtils';
-import { addHexPrefix, deepTransform, stripHexPrefix } from '../../../utils/formatUtils';
+import { deepTransform, stripHexPrefix } from '../../../utils/formatUtils';
 import { validatePath } from '../../../utils/pathUtils';
 import {
     PAYMENT_REQUEST_AMOUNT_BYTES,
