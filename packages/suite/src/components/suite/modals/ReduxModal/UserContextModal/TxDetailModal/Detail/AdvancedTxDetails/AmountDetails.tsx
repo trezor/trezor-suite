@@ -1,4 +1,4 @@
-import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
@@ -19,7 +19,7 @@ import {
     isTxFeePaid,
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
-import { Table, Text } from '@trezor/components';
+import { Table } from '@trezor/components';
 import { isStakeTypeTx } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
@@ -28,7 +28,7 @@ import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { AmountComponent } from '#src/components/wallet/AmountComponent';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { HistoricRateChange } from './HistoricRateChange';
+import { AmountRow } from './AmountRow';
 
 type AmountDetailsProps = {
     tx: WalletAccountTransaction;
@@ -66,14 +66,6 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
 
         return amount.isNegative() ? 'negative' : 'positive';
     };
-
-    const nativeRateChange = tx.blockTime ? (
-        <HistoricRateChange
-            symbol={tx.symbol}
-            historicRate={historicRate}
-            historicTimestamp={tx.blockTime as Timestamp}
-        />
-    ) : null;
 
     return (
         <Table hasBorders={false} isRowHighlightedOnHover={false} typographyStyle="body-sm">
@@ -115,81 +107,30 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                     tx.type !== 'self' &&
                     !amount.isZero() &&
                     (tx.targets.length || tx.type === 'joint') && (
-                        <Table.Row>
-                            <Table.Cell>
-                                <Text intent="neutral" priority="secondary">
-                                    <Translation id="AMOUNT" />
-                                </Text>
-                            </Table.Cell>
-                            <Table.Cell align="end">
-                                <Text intent="neutral">
-                                    <FormattedCryptoAmount
-                                        value={amount.abs().toString()}
-                                        networkSymbol={tx.symbol}
-                                        signValue={getAmountSignValue()}
-                                        data-testid="@modal/tx-details/amount"
-                                    />
-                                </Text>
-                            </Table.Cell>
-                            <Table.Cell align="end">
-                                <Text intent="neutral">
-                                    <BaseCurrencyValue
-                                        amount={amount.abs().toString()}
-                                        symbol={tx.symbol}
-                                        historicRate={historicRate}
-                                        useHistoricRate
-                                    />
-                                </Text>
-                            </Table.Cell>
-                            <Table.Cell align="end">
-                                <Text intent="neutral">
-                                    <BaseCurrencyValue
-                                        amount={amount.abs().toString()}
-                                        symbol={tx.symbol}
-                                    />
-                                </Text>
-                            </Table.Cell>
-                            <Table.Cell align="end">{nativeRateChange}</Table.Cell>
-                        </Table.Row>
+                        <AmountRow
+                            symbol={tx.symbol}
+                            blockTime={tx.blockTime}
+                            label={<Translation id="AMOUNT" />}
+                            amount={amount.abs().toString()}
+                            signValue={getAmountSignValue()}
+                            historicRate={historicRate}
+                            data-testid="@modal/tx-details/amount"
+                        />
                     )}
                 {tx.internalTransfers.map((transfer, i) => (
-                    <Table.Row key={i}>
-                        <Table.Cell>
-                            {i === 0 && (!tx.targets.length || isStakeTypeTxNoAmount) ? (
-                                <Text intent="neutral" priority="secondary">
-                                    <Translation id="AMOUNT" />
-                                </Text>
-                            ) : undefined}
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <FormattedCryptoAmount
-                                    value={formatNetworkAmount(transfer.amount, tx.symbol)}
-                                    networkSymbol={tx.symbol}
-                                    signValue={getTxOperation(transfer.type, true)}
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue
-                                    amount={formatNetworkAmount(transfer.amount, tx.symbol)}
-                                    symbol={tx.symbol}
-                                    historicRate={historicRate}
-                                    useHistoricRate
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue
-                                    amount={formatNetworkAmount(transfer.amount, tx.symbol)}
-                                    symbol={tx.symbol}
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">{nativeRateChange}</Table.Cell>
-                    </Table.Row>
+                    <AmountRow
+                        key={i}
+                        symbol={tx.symbol}
+                        blockTime={tx.blockTime}
+                        label={
+                            i === 0 && (!tx.targets.length || isStakeTypeTxNoAmount) ? (
+                                <Translation id="AMOUNT" />
+                            ) : undefined
+                        }
+                        amount={formatNetworkAmount(transfer.amount, tx.symbol)}
+                        signValue={getTxOperation(transfer.type, true)}
+                        historicRate={historicRate}
+                    />
                 ))}
                 {tx.type !== 'self' &&
                     tx.tokens.map((transfer, i) => {
@@ -205,171 +146,67 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                             historicFiatRates?.[tokenFiatRateKey]?.[roundedTimestamp];
 
                         return (
-                            <Table.Row key={i}>
-                                <Table.Cell>
-                                    {i === 0 &&
+                            <AmountRow
+                                key={i}
+                                symbol={tx.symbol}
+                                blockTime={tx.blockTime}
+                                label={
+                                    i === 0 &&
                                     !tx.targets.length &&
                                     !tx.internalTransfers.length ? (
-                                        <Text intent="neutral" priority="secondary">
-                                            <Translation id="AMOUNT" />
-                                        </Text>
-                                    ) : undefined}
-                                </Table.Cell>
-                                <Table.Cell align="end">
-                                    <Text intent="neutral">
-                                        <AmountComponent
-                                            transfer={transfer}
-                                            networkSymbol={tx.symbol}
-                                            withLink={true}
-                                            withSign={true}
-                                            alignNft="flex-end"
-                                            linkTypographyStyle="body-sm"
-                                            data-testid={`@modal/tx-details/token-amount/${getContractAddressForNetworkSymbol(tx.symbol, transfer.contract)}`}
-                                        />
-                                    </Text>
-                                </Table.Cell>
-                                <Table.Cell align="end">
-                                    <Text intent="neutral">
-                                        <BaseCurrencyValue
-                                            amount={convertAmountSubunitsToUnits(
-                                                transfer.amount,
-                                                transfer.decimals,
-                                            )}
-                                            symbol={tx.symbol}
-                                            tokenAddress={transfer.contract as TokenAddress}
-                                            historicRate={historicTokenRate}
-                                            useHistoricRate
-                                        />
-                                    </Text>
-                                </Table.Cell>
-                                <Table.Cell align="end">
-                                    <Text intent="neutral">
-                                        <BaseCurrencyValue
-                                            amount={convertAmountSubunitsToUnits(
-                                                transfer.amount,
-                                                transfer.decimals,
-                                            )}
-                                            symbol={tx.symbol}
-                                            tokenAddress={transfer.contract as TokenAddress}
-                                        />
-                                    </Text>
-                                </Table.Cell>
-                                <Table.Cell align="end">
-                                    {tx.blockTime && (
-                                        <HistoricRateChange
-                                            symbol={tx.symbol}
-                                            historicRate={historicTokenRate}
-                                            historicTimestamp={tx.blockTime as Timestamp}
-                                            tokenAddress={transfer.contract as TokenAddress}
-                                        />
-                                    )}
-                                </Table.Cell>
-                            </Table.Row>
+                                        <Translation id="AMOUNT" />
+                                    ) : undefined
+                                }
+                                amount={convertAmountSubunitsToUnits(
+                                    transfer.amount,
+                                    transfer.decimals,
+                                )}
+                                historicRate={historicTokenRate}
+                                tokenAddress={transfer.contract as TokenAddress}
+                            >
+                                <AmountComponent
+                                    transfer={transfer}
+                                    networkSymbol={tx.symbol}
+                                    withLink={true}
+                                    withSign={true}
+                                    alignNft="flex-end"
+                                    linkTypographyStyle="body-sm"
+                                    data-testid={`@modal/tx-details/token-amount/${getContractAddressForNetworkSymbol(tx.symbol, transfer.contract)}`}
+                                />
+                            </AmountRow>
                         );
                     })}
                 {cardanoWithdrawal && (
-                    <Table.Row>
-                        <Table.Cell>
-                            <Text intent="neutral" priority="secondary">
-                                <Translation id="TR_TX_WITHDRAWAL" />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <FormattedCryptoAmount
-                                    value={cardanoWithdrawal}
-                                    networkSymbol={tx.symbol}
-                                    signValue={getCardanoStakingSignValue(tx)}
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue
-                                    amount={cardanoWithdrawal}
-                                    symbol={tx.symbol}
-                                    historicRate={historicRate}
-                                    useHistoricRate
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue amount={cardanoWithdrawal} symbol={tx.symbol} />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">{nativeRateChange}</Table.Cell>
-                    </Table.Row>
+                    <AmountRow
+                        symbol={tx.symbol}
+                        blockTime={tx.blockTime}
+                        label={<Translation id="TR_TX_WITHDRAWAL" />}
+                        amount={cardanoWithdrawal}
+                        signValue={getCardanoStakingSignValue(tx)}
+                        historicRate={historicRate}
+                    />
                 )}
                 {cardanoDeposit && (
-                    <Table.Row>
-                        <Table.Cell>
-                            <Text intent="neutral" priority="secondary">
-                                <Translation id="TR_TX_DEPOSIT" />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <FormattedCryptoAmount
-                                    value={cardanoDeposit}
-                                    networkSymbol={tx.symbol}
-                                    signValue={getCardanoStakingSignValue(tx)}
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue
-                                    amount={cardanoDeposit}
-                                    symbol={tx.symbol}
-                                    historicRate={historicRate}
-                                    useHistoricRate
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue amount={cardanoDeposit} symbol={tx.symbol} />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">{nativeRateChange}</Table.Cell>
-                    </Table.Row>
+                    <AmountRow
+                        symbol={tx.symbol}
+                        blockTime={tx.blockTime}
+                        label={<Translation id="TR_TX_DEPOSIT" />}
+                        amount={cardanoDeposit}
+                        signValue={getCardanoStakingSignValue(tx)}
+                        historicRate={historicRate}
+                    />
                 )}
                 {/* TX FEE */}
                 {isTxFeePaid(tx) && (
-                    <Table.Row>
-                        <Table.Cell>
-                            <Text intent="neutral" priority="secondary">
-                                <Translation id="TR_TX_FEE" />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <FormattedCryptoAmount
-                                    value={fee}
-                                    networkSymbol={tx.symbol}
-                                    signValue={new BigNumber(fee).isZero() ? undefined : 'negative'}
-                                    data-testid="@modal/tx-details/fee"
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue
-                                    amount={fee}
-                                    symbol={tx.symbol}
-                                    historicRate={historicRate}
-                                    useHistoricRate
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue amount={fee} symbol={tx.symbol} />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">{nativeRateChange}</Table.Cell>
-                    </Table.Row>
+                    <AmountRow
+                        symbol={tx.symbol}
+                        blockTime={tx.blockTime}
+                        label={<Translation id="TR_TX_FEE" />}
+                        amount={fee}
+                        signValue={new BigNumber(fee).isZero() ? undefined : 'negative'}
+                        historicRate={historicRate}
+                        data-testid="@modal/tx-details/fee"
+                    />
                 )}
             </Table.Body>
         </Table>
