@@ -4,12 +4,13 @@ import {
     selectMetadataEnabled,
     selectSelectedProviderForLabels,
 } from '@suite/metadata';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { capitalizeFirstLetter } from '@trezor/utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const DisconnectLabelingProvider = () => {
@@ -29,43 +30,37 @@ export const DisconnectLabelingProvider = () => {
         );
 
     return (
-        <Anchor anchorId={SettingsAnchor.LabelingDisconnect}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={
-                        selectedProvider.isCloud ? (
-                            <Translation
-                                id="TR_CONNECTED_TO_PROVIDER"
-                                values={{
-                                    provider: capitalizeFirstLetter(selectedProvider.type),
-                                    user: selectedProvider.user,
-                                }}
-                            />
-                        ) : (
-                            <Translation id="TR_CONNECTED_TO_PROVIDER_LOCALLY" />
-                        )
-                    }
-                    description={
-                        selectedProvider.isCloud ? (
-                            <Translation id="TR_YOUR_LABELING_IS_SYNCED" />
-                        ) : (
-                            <Translation id="TR_YOUR_LABELING_IS_SYNCED_LOCALLY" />
-                        )
-                    }
-                    actions={
-                        <SectionItem.Button
-                            intent="brand"
-                            onClick={handleClick}
-                            data-testid="@settings/metadata/disconnect-provider-button"
-                        >
-                            <Translation id="TR_DISCONNECT" />
-                        </SectionItem.Button>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.LabelingDisconnect}
+            title={
+                selectedProvider.isCloud ? (
+                    <Translation
+                        id="TR_CONNECTED_TO_PROVIDER"
+                        values={{
+                            provider: capitalizeFirstLetter(selectedProvider.type),
+                            user: selectedProvider.user,
+                        }}
+                    />
+                ) : (
+                    <Translation id="TR_CONNECTED_TO_PROVIDER_LOCALLY" />
+                )
+            }
+            description={
+                selectedProvider.isCloud ? (
+                    <Translation id="TR_YOUR_LABELING_IS_SYNCED" />
+                ) : (
+                    <Translation id="TR_YOUR_LABELING_IS_SYNCED_LOCALLY" />
+                )
+            }
+            actions={
+                <SectionItem.Button
+                    intent="brand"
+                    onClick={handleClick}
+                    data-testid="@settings/metadata/disconnect-provider-button"
+                >
+                    <Translation id="TR_DISCONNECT" />
+                </SectionItem.Button>
+            }
+        />
     );
 };

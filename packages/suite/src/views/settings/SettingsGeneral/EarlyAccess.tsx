@@ -1,12 +1,13 @@
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { openEarlyAccessSetup, selectDesktopUpdateAllowPrerelease } from '@suite/desktop-update';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const EarlyAccess = () => {
@@ -19,45 +20,33 @@ export const EarlyAccess = () => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.EarlyAccess}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={
-                        <Translation
-                            id={allowPrerelease ? 'TR_EARLY_ACCESS_ENABLED' : 'TR_EARLY_ACCESS'}
-                        />
-                    }
-                    description={
-                        <Row alignItems="center">
-                            <Translation
-                                id={
-                                    allowPrerelease
-                                        ? 'TR_EARLY_ACCESS_DESCRIPTION_ENABLED'
-                                        : 'TR_EARLY_ACCESS_DESCRIPTION'
-                                }
-                            />
-                        </Row>
-                    }
-                    actions={
-                        <SectionItem.Button
-                            onClick={setupEarlyAccess}
-                            intent="brand"
-                            data-testid="@settings/early-access-join-button"
-                        >
-                            <Translation
-                                id={
-                                    allowPrerelease
-                                        ? 'TR_EARLY_ACCESS_DISABLE'
-                                        : 'TR_EARLY_ACCESS_ENABLE'
-                                }
-                            />
-                        </SectionItem.Button>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.EarlyAccess}
+            title={
+                <Translation id={allowPrerelease ? 'TR_EARLY_ACCESS_ENABLED' : 'TR_EARLY_ACCESS'} />
+            }
+            description={
+                <Row alignItems="center">
+                    <Translation
+                        id={
+                            allowPrerelease
+                                ? 'TR_EARLY_ACCESS_DESCRIPTION_ENABLED'
+                                : 'TR_EARLY_ACCESS_DESCRIPTION'
+                        }
+                    />
+                </Row>
+            }
+            actions={
+                <SectionItem.Button
+                    onClick={setupEarlyAccess}
+                    intent="brand"
+                    data-testid="@settings/early-access-join-button"
+                >
+                    <Translation
+                        id={allowPrerelease ? 'TR_EARLY_ACCESS_DISABLE' : 'TR_EARLY_ACCESS_ENABLE'}
+                    />
+                </SectionItem.Button>
+            }
+        />
     );
 };

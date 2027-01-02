@@ -4,10 +4,11 @@ import styled from 'styled-components';
 
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { Switch } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
+
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 
 const PositionedSwitch = styled.div`
     align-self: center;
@@ -35,25 +36,19 @@ export const AutoStart = () => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.AutoStart}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_AUTO_START" />}
-                    description={<Translation id="TR_AUTO_START_DESCRIPTION" />}
-                    actions={
-                        <PositionedSwitch>
-                            <Switch
-                                data-testid="@autostart/toggle-switch"
-                                isChecked={!!autoStartEnabled}
-                                onChange={() => handleChange(!autoStartEnabled)}
-                            />
-                        </PositionedSwitch>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.AutoStart}
+            title={<Translation id="TR_AUTO_START" />}
+            description={<Translation id="TR_AUTO_START_DESCRIPTION" />}
+            actions={
+                <PositionedSwitch>
+                    <Switch
+                        data-testid="@autostart/toggle-switch"
+                        isChecked={!!autoStartEnabled}
+                        onChange={() => handleChange(!autoStartEnabled)}
+                    />
+                </PositionedSwitch>
+            }
+        />
     );
 };

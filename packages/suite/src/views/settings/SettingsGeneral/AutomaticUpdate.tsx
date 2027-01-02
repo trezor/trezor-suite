@@ -6,11 +6,11 @@ import {
     selectDesktopUpdateEnabled,
 } from '@suite/desktop-update';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { Switch } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 const PositionedSwitch = styled.div`
@@ -33,25 +33,19 @@ export const AutomaticUpdate = () => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.AutomaticUpdate}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_ALLOW_AUTOMATIC_SUITE_UPDATES" />}
-                    description={<Translation id="TR_ALLOW_AUTOMATIC_SUITE_UPDATES_DESCRIPTION" />}
-                    actions={
-                        <PositionedSwitch>
-                            <Switch
-                                data-testid="@isAutomaticUpdateEnabled-update/toggle-switch"
-                                isChecked={isAutomaticUpdateEnabled}
-                                onChange={handleChange}
-                            />
-                        </PositionedSwitch>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.AutomaticUpdate}
+            title={<Translation id="TR_ALLOW_AUTOMATIC_SUITE_UPDATES" />}
+            description={<Translation id="TR_ALLOW_AUTOMATIC_SUITE_UPDATES_DESCRIPTION" />}
+            actions={
+                <PositionedSwitch>
+                    <Switch
+                        data-testid="@isAutomaticUpdateEnabled-update/toggle-switch"
+                        isChecked={isAutomaticUpdateEnabled}
+                        onChange={handleChange}
+                    />
+                </PositionedSwitch>
+            }
+        />
     );
 };

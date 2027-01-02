@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, useTranslation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { selectBaseCurrency, setBaseCurrency } from '@suite-common/wallet-core';
 import { buildCurrencyLongOption, buildCurrencyShortOption } from '@suite-common/wallet-utils';
 import {
@@ -15,6 +15,7 @@ import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { typedObjectKeys } from '@trezor/utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const BaseCurrency = () => {
@@ -54,24 +55,18 @@ export const BaseCurrency = () => {
     );
 
     return (
-        <Anchor anchorId={SettingsAnchor.Fiat}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_BASE_CURRENCY" />}
-                    actions={
-                        <SectionItem.Select
-                            isSearchable
-                            onChange={handleChange}
-                            value={value}
-                            options={options}
-                            data-testid="@settings/fiat-select"
-                        />
-                    }
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.Fiat}
+            title={<Translation id="TR_BASE_CURRENCY" />}
+            actions={
+                <SectionItem.Select
+                    isSearchable
+                    onChange={handleChange}
+                    value={value}
+                    options={options}
+                    data-testid="@settings/fiat-select"
                 />
-            )}
-        </Anchor>
+            }
+        />
     );
 };

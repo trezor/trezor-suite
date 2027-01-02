@@ -1,13 +1,13 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { selectAddressDisplayType, setAddressDisplayType } from '@suite-common/wallet-core';
 import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import { Switch } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 const getAddressDisplayType = (value: boolean) =>
@@ -30,22 +30,16 @@ export const AddressDisplay = () => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.AddressDisplay}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_ADDRESS_DISPLAY" />}
-                    description={<Translation id="TR_ADDRESS_DISPLAY_DESCRIPTION" />}
-                    actions={
-                        <Switch
-                            isChecked={selectedAddressDisplay === AddressDisplayOptions.CHUNKED}
-                            onChange={onChange}
-                        />
-                    }
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.AddressDisplay}
+            title={<Translation id="TR_ADDRESS_DISPLAY" />}
+            description={<Translation id="TR_ADDRESS_DISPLAY_DESCRIPTION" />}
+            actions={
+                <Switch
+                    isChecked={selectedAddressDisplay === AddressDisplayOptions.CHUNKED}
+                    onChange={onChange}
                 />
-            )}
-        </Anchor>
+            }
+        />
     );
 };

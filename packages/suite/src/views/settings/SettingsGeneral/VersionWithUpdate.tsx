@@ -10,7 +10,7 @@ import {
 import { useExternalLink } from '@suite/external-links';
 import { getReleaseUrl } from '@suite/github';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { isDevEnv } from '@suite-common/suite-utils';
 import { Button, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -18,6 +18,7 @@ import { isDesktop } from '@trezor/env-utils';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 const getUpdateStateMessage = (state: UpdateState) => {
@@ -106,59 +107,48 @@ export const VersionWithUpdate = () => {
     const installAndRestart = () => dispatch(installUpdateThunk({ installNow: true }));
 
     return (
-        <Anchor anchorId={SettingsAnchor.VersionWithUpdate}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_SUITE_VERSION" />}
-                    description={
-                        <Description
-                            desktopUpdateState={desktopUpdateState}
-                            openUpdateModal={openUpdateModal}
-                        />
-                    }
-                    actions={
-                        isDesktopUpdateEnabled ? (
-                            <>
-                                {desktopUpdateState.state === UpdateState.Checking && (
-                                    <SectionItem.Button isDisabled intent="brand">
-                                        <Translation id="SETTINGS_UPDATE_CHECKING" />
-                                    </SectionItem.Button>
-                                )}
-                                {(desktopUpdateState.state === UpdateState.NotAvailable ||
-                                    desktopUpdateState.state === UpdateState.NotSupported ||
-                                    desktopUpdateState.state ===
-                                        UpdateState.EarlyAccessDisable) && (
-                                    <SectionItem.Button onClick={checkForUpdates} intent="brand">
-                                        <Translation id="SETTINGS_UPDATE_CHECK" />
-                                    </SectionItem.Button>
-                                )}
-                                {desktopUpdateState.state === UpdateState.Available && (
-                                    <SectionItem.Button onClick={openUpdateModal} intent="brand">
-                                        <Translation id="SETTINGS_UPDATE_AVAILABLE" />
-                                    </SectionItem.Button>
-                                )}
-                                {desktopUpdateState.state === UpdateState.Downloading && (
-                                    <SectionItem.Button
-                                        onClick={openUpdateModal}
-                                        intent="brand"
-                                        isLoading
-                                    >
-                                        <Translation id="SETTINGS_UPDATE_DOWNLOADING" />
-                                    </SectionItem.Button>
-                                )}
-                                {desktopUpdateState.state === UpdateState.Ready && (
-                                    <SectionItem.Button onClick={installAndRestart} intent="brand">
-                                        <Translation id="SETTINGS_UPDATE_READY" />
-                                    </SectionItem.Button>
-                                )}
-                            </>
-                        ) : undefined
-                    }
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.VersionWithUpdate}
+            title={<Translation id="TR_SUITE_VERSION" />}
+            description={
+                <Description
+                    desktopUpdateState={desktopUpdateState}
+                    openUpdateModal={openUpdateModal}
                 />
-            )}
-        </Anchor>
+            }
+            actions={
+                isDesktopUpdateEnabled ? (
+                    <>
+                        {desktopUpdateState.state === UpdateState.Checking && (
+                            <SectionItem.Button isDisabled intent="brand">
+                                <Translation id="SETTINGS_UPDATE_CHECKING" />
+                            </SectionItem.Button>
+                        )}
+                        {(desktopUpdateState.state === UpdateState.NotAvailable ||
+                            desktopUpdateState.state === UpdateState.NotSupported ||
+                            desktopUpdateState.state === UpdateState.EarlyAccessDisable) && (
+                            <SectionItem.Button onClick={checkForUpdates} intent="brand">
+                                <Translation id="SETTINGS_UPDATE_CHECK" />
+                            </SectionItem.Button>
+                        )}
+                        {desktopUpdateState.state === UpdateState.Available && (
+                            <SectionItem.Button onClick={openUpdateModal} intent="brand">
+                                <Translation id="SETTINGS_UPDATE_AVAILABLE" />
+                            </SectionItem.Button>
+                        )}
+                        {desktopUpdateState.state === UpdateState.Downloading && (
+                            <SectionItem.Button onClick={openUpdateModal} intent="brand" isLoading>
+                                <Translation id="SETTINGS_UPDATE_DOWNLOADING" />
+                            </SectionItem.Button>
+                        )}
+                        {desktopUpdateState.state === UpdateState.Ready && (
+                            <SectionItem.Button onClick={installAndRestart} intent="brand">
+                                <Translation id="SETTINGS_UPDATE_READY" />
+                            </SectionItem.Button>
+                        )}
+                    </>
+                ) : undefined
+            }
+        />
     );
 };

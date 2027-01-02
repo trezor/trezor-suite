@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import {
     phishingActions,
     selectDustPhishingIsEnabled,
@@ -12,6 +12,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const DustPhishing = () => {
@@ -68,64 +69,48 @@ export const DustPhishing = () => {
 
     return (
         <>
-            <Anchor anchorId={SettingsAnchor.DustPhishing}>
-                {({ anchorId, anchorRef, shouldHighlight }) => (
-                    <SectionItem
-                        data-testid={anchorId}
-                        ref={anchorRef}
-                        shouldHighlight={shouldHighlight}
-                        title={<Translation id="TR_DUST_PHISHING_PROTECTION" />}
-                        description={<Translation id="TR_DUST_PHISHING_PROTECTION_DESCRIPTION" />}
-                        actions={
-                            <Switch
-                                isChecked={dustPhishingIsEnabled}
-                                onChange={onSwitchChange}
-                                data-testid="@settings/dust-phishing-switch"
-                            />
-                        }
+            <AnchoredSectionItem
+                anchorId={SettingsAnchor.DustPhishing}
+                title={<Translation id="TR_DUST_PHISHING_PROTECTION" />}
+                description={<Translation id="TR_DUST_PHISHING_PROTECTION_DESCRIPTION" />}
+                actions={
+                    <Switch
+                        isChecked={dustPhishingIsEnabled}
+                        onChange={onSwitchChange}
+                        data-testid="@settings/dust-phishing-switch"
                     />
-                )}
-            </Anchor>
+                }
+            />
             {dustPhishingIsEnabled && (
-                <Anchor anchorId={SettingsAnchor.DustPhishingThreshold}>
-                    {({ anchorId, anchorRef, shouldHighlight }) => (
-                        <SectionItem
-                            data-testid={anchorId}
-                            ref={anchorRef}
-                            shouldHighlight={shouldHighlight}
-                            title={<Translation id="TR_DUST_PHISHING_THRESHOLD" />}
-                            description={
-                                <Translation id="TR_DUST_PHISHING_THRESHOLD_DESCRIPTION" />
-                            }
-                            actions={
-                                <Row gap={6} alignItems="start">
-                                    <Input
-                                        value={dustThreshold}
-                                        size="small"
-                                        onChange={e => setDustThreshold(e.target.value)}
-                                        hasError={!!errorMessage}
-                                        bottomText={
-                                            errorMessage ? (
-                                                <Translation id={errorMessage} />
-                                            ) : undefined
-                                        }
-                                        rightContent={<Text color="contentSecondary">USD</Text>}
-                                        width={125}
-                                    />
+                <AnchoredSectionItem
+                    anchorId={SettingsAnchor.DustPhishingThreshold}
+                    title={<Translation id="TR_DUST_PHISHING_THRESHOLD" />}
+                    description={<Translation id="TR_DUST_PHISHING_THRESHOLD_DESCRIPTION" />}
+                    actions={
+                        <Row gap={6} alignItems="start">
+                            <Input
+                                value={dustThreshold}
+                                size="small"
+                                onChange={e => setDustThreshold(e.target.value)}
+                                hasError={!!errorMessage}
+                                bottomText={
+                                    errorMessage ? <Translation id={errorMessage} /> : undefined
+                                }
+                                rightContent={<Text color="contentSecondary">USD</Text>}
+                                width={125}
+                            />
 
-                                    <SectionItem.Button
-                                        size="medium"
-                                        intent="brand"
-                                        onClick={onConfirm}
-                                        isDisabled={isDisabled}
-                                    >
-                                        <Translation id="TR_SAVE" />
-                                    </SectionItem.Button>
-                                </Row>
-                            }
-                        />
-                    )}
-                </Anchor>
+                            <SectionItem.Button
+                                size="medium"
+                                intent="brand"
+                                onClick={onConfirm}
+                                isDisabled={isDisabled}
+                            >
+                                <Translation id="TR_SAVE" />
+                            </SectionItem.Button>
+                        </Row>
+                    }
+                />
             )}
         </>
     );
