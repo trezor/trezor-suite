@@ -35,63 +35,33 @@ export function useNetworkFeeOptions({
     levels,
     composedLevels,
 }: UseNetworkFeeOptionsProps): FeeOptionType[] {
-    return useMemo(() => {
-        const filteredLevels = levels.filter(level => level.label !== 'custom');
-
-        const getNetworkAmount = (level: FeeLevel) => {
-            const transactionInfo = composedLevels?.[level.label];
-            const hasTransactionInfo =
-                transactionInfo !== undefined && transactionInfo.type !== 'error';
-            const networkAmount = hasTransactionInfo
-                ? subunitsToUnits({
-                      value: asAmountSubunit(new BigNumber(transactionInfo.fee)),
-                      symbol: networkSymbol,
-                      decimals: getNetwork(networkSymbol)?.decimals,
-                  })
-                : null;
-            // Needed only for Solana because of fee estimation on compose Tx
-            const fee = hasTransactionInfo ? transactionInfo.fee : level.feePerTx;
-            const feePerUnit = hasTransactionInfo ? transactionInfo.feePerByte : level.feePerUnit;
-
-            return { networkAmount, fee, feePerUnit };
-        };
-
-        const buildBasicFeeOptions = (level: FeeLevel) => {
-            const { networkAmount } = getNetworkAmount(level);
-
-            return {
-                ...level,
-                value: level.label,
-                networkAmount,
-            };
-        };
-
-        switch (networkType) {
-            case 'solana':
-                return filteredLevels.map(level => {
-                    const { fee } = getNetworkAmount(level);
-                    const basicFeeOption = buildBasicFeeOptions(level);
+    return useMemo(
+        () =>
+            levels
+                .filter(level => level.label !== 'custom')
+                .map(level => {
+                    const transactionInfo = composedLevels?.[level.label];
+                    const composed =
+                        transactionInfo && transactionInfo.type !== 'error'
+                            ? transactionInfo
+                            : undefined;
 
                     return {
-                        ...basicFeeOption,
-                        feePerTx: fee,
+                        ...level,
+                        value: level.label,
+                        networkAmount: composed
+                            ? subunitsToUnits({
+                                  value: asAmountSubunit(new BigNumber(composed.fee)),
+                                  symbol: networkSymbol,
+                                  decimals: getNetwork(networkSymbol)?.decimals,
+                              })
+                            : null,
+                        ...(networkType === 'bitcoin' &&
+                            composed && { feePerUnit: composed.feePerByte }),
+                        // Needed only for Solana because of fee estimation on compose Tx
+                        ...(networkType === 'solana' && composed && { feePerTx: composed.fee }),
                     };
-                });
-
-            case 'bitcoin':
-                return filteredLevels.map(level => {
-                    const { feePerUnit } = getNetworkAmount(level);
-                    const basicFeeOption = buildBasicFeeOptions(level);
-
-                    return {
-                        ...basicFeeOption,
-                        blocks: level.blocks,
-                        feePerUnit,
-                    };
-                });
-
-            default:
-                return filteredLevels.map(buildBasicFeeOptions);
-        }
-    }, [levels, networkType, networkSymbol, composedLevels]);
+                }),
+        [levels, networkType, networkSymbol, composedLevels],
+    );
 }
