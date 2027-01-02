@@ -19,7 +19,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-import { setTemporaryRememberedDeviceThunk } from '../firmwareThunks';
 import { DoNotCloseAppBottomSheetTrigger } from './DoNotCloseAppBottomSheetTrigger';
 import { FirmwareInstallationProgressTitles } from './FirmwareInstallationProgressTitles';
 import { MayBeStuckBottomSheet } from './MayBeStuckBottomSheet';
@@ -40,7 +39,7 @@ const bottomButtonsContainerStyle = prepareNativeStyle(() => ({
 type FirmwareInstallationScreenContentProps = {
     onFirmwareInstallationSuccess: () => void;
     onFirmwareInstallationFailure?: () => void;
-    isTemporaryRememberAllowed?: boolean;
+    shouldResetFirmwareStateOnUnmount?: boolean;
     navigationLocation: 'settings' | 'onboarding';
     onCancelAction?: () => void;
 };
@@ -51,7 +50,7 @@ export const FirmwareInstallationScreenContent = ({
     onFirmwareInstallationSuccess,
     onFirmwareInstallationFailure,
     onCancelAction,
-    isTemporaryRememberAllowed = true,
+    shouldResetFirmwareStateOnUnmount = true,
     navigationLocation,
 }: FirmwareInstallationScreenContentProps) => {
     useKeepAwake(); // Prevents screen from sleeping while installing firmware (might take few minutes).
@@ -109,17 +108,13 @@ export const FirmwareInstallationScreenContent = ({
     }, [dispatch]);
 
     useEffect(() => {
-        if (!isTemporaryRememberAllowed) return;
-
-        // This will prevent device from being forgotten after firmware update, so discovery will not run again
-        dispatch(setTemporaryRememberedDeviceThunk({ temporaryRemember: true }));
+        if (!shouldResetFirmwareStateOnUnmount) return;
 
         return () => {
-            dispatch(setTemporaryRememberedDeviceThunk({ temporaryRemember: false }));
             resetReducer();
             setIsFirmwareInstallationRunning(false);
         };
-    }, [dispatch, isTemporaryRememberAllowed, resetReducer, setIsFirmwareInstallationRunning]);
+    }, [shouldResetFirmwareStateOnUnmount, resetReducer, setIsFirmwareInstallationRunning]);
 
     const handleFirmwareUpdateFinished = useCallback(() => {
         if (status !== 'thp-pairing') {

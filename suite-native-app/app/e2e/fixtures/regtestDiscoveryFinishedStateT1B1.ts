@@ -266,7 +266,6 @@ export const regtestDiscoveryFinishedStateT1B1: PreloadedState = {
                 ts: 1759899696757,
                 useEmptyPassphrase: true,
                 remember: true,
-                temporaryRemember: false,
                 available: true,
                 walletNumber: 1,
                 discovered: true,
