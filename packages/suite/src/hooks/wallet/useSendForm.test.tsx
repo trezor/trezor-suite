@@ -4,6 +4,7 @@ import { type PropsWithChildren, useEffect, useState } from 'react';
 import { type DeepPartial } from 'react-hook-form';
 
 import { waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { selectFullSelectedAccount } from '@suite/account';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
@@ -14,6 +15,8 @@ import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { suiteSettingsInitialState } from '@suite/settings';
 import { mockAddressValidator, mockGetNamedAddressSupport } from '@suite-common/address/mocks';
+import { type GetDebugSettingsDep } from '@suite-common/connect-init';
+import { mockGetDebugSettings } from '@suite-common/connect-init/mocks';
 import { type StakingDep } from '@suite-common/earn-staking';
 import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
@@ -98,6 +101,14 @@ global.ResizeObserver = class MockedResizeObserver {
 // used by `framer-motion` module
 global.scrollTo = jest.fn();
 
+// Missing in jsdom, read by the transfer URI parser.
+Object.defineProperty(URLSearchParams.prototype, 'size', {
+    configurable: true,
+    get() {
+        return [...this].length;
+    },
+});
+
 // sendFormActions.signTransaction fetch ethereum definitions
 jest.mock('cross-fetch', () => ({
     __esModule: true,
@@ -128,6 +139,7 @@ interface Args {
 const TrezorConnect = testMocks.getTrezorConnectMock();
 type SendFormTestServices = SuiteRouterHistoryDep &
     DesktopAnalyticsDep &
+    GetDebugSettingsDep &
     GetIsWindowVisibleDep &
     GetTradedAccountKeysDep &
     MigrateSuiteSyncLabelsForRbfTransactionDep &
@@ -142,6 +154,7 @@ type SendFormTestServices = SuiteRouterHistoryDep &
 const extraServices = {
     suiteRouterHistory: mockSuiteRouterHistory(),
     analytics: mockDesktopAnalytics(),
+    getDebugSettings: mockGetDebugSettings(),
     getIsWindowVisible: mockGetIsWindowVisible(),
     getTradedAccountKeys: mockGetTradedAccountKeys(),
     migrateSuiteSyncLabelsForRbfTransaction: mockMigrateSuiteSyncLabelsForRbfTransaction(),
@@ -176,7 +189,15 @@ const createTestServices = ({
     const preloadedState = initPreloadedState({
         rootReducer,
         partialState: {
-            networks: networksReducer(null, networksActions.setNetworks([mockNetworkMetadata.btc])),
+            networks: networksReducer(
+                null,
+                networksActions.setNetworks([
+                    mockNetworkMetadata.btc,
+                    mockNetworkMetadata.ltc,
+                    mockNetworkMetadata.ada,
+                    mockNetworkMetadata.eth,
+                ]),
+            ),
             wallet: {
                 send,
                 coinjoin,
@@ -611,4 +632,142 @@ describe('useSendForm hook', () => {
             TEST_TIMEOUT,
         );
     });
+
+    // Composes one output like Connect does, for a flat fee and a balance of 100000000000.
+    const composeLikeConnect = ({ outputs: [output] }: any) => {
+        const isMax = output.type === 'send-max' || output.setMax;
+        const amount = isMax ? '99999999000' : output.amount;
+        const transaction = {
+            type: 'final',
+            fee: '1000',
+            feePerByte: '1',
+            totalSpent: (BigInt(amount) + 1000n).toString(),
+            max: isMax ? amount : undefined,
+            outputs: [{ address: output.address, amount }],
+        };
+
+        return { success: true, payload: [transaction] };
+    };
+
+    type ScanWithSendMaxParams = { store: Args; uri: string; outputId?: number };
+
+    const scanWithSendMax = async ({ store, uri, outputId = 0 }: ScanWithSendMaxParams) => {
+        testMocks.setTrezorConnectFixtures(() => {
+            const params =
+                TrezorConnect.composeTransaction.mock.lastCall?.[0] ??
+                TrezorConnect.cardanoComposeTransaction.mock.lastCall?.[0];
+
+            return params
+                ? composeLikeConnect(params)
+                : { success: true, payload: { levels: [{}], history: { total: 1 } } };
+        });
+        const services = createTestServices(store);
+        const signTransaction = jest
+            .spyOn(services.networks, 'signTransaction')
+            .mockResolvedValue({ success: false, error: { message: 'tx-cancelled' } } as any);
+        const callback: TestCallback = {};
+        const { container, unmount } = renderWithProviders(
+            { ...services, networks: { ...services.networks, networkIcon } },
+            <SendFormWrapper>
+                <Component callback={callback} />
+            </SendFormWrapper>,
+        );
+        await waitForLoader();
+        await waitFor(() =>
+            expect(callback.getContextValues?.().composedLevels?.normal).toHaveProperty(
+                'max',
+                expect.any(String),
+            ),
+        );
+
+        services.store.subscribe(() => {
+            const lastAction = services.store.getActions().at(-1);
+            if (openModal.match(lastAction) && lastAction.payload.type === 'qr-reader') {
+                lastAction.payload.decision.resolve(uri);
+            }
+        });
+        await userEvent.click(container.querySelectorAll('[data-icon="QrCode"]')[outputId]!);
+
+        return { callback, services, signTransaction, unmount };
+    };
+
+    it.each(fixtures.scannedAmount)(
+        'replaces Send max with the scanned amount of $symbol $token in the form, the review and signing',
+        async ({ symbol, token, uri, address, amount, fiat, store }) => {
+            const { callback, services, signTransaction, unmount } = await scanWithSendMax({
+                store,
+                uri,
+            });
+            await waitFor(() => {
+                expect(callback.getContextValues?.().composedLevels?.normal).toMatchObject({
+                    outputs: [{ amount }],
+                });
+                expect(findByTestId('@send/review-button')).toBeEnabled();
+            });
+
+            expect(callback.getContextValues?.().getValues()).toMatchObject({
+                outputs: [{ address, amount: '0.5', fiat }],
+                setMaxOutputId: undefined,
+            });
+            await actionSequence([{ type: 'click', element: '@send/review-button' }]);
+            const { precomposedTx } = services.store.getState().wallet.send;
+            // The fee of a token transfer is in another coin.
+            const fee = token ? '0' : precomposedTx!.fee;
+            expect(BigInt(precomposedTx!.totalSpent) - BigInt(fee)).toBe(BigInt(amount));
+            expect(signTransaction).toHaveBeenCalledWith(
+                symbol,
+                expect.objectContaining({
+                    // Ethereum signs the form, Bitcoin-like coins and Cardano the composed outputs.
+                    formState: expect.objectContaining({
+                        outputs: [expect.objectContaining({ amount: '0.5' })],
+                    }),
+                    precomposedTransaction: expect.objectContaining({
+                        outputs: [expect.objectContaining({ amount })],
+                    }),
+                }),
+            );
+
+            unmount();
+        },
+        TEST_TIMEOUT,
+    );
+
+    it(
+        'keeps Send max of another output when a scan fills in an amount',
+        async () => {
+            const { callback, unmount } = await scanWithSendMax({
+                ...fixtures.scannedAmountOfSecondOutput,
+                outputId: 1,
+            });
+            await waitFor(() =>
+                expect(callback.getContextValues?.().getValues('outputs.1.amount')).toBe('0.5'),
+            );
+
+            expect(callback.getContextValues?.().getValues('setMaxOutputId')).toBe(0);
+
+            unmount();
+        },
+        TEST_TIMEOUT,
+    );
+
+    it.each(['', 'ethereum:'])(
+        'uses the scanned address "%s…" instead of an earlier resolved name',
+        async prefix => {
+            const { address, store } = fixtures.scannedAfterResolvedName;
+            const { callback, unmount } = await scanWithSendMax({ store, uri: prefix + address });
+
+            await waitFor(() =>
+                expect(callback.getContextValues?.().composedLevels?.normal).toMatchObject({
+                    outputs: [{ address }],
+                }),
+            );
+            expect(callback.getContextValues?.().getValues('outputs.0')).toMatchObject({
+                address,
+                resolvedAddress: undefined,
+            });
+
+            unmount();
+        },
+        TEST_TIMEOUT,
+    );
 });
