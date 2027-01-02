@@ -43,6 +43,7 @@ import { createLazy, throwError } from '@trezor/utils';
 import type { AbstractMethod } from './AbstractMethod';
 import { getMethod } from './method';
 import { onCallFirmwareUpdate } from './onCallFirmwareUpdate';
+import { requestFromUi } from './requestFromUi';
 import * as enabledNetworksStore from '../data/enabledNetworksStore';
 import { getLocalFirmwareConfig, getRemoteFirmwareConfig } from '../data/firmwareInfo';
 import * as firmwareReleaseStore from '../data/firmwareReleaseStore';
@@ -481,90 +482,40 @@ const onDeviceButtonHandler =
 const onDevicePinHandler =
     (device: Device, context: CoreContext) =>
     async ({ type, callback }: DeviceEvents['pin']) => {
-        const { uiPromises, sendCoreMessage } = context;
-        // create ui promise
-        const uiPromise = uiPromises.create(UI_RESPONSE.RECEIVE_PIN, device);
-        // request pin view
-        sendCoreMessage(
-            createUiRequestMessage(
-                UI_REQUESTS.REQUEST_PIN,
-                { device: device.toMessageObject(), type },
-                { requestId: uiPromise.requestId },
-            ),
+        const uiPromise = context.uiPromises.create(UI_RESPONSE.RECEIVE_PIN, device);
+        const request = createUiRequestMessage(
+            UI_REQUESTS.REQUEST_PIN,
+            { device: device.toMessageObject(), type },
+            { requestId: uiPromise.requestId },
         );
-        // wait for pin
-        try {
-            const uiResp = await uiPromise.promise;
-            if (uiResp.payload == null) {
-                callback({
-                    success: false,
-                    error: new Error(`${UI_RESPONSE.RECEIVE_PIN} missing payload`),
-                });
-            } else {
-                callback({ success: true, payload: uiResp.payload });
-            }
-        } catch (error) {
-            callback({ success: false, error });
-        }
+
+        await requestFromUi(context, { uiPromise, request, callback });
     };
 
 const onDeviceWordHandler =
     (device: Device, context: CoreContext) =>
     async ({ type, callback }: DeviceEvents['word']) => {
-        const { uiPromises, sendCoreMessage } = context;
-        // create ui promise
-        const uiPromise = uiPromises.create(UI_RESPONSE.RECEIVE_WORD, device);
-        sendCoreMessage(
-            createUiRequestMessage(
-                UI_REQUESTS.REQUEST_WORD,
-                { device: device.toMessageObject(), type },
-                { requestId: uiPromise.requestId },
-            ),
+        const uiPromise = context.uiPromises.create(UI_RESPONSE.RECEIVE_WORD, device);
+        const request = createUiRequestMessage(
+            UI_REQUESTS.REQUEST_WORD,
+            { device: device.toMessageObject(), type },
+            { requestId: uiPromise.requestId },
         );
-        // wait for word
-        try {
-            const uiResp = await uiPromise.promise;
-            if (uiResp.payload == null) {
-                callback({
-                    success: false,
-                    error: new Error(`${UI_RESPONSE.RECEIVE_WORD} missing payload`),
-                });
-            } else {
-                callback({ success: true, payload: uiResp.payload });
-            }
-        } catch (error) {
-            callback({ success: false, error });
-        }
+
+        await requestFromUi(context, { uiPromise, request, callback });
     };
 
 const onDevicePassphraseHandler =
     (device: Device, context: CoreContext) =>
     async ({ callback }: DeviceEvents['passphrase']) => {
-        const { uiPromises, sendCoreMessage } = context;
-        // create ui promise
-        const uiPromise = uiPromises.create(UI_RESPONSE.RECEIVE_PASSPHRASE, device);
-        // request passphrase view
-        sendCoreMessage(
-            createUiRequestMessage(
-                UI_REQUESTS.REQUEST_PASSPHRASE,
-                { device: device.toMessageObject() },
-                { requestId: uiPromise.requestId },
-            ),
+        const uiPromise = context.uiPromises.create(UI_RESPONSE.RECEIVE_PASSPHRASE, device);
+        const request = createUiRequestMessage(
+            UI_REQUESTS.REQUEST_PASSPHRASE,
+            { device: device.toMessageObject() },
+            { requestId: uiPromise.requestId },
         );
-        // wait for passphrase
-        try {
-            const uiResp = await uiPromise.promise;
-            if (uiResp.payload == null) {
-                callback({
-                    success: false,
-                    error: new Error(`${UI_RESPONSE.RECEIVE_PASSPHRASE} missing payload`),
-                });
-            } else {
-                callback({ success: true, payload: uiResp.payload });
-            }
-        } catch (error) {
-            callback({ success: false, error });
-        }
+
+        await requestFromUi(context, { uiPromise, request, callback });
     };
 
 /**
@@ -583,34 +534,14 @@ const onEmptyPassphraseHandler =
 const onThpPairingHandler =
     (device: Device, context: CoreContext) =>
     async ({ callback, payload }: DeviceEvents['thp_pairing']) => {
-        const { uiPromises, sendCoreMessage } = context;
-        // create ui promise
-        const uiPromise = uiPromises.create(UI_RESPONSE.RECEIVE_THP_PAIRING_TAG, device);
-
-        sendCoreMessage(
-            createUiRequestMessage(
-                UI_REQUESTS.REQUEST_THP_PAIRING_TAG,
-                {
-                    device: device.toMessageObject(),
-                    ...payload,
-                },
-                { requestId: uiPromise.requestId },
-            ),
+        const uiPromise = context.uiPromises.create(UI_RESPONSE.RECEIVE_THP_PAIRING_TAG, device);
+        const request = createUiRequestMessage(
+            UI_REQUESTS.REQUEST_THP_PAIRING_TAG,
+            { device: device.toMessageObject(), ...payload },
+            { requestId: uiPromise.requestId },
         );
-        // wait for response
-        try {
-            const uiResp = await uiPromise.promise;
-            if (uiResp.payload == null) {
-                callback({
-                    success: false,
-                    error: new Error(`${UI_RESPONSE.RECEIVE_THP_PAIRING_TAG} missing payload`),
-                });
-            } else {
-                callback({ success: true, payload: uiResp.payload });
-            }
-        } catch (error) {
-            callback({ success: false, error });
-        }
+
+        await requestFromUi(context, { uiPromise, request, callback });
     };
 
 const onThpCredentialsChangedHandler =
