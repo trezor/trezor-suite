@@ -67,6 +67,7 @@ export {
     sellFormActions,
 } from './forms/sell/sellFormSlice';
 export * from './forms/sell/sellFormSelectors';
+export * from './forms/sell/sellFormOtcSelectors';
 export { openSellFormThunk } from './forms/sell/sellFormThunks';
 export {
     type SellQuotesListenerDeps as TradingSellQuotesListenerDeps,

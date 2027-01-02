@@ -1,6 +1,7 @@
 import { useSellFormQuote, useSellPaymentMethodQuotes } from '@suite-common/trading';
 
 import { SellQuoteAmount } from './SellQuoteAmount';
+import { SellQuoteShortfallNote } from './SellQuoteShortfallNote';
 import { PaymentMethodSelect } from '../../../components/PaymentMethodSelect/PaymentMethodSelect';
 import { useSellFormActions } from '../hooks/useSellFormActions';
 
@@ -17,7 +18,7 @@ export const SellPaymentMethodField = () => {
         value: paymentMethodQuote.paymentMethod.id,
         label: paymentMethodQuote.paymentMethod.name,
         amount: <SellQuoteAmount quote={paymentMethodQuote} />,
-        note: null,
+        note: <SellQuoteShortfallNote quote={paymentMethodQuote} />,
     }));
 
     return (

@@ -12,12 +12,14 @@ import { type SellQuote, mapSellQuote } from './sellQuote';
 import { getSellQuotesAndAmountLimits } from './sellQuotesResponse';
 import {
     type SellFormSelectorState,
+    selectSellFormAmountInput,
     selectSellFormDebouncedQuotesRequest,
 } from '../../forms/sell/sellFormSelectors';
 import {
     type SellFormDebouncedQuotesRequest,
     sellFormActions,
 } from '../../forms/sell/sellFormSlice';
+import { quotesReceived } from '../../forms/tradingFormsActions';
 import { tradeApi } from '../../tradeApi';
 import { getTradingCoinSymbolByCryptoId } from '../../utils/infoUtils';
 import { ensureTradingInfoCatalog } from '../catalogs/useTradingInfoCatalogQuery';
@@ -54,6 +56,8 @@ const fetchSellQuotes = async ({
     queryClient,
     store,
 }: FetchSellQuotesParams): Promise<SellQuote[]> => {
+    const amountInput = selectSellFormAmountInput(store.getState());
+
     setQuotesTradeApiKey(store, accountKey);
 
     const [rawQuotes, sellCatalog, infoCatalog] = await Promise.all([
@@ -80,6 +84,7 @@ const fetchSellQuotes = async ({
 
     if (deepEqual(selectSellFormDebouncedQuotesRequest(store.getState())?.request, request)) {
         store.dispatch(sellFormActions.amountLimitsChanged(amountLimits));
+        store.dispatch(quotesReceived({ type: 'sell', count: quotes.length, input: amountInput }));
     }
 
     return quotes;

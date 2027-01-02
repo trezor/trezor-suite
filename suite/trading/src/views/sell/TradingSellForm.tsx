@@ -8,8 +8,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { SellCountryField } from './components/SellCountryField';
 import { SellCountrySubdivisionField } from './components/SellCountrySubdivisionField';
 import { SellOfferMessage } from './components/SellOfferMessage';
+import { SellOtcBanner } from './components/SellOtcBanner';
 import { SellPaymentMethodField } from './components/SellPaymentMethodField';
 import { SellProviderField } from './components/SellProviderField';
+import { SellTorWarning } from './components/SellTorWarning';
 import { SellYouGet } from './components/SellYouGet';
 import { SellYouPay } from './components/SellYouPay';
 import { FormCard } from '../../components/FormCard/FormCard';
@@ -47,6 +49,8 @@ export const TradingSellForm = () => {
                 </FormCard>
             </Column>
             <SellOfferMessage />
+            <SellTorWarning />
+            <SellOtcBanner />
         </FormLayout>
     );
 };
