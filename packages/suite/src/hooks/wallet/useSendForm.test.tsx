@@ -1,6 +1,6 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { type PropsWithChildren, useEffect, useState } from 'react';
+import { type PropsWithChildren, act, useEffect, useState } from 'react';
 import { type DeepPartial } from 'react-hook-form';
 
 import { waitFor } from '@testing-library/react';
@@ -44,8 +44,10 @@ import {
     initPreloadedState,
     testMocks,
 } from '@suite-common/test-utils';
-import { type SendState } from '@suite-common/wallet-core';
+import { type SendState, accountsActions } from '@suite-common/wallet-core';
 import {
+    type Account,
+    type AccountKey,
     type FormState,
     type GetTradedAccountKeysDep,
     type SelectedAccountLoaded,
@@ -59,6 +61,7 @@ import { asProtocol } from '@trezor/network-module-suite-common-types';
 import { createRippleSuiteCommonNetworkModule } from '@trezor/network-ripple-suite-common';
 import { type WithServices } from '@trezor/redux-utils';
 
+import { fillSendForm, saveCoinProtocol } from '#src/actions/suite/protocolActions';
 import { type ProtocolState } from '#src/reducers/suite/protocolState';
 import { createTestNetworkSuiteCommonModuleApi } from '#src/support/test-utils/createTestNetworkSuiteCommonModuleApi';
 import {
@@ -68,6 +71,7 @@ import {
     renderHookWithProviders,
     renderWithProviders,
     waitForLoader,
+    waitForRender,
 } from '#src/support/test-utils/hooksHelper';
 import { type SendContextValues } from '#src/types/wallet/sendForm';
 
@@ -402,6 +406,71 @@ describe('useSendForm hook', () => {
         },
         TEST_TIMEOUT,
     );
+
+    describe('when the selected account changes', () => {
+        const renderWithStoredDrafts = async (selectedAccount: unknown) => {
+            const services = createTestServices({
+                selectedAccount,
+                send: { drafts: fixtures.getDraft() },
+            });
+            const callback: TestCallback = {};
+            renderWithProviders(
+                { ...services, networks: { ...services.networks, networkIcon } },
+                <SendFormWrapper>
+                    <Component callback={callback} />
+                </SendFormWrapper>,
+            );
+            await waitForLoader();
+            await waitForOutputsRender();
+
+            return { store: services.store, getForm: () => callback.getContextValues!() };
+        };
+        const updateAndSettle = async (update: () => void) => {
+            act(update);
+            await waitForRender(500);
+        };
+        const selectBtcAccount = (account?: Partial<Account>) =>
+            accountsActions.updateSelectedAccount({
+                ...fixtures.BTC_ACCOUNT,
+                account: { ...fixtures.BTC_ACCOUNT.account, ...account },
+            } as SelectedAccountLoaded);
+
+        it(
+            'fills in a payment link instead of the stored draft',
+            async () => {
+                const link = { address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT', amount: '0.1' };
+                const { store, getForm } = await renderWithStoredDrafts(fixtures.ETH_ACCOUNT);
+
+                await updateAndSettle(() => {
+                    store.dispatch(saveCoinProtocol({ scheme: asProtocol('bitcoin'), ...link }));
+                    store.dispatch(fillSendForm(true));
+                    store.dispatch(selectBtcAccount());
+                });
+
+                expect(getForm().getValues('outputs')).toMatchObject([link]);
+            },
+            TEST_TIMEOUT,
+        );
+
+        it(
+            'keeps the values for the same account and starts a new form for another one',
+            async () => {
+                const { store, getForm } = await renderWithStoredDrafts(fixtures.BTC_ACCOUNT);
+                act(() => getForm().setValue('outputs.0.address', 'B'));
+
+                await updateAndSettle(() => {
+                    store.dispatch(selectBtcAccount({ availableBalance: '1' }));
+                });
+                expect(getForm().getValues('outputs.0.address')).toBe('B');
+
+                await updateAndSettle(() => {
+                    store.dispatch(selectBtcAccount({ key: 'other' as AccountKey }));
+                });
+                expect(getForm().getValues('outputs.0.address')).toBe('');
+            },
+            TEST_TIMEOUT,
+        );
+    });
 
     fixtures.addingOutputs.forEach(f => {
         it(

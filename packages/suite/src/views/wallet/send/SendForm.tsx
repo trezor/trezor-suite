@@ -58,7 +58,7 @@ interface SendFormProps {
 // inner component for selectedAccount.status = "loaded"
 // separated to call `useSendForm` hook at top level
 // children are only for test purposes, this prop is not available in regular build
-export const SendForm = ({ children, selectedAccount }: SendFormProps) => {
+const AccountSendForm = ({ children, selectedAccount }: SendFormProps) => {
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
     const accountKey = selectedAccount.account.key;
 
@@ -127,3 +127,8 @@ export const SendForm = ({ children, selectedAccount }: SendFormProps) => {
         </WalletLayout>
     );
 };
+
+// A form reused for another account would load its stored draft over a payment link.
+export const SendForm = (props: SendFormProps) => (
+    <AccountSendForm key={props.selectedAccount.account.key} {...props} />
+);
