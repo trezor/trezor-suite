@@ -17,7 +17,6 @@
         "@suite-common/formatters": "workspace:*",
         "@suite-common/trading": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
-        "@suite-common/wallet-types": "workspace:*",
         "@suite-native/atoms": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",

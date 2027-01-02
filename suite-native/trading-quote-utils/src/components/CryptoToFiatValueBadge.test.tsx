@@ -3,6 +3,8 @@ import { btcAsset, ethAsset, mockWalletFiatRatesAndSettings } from '@suite-nativ
 
 import { CryptoToFiatValueBadge, type CryptoToFiatValueBadgeProps } from './CryptoToFiatValueBadge';
 
+const SATOSHI_UNIT = 3;
+
 jest.mock('@suite-common/fiat-services', () => ({
     ...jest.requireActual('@suite-common/fiat-services'),
     fetchCurrentFiatRates: () => Promise.resolve(null),
@@ -63,5 +65,21 @@ describe('CryptoToFiatValueBadge', () => {
         });
 
         expect(getByText('$50,000.00')).toBeOnTheScreen();
+    });
+
+    it('should render the exact value in sats', async () => {
+        const { getByText } = await renderWithStoreProvider(
+            <CryptoToFiatValueBadge amount="0.1" cryptoId={ethAsset.cryptoId} />,
+            {
+                preloadedState: {
+                    wallet: {
+                        settings: { localCurrency: 'btc', bitcoinAmountUnit: SATOSHI_UNIT },
+                        fiat: { current: { 'eth-btc': { rate: 0.03 } } },
+                    },
+                },
+            },
+        );
+
+        expect(getByText('300,000 sat')).toBeOnTheScreen();
     });
 });
