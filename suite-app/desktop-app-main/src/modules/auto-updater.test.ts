@@ -1,4 +1,4 @@
-import { type UpdateInfo, autoUpdater } from 'electron-updater';
+import { type UpdateDownloadedEvent, type UpdateInfo, autoUpdater } from 'electron-updater';
 
 import { type Dependencies } from './module';
 
@@ -6,11 +6,15 @@ const mockIpcListeners: Record<string, (...args: any[]) => void> = {};
 
 jest.mock('electron-updater', () => ({
     autoUpdater: Object.assign(new (jest.requireActual('events').EventEmitter)(), {
+        autoInstallEvent: 'onQuit',
         downloadUpdate: jest.fn(() => new Promise(() => {})),
         setFeedURL: jest.fn(),
     }),
     CancellationToken: class {
-        cancel = jest.fn();
+        cancelled = false;
+        cancel = jest.fn(() => {
+            this.cancelled = true;
+        });
     },
 }));
 
@@ -27,7 +31,10 @@ jest.mock('../ipcMain', () => ({
 jest.mock('../typed-electron', () => ({ app: { getVersion: () => '26.1.0' } }));
 
 describe('auto-updater', () => {
-    beforeAll(async () => {
+    beforeEach(async () => {
+        autoUpdater.removeAllListeners();
+        jest.mocked(autoUpdater.downloadUpdate).mockClear();
+        autoUpdater.autoInstallEvent = 'onQuit';
         // The module throws on import without the key.
         process.env.APP_PUBKEY = 'public-key';
         const { init } = await import('./auto-updater');
@@ -39,6 +46,7 @@ describe('auto-updater', () => {
                     allowPrerelease: false,
                     isAutomaticUpdateEnabled: true,
                 }),
+                setUpdateSettings: jest.fn(),
             },
             logger: { info: jest.fn(), warn: jest.fn() },
         } as unknown as Dependencies);
@@ -54,5 +62,74 @@ describe('auto-updater', () => {
         // electron-updater listens only to the token that started the running download.
         const runningDownloadToken = jest.mocked(autoUpdater.downloadUpdate).mock.calls[0]?.[0];
         expect(runningDownloadToken?.cancel).toHaveBeenCalledTimes(1);
+    });
+
+    describe('leaving early access with a downloaded update', () => {
+        const leaveEarlyAccess = async (isInStableChannel: boolean) => {
+            jest.spyOn(global, 'fetch').mockResolvedValue(
+                new Response('signature', { status: isInStableChannel ? 200 : 404 }),
+            );
+            autoUpdater.emit('update-downloaded', {
+                version: '26.2.0',
+                downloadedFile: '/pending/Trezor-Suite-26.2.0.AppImage',
+            } as UpdateDownloadedEvent);
+
+            mockIpcListeners['update/allow-prerelease']?.({}, false);
+            await new Promise(setImmediate);
+        };
+
+        const { platform } = process;
+
+        beforeAll(() => {
+            Object.defineProperty(process, 'platform', { value: 'linux' });
+        });
+
+        afterAll(() => {
+            Object.defineProperty(process, 'platform', { value: platform });
+        });
+
+        it('does not use a previous stable download to allow a late pre-release', async () => {
+            mockIpcListeners['update/allow-prerelease']?.({}, true);
+            const downloadedFile = '/pending/Trezor-Suite-26.2.0.AppImage';
+            jest.mocked(autoUpdater.downloadUpdate).mockResolvedValueOnce({
+                updateFile: downloadedFile,
+            });
+            autoUpdater.emit('update-available', { version: '26.2.0' } as UpdateInfo);
+            autoUpdater.emit('update-downloaded', {
+                version: '26.2.0',
+                downloadedFile,
+            } as UpdateDownloadedEvent);
+            await new Promise(setImmediate);
+
+            jest.spyOn(global, 'fetch').mockImplementation(url =>
+                Promise.resolve(
+                    new Response('signature', {
+                        status: String(url).endsWith('26.2.0.AppImage.asc') ? 200 : 404,
+                    }),
+                ),
+            );
+            autoUpdater.emit('update-available', { version: '26.3.0' } as UpdateInfo);
+            mockIpcListeners['update/allow-prerelease']?.({}, false);
+            // The updater can finish moving the file after its last cancellation check.
+            autoUpdater.emit('update-downloaded', {
+                version: '26.3.0',
+                downloadedFile: '/pending/Trezor-Suite-26.3.0.AppImage',
+            } as UpdateDownloadedEvent);
+            await new Promise(setImmediate);
+
+            expect(autoUpdater.autoInstallEvent).toBe('manual');
+        });
+
+        it('does not install a pre-release on quit', async () => {
+            await leaveEarlyAccess(false);
+
+            expect(autoUpdater.autoInstallEvent).toBe('manual');
+        });
+
+        it('still installs a stable version on quit', async () => {
+            await leaveEarlyAccess(true);
+
+            expect(autoUpdater.autoInstallEvent).toBe('onQuit');
+        });
     });
 });

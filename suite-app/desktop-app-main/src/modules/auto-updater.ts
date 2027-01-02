@@ -7,6 +7,7 @@ import {
     autoUpdater,
 } from 'electron-updater';
 import os from 'os';
+import path from 'path';
 
 import { type HandshakeElectron } from '@suite/desktop-app-api';
 import { isDevEnv, isFeatureFlagEnabled } from '@suite-common/suite-utils';
@@ -18,7 +19,7 @@ import { createUnsupportedUpdateTracker } from '../libs/createUnsupportedUpdateT
 import type { ILogger } from '../libs/logger';
 import { parseCustomFeedURL } from '../libs/parseCustomFeedURL';
 import { getSwitchValue, hasSwitch } from '../libs/process-switches';
-import { createVerifyUpdateFile } from '../libs/update-checker';
+import { createVerifyUpdateFile, getSignatureFile } from '../libs/update-checker';
 import { b2t } from '../libs/utils';
 import { app } from '../typed-electron';
 
@@ -117,6 +118,16 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     // A download in progress keeps its version, even if a newer `update-available` arrives meanwhile.
     let downloadVersion: string | undefined;
     let isDownloading = false;
+    let downloadedFileName: string | undefined;
+
+    let { autoInstallEvent } = autoUpdater;
+    // A pre-release must not be installed after the user has left early access.
+    let isInstallBlocked = false;
+    const setAutoInstall = ({ event = autoInstallEvent, isBlocked = isInstallBlocked }) => {
+        autoInstallEvent = event;
+        isInstallBlocked = isBlocked;
+        autoUpdater.autoInstallEvent = isBlocked ? 'manual' : event;
+    };
 
     autoUpdater.logger = null;
 
@@ -164,6 +175,10 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
 
         if (!isDownloading) {
             updateCancellationToken = new CancellationToken();
+            // A new version can replace the pending installer even after cancellation.
+            if (downloadVersion !== updateVersion) {
+                downloadedFileName = undefined;
+            }
             downloadVersion = updateVersion;
         }
         isDownloading = true;
@@ -175,6 +190,23 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             logger.info(SERVICE_NAME, 'Update cancelled');
         } finally {
             isDownloading = false;
+        }
+    };
+
+    const blockDownloadedPrerelease = async () => {
+        setAutoInstall({ isBlocked: true });
+        updateCancellationToken?.cancel();
+        const fileName = downloadedFileName;
+        if (!fileName) return;
+
+        try {
+            // A pre-release cannot be told by its version number, but its files are not in the stable channel.
+            await getSignatureFile({ originalUpdateFileName: fileName, feedURL });
+            if (fileName === downloadedFileName) {
+                setAutoInstall({ isBlocked: false });
+            }
+        } catch {
+            logger.info(SERVICE_NAME, 'Downloaded pre-release will not be installed');
         }
     };
 
@@ -275,6 +307,12 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         ]);
         logger.info(SERVICE_NAME, 'Signature of update file is valid');
 
+        // The user left early access while the file was being verified.
+        if (isInstallBlocked && updateCancellationToken.cancelled) return;
+
+        downloadedFileName = path.basename(downloadedFile);
+        setAutoInstall({ isBlocked: false });
+
         mainWindowProxy.getInstance()?.webContents.send('update/downloaded', {
             version,
             releaseDate,
@@ -299,11 +337,12 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         // If the update is triggered manually by the button in the app, we want to force update,
         // because it may have been disabled by the user switch the automatic update off. But because the user deliberately
         // clicked the "Update on quit" button, we want to install it.
-        autoUpdater.autoInstallEvent = 'onQuit';
+        setAutoInstall({ event: 'onQuit' });
     });
 
     ipcMain.on('update/install', () => {
         logger.info(SERVICE_NAME, 'Restart and update request');
+        if (isInstallBlocked) return;
 
         setImmediate(() => {
             // Removing listeners & closing window (https://github.com/electron-userland/electron-builder/issues/1604)
@@ -338,6 +377,9 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         autoUpdater.setFeedURL(feedURL);
         setVerifyUpdateFile();
         logger.info(SERVICE_NAME, `New feed url: ${feedURL}`);
+
+        // On macOS, the system installer already has the downloaded update and cannot cancel it.
+        if (!value && process.platform !== 'darwin') blockDownloadedPrerelease();
     });
 
     ipcMain.on('update/set-automatic-update-enabled', (_, value = true) => {
@@ -361,7 +403,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             //      3) user wants to disable auto-update and PREVENT the downloaded update from installing
             //
             // We have to disable auto update so it won't get installed.
-            autoUpdater.autoInstallEvent = 'manual';
+            setAutoInstall({ event: 'manual' });
         }
     });
 
