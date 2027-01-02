@@ -27,6 +27,10 @@ export const isDeviceReconnectError = (code: string | undefined) =>
     code === 'Device_UsedElsewhere' ||
     code === 'Device_InvalidState';
 
+// Suite cancels the running call with this reason when the user switches the device, and runs the
+// call again on the new one. Connect returns the reason as the message of the error.
+export const SWITCHING_DEVICE_CANCEL_REASON = 'switching-device';
+
 export type ManifestPartial = {
     appName: string;
     appIcon?: string;

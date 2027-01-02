@@ -275,6 +275,9 @@ export const prepareConnectPopupReducer = createReducerWithExtraDeps(
             })
             .addCase(connectPopupActions.switchDevice, state => {
                 if (state.activeCall && state.activeCall.state !== 'error') {
+                    // The call runs again with this payload, where a device named by the app or
+                    // by an earlier retry would replace the one the user picks now.
+                    delete state.activeCall.payload?.device;
                     state.activeCall = {
                         ...state.activeCall,
                         state: 'switch-device',

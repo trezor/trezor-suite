@@ -1,6 +1,7 @@
-import { combineReducers } from '@reduxjs/toolkit';
+import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
-import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
+import { type DeviceReducerState, deviceActions, deviceInitialState } from '@suite-common/device';
+import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import TrezorConnect from '@trezor/connect';
@@ -21,6 +22,7 @@ import {
     CALL_SOURCE_DESKTOP_WS,
     CALL_SOURCE_WALLETCONNECT,
     type ConnectCallSource,
+    SWITCHING_DEVICE_CANCEL_REASON,
 } from './connectPopupTypes';
 import { type RequestPopupCallDeps, createRequestPopupCall } from './createRequestPopupCall';
 
@@ -36,6 +38,20 @@ const fakeDeviceState: DeviceReducerState = {
         useEmptyPassphrase: true,
     }),
 };
+
+const deviceNamedByApp = {
+    path: '1',
+    instance: 3,
+    state: { staticSessionId: 'first@device:3' },
+    useEmptyPassphrase: false,
+};
+const otherDeviceParams = {
+    path: '2',
+    instance: 0,
+    state: { staticSessionId: 'other@device:0' },
+    useEmptyPassphrase: true,
+} as const;
+const otherDevice = mockSuiteDevice({ connected: true, ...otherDeviceParams });
 
 const connectPopupReducer = prepareConnectPopupReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -85,7 +101,10 @@ const initPopupCalls = ({ shouldReplacePendingCalls }: InitPopupCallsParams) => 
         }),
         reducer: combineReducers({
             connectPopup: connectPopupReducer,
-            device: (state = fakeDeviceState) => state,
+            device: (state = fakeDeviceState, action: UnknownAction) =>
+                deviceActions.selectDevice.match(action)
+                    ? { ...state, selectedDevice: action.payload }
+                    : state,
         }),
         preloadedState: {
             connectPopup: { activeCall: undefined, permissions: [] },
@@ -144,6 +163,24 @@ const isAnswered = async (response: Promise<PopupCallResponse>) => {
     await flush();
 
     return hasAnswer;
+};
+
+type PopupCalls = ReturnType<typeof initPopupCalls>;
+
+const approveCall = async ({ store }: PopupCalls) => {
+    await flush();
+    store.dispatch(connectPopupActions.approvePermissions());
+    await flush();
+};
+
+// The way the popup runs the call again once the user has picked a device.
+const switchToDevice = async (popup: PopupCalls, device: TrezorDevice) => {
+    const call = popup.getActiveCall();
+    if (call?.state !== 'switch-device') throw new Error('Expected a device switch');
+
+    popup.store.dispatch(deviceActions.selectDevice(device));
+    popup.store.dispatch(connectPopupCallInnerThunk({ ...call }));
+    await approveCall(popup);
 };
 
 describe('createRequestPopupCall', () => {
@@ -409,6 +446,47 @@ describe('createRequestPopupCall', () => {
         deviceCalls[1]!.answer(signed('after the retry'));
 
         await expect(response).resolves.toEqual(signed('after the retry'));
+    });
+
+    it('runs a call on the device the user has switched to, not on the one the app has named', async () => {
+        const { deviceCalls } = mockConnect();
+        const popup = initPopupCalls({ shouldReplacePendingCalls: false });
+
+        const response = popup.requestPopupCall(
+            signMessage(desktopApp('app'), { device: deviceNamedByApp }),
+        );
+        await flush();
+        popup.store.dispatch(connectPopupActions.switchDevice());
+        await switchToDevice(popup, otherDevice);
+
+        expect(deviceCalls).toHaveLength(1);
+        expect(deviceCalls[0]!.params.device).toEqual(otherDeviceParams);
+        deviceCalls[0]!.answer(signed('on the other device'));
+        await expect(response).resolves.toEqual(signed('on the other device'));
+    });
+
+    it('keeps a running call open for the device the user switches to and answers it once', async () => {
+        const { deviceCalls } = mockConnect();
+        const popup = initPopupCalls({ shouldReplacePendingCalls: false });
+
+        const response = popup.requestPopupCall(
+            signMessage(desktopApp('app'), { device: deviceNamedByApp }),
+        );
+        await approveCall(popup);
+        expect(deviceCalls[0]!.params.device).toEqual(deviceNamedByApp);
+
+        popup.store.dispatch(connectPopupActions.switchDevice());
+        // The way Connect ends the call which the popup cancels for the switch.
+        deviceCalls[0]!.answer({
+            success: false,
+            error: serializeError(TypedError('Method_Cancel', SWITCHING_DEVICE_CANCEL_REASON)),
+        });
+        expect(await isAnswered(response)).toBe(false);
+
+        await switchToDevice(popup, otherDevice);
+        expect(deviceCalls[1]!.params.device).toEqual(otherDeviceParams);
+        deviceCalls[1]!.answer(signed('on the other device'));
+        await expect(response).resolves.toEqual(signed('on the other device'));
     });
 
     it('lets the newest call take the popup over where a call may never be answered', async () => {
