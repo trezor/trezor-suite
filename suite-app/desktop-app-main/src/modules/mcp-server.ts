@@ -1088,7 +1088,7 @@ const readDeclaredClientName = (params?: Record<string, unknown>) => {
     return sanitizeName(name);
 };
 
-export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
+export const init: ModuleInit = ({ mainWindowProxy, store, messageSystem, logger }) => {
     let server: http.Server | null = null;
     let sessionId: string | null = null;
     let sessionProcessInfo: ConnectProcessInfo | undefined;
@@ -1097,6 +1097,12 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     const startServer = (port: number) => {
         if (server) {
             logger.info(LOG_PREFIX, 'MCP server is already running');
+
+            return;
+        }
+
+        if (messageSystem.getGate().isKillswitchActive) {
+            logger.info(LOG_PREFIX, 'Not starting MCP server, disabled by the message system');
 
             return;
         }
@@ -1430,7 +1436,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         }
     });
 
-    const onLoad = () => {
+    const startServerIfEnabled = () => {
         const settings = store.getMcpSettings();
         if (settings.enabled) {
             if (!settings.token) {
@@ -1438,6 +1444,20 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             }
             startServer(settings.port);
         }
+    };
+
+    messageSystem.subscribe(gate => {
+        if (gate.isKillswitchActive) {
+            // Stopping alone would let a client finish its open requests.
+            server?.closeAllConnections();
+            stopServer();
+        } else {
+            startServerIfEnabled();
+        }
+    });
+
+    const onLoad = () => {
+        startServerIfEnabled();
     };
 
     const onQuit = () => {

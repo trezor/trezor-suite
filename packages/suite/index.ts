@@ -66,7 +66,7 @@ export { desktopHandshake } from './src/actions/suite/suiteActions';
 export { FIND_HIGHLIGHT_SELECTOR } from './src/components/suite/FindBar/consts';
 export { MARK_HIGHLIGHT_PULSE_SELECTOR } from './src/components/suite/FindBar/consts';
 export * as analyticsActions from './src/actions/suite/analyticsActions';
-export { initThunk } from './src/actions/suite/initAction';
+export { initThunk, loadMessageSystemThunk } from './src/actions/suite/initAction';
 export { resetSuiteAppThunk } from './src/actions/suite/suiteThunks';
 export { Loading } from './src/components/suite/Loading';
 export { PrerequisitesGuide } from './src/components/suite/PrerequisitesGuide/PrerequisitesGuide';

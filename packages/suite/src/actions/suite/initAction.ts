@@ -82,6 +82,18 @@ import {
     selectUnreachableCustomBackendSymbol,
 } from '#src/selectors/suite/backendSelectors';
 
+type LoadMessageSystemThunkState = MessageSystemRootState;
+
+/** Unlike the rest of the init, this may run before the user gives the analytics consent. */
+export const loadMessageSystemThunk =
+    () =>
+    async (
+        dispatch: ThunkDispatch<LoadMessageSystemThunkState, Record<never, never>, UnknownAction>,
+    ) => {
+        await prepareCachedEnvData();
+        await dispatch(initMessageSystemThunk());
+    };
+
 export type InitThunkState = ConnectInitThunkState &
     DeviceRootState &
     FlagsRootState &
@@ -153,8 +165,7 @@ export const initThunk =
         dispatch(suiteSettingsActions.setLanguage(language));
 
         // 3. fetch message system config
-        await prepareCachedEnvData();
-        await dispatch(initMessageSystemThunk());
+        await dispatch(loadMessageSystemThunk());
         void dispatch(initPresenceDetectionThunk());
 
         // 4. turn on auto updates if needed

@@ -28,9 +28,13 @@ export const fetchRemoteConfigJws = (url: string) =>
 /**
  * Decodes a JWS config, checks its signing algorithm, verifies its authenticity against the
  * bundled public key and returns the payload. Throws on any failure, so an unverified config can
- * never reach condition evaluation.
+ * never reach condition evaluation. `verifySignature` is for platforms whose `crypto` lacks the
+ * secp256k1 curve of the config keys.
  */
-export const verifyConfigJws = (configJws: string): MessageSystem => {
+export const verifyConfigJws = (
+    configJws: string,
+    verifySignature: (configJws: string) => boolean = jws => verifyJws(jws, JWS_SIGN_ALGORITHM),
+): MessageSystem => {
     const decodedJws = decodeJws(configJws);
 
     if (!decodedJws) {
@@ -42,7 +46,7 @@ export const verifyConfigJws = (configJws: string): MessageSystem => {
         throw Error(`Wrong algorithm in JWS config header: ${algorithmInHeader}`);
     }
 
-    const isAuthenticityValid = verifyJws(configJws, JWS_SIGN_ALGORITHM);
+    const isAuthenticityValid = verifySignature(configJws);
 
     if (!isAuthenticityValid) {
         throw Error('Config authenticity is invalid');

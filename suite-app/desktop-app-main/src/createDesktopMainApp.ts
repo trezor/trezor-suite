@@ -1,6 +1,7 @@
 import { app, session } from 'electron';
 
 import type { HandshakeClient } from '@suite/desktop-app-api';
+import { TorStatus } from '@suite/tor-types';
 import { isMacOs } from '@trezor/env-utils';
 import { createDeferred, resolveAfter } from '@trezor/utils';
 
@@ -25,12 +26,19 @@ import { MIN_HEIGHT, MIN_WIDTH } from './libs/screen';
 import { initSentry } from './libs/sentry';
 import { Store } from './libs/store';
 import { clearAppCache } from './libs/user-data';
-import { initBackgroundModules, initModules } from './modules';
+import { type Dependencies, initBackgroundModules, initModules } from './modules';
 // todo: why is this separated here? shoudlnt it be part of modules?
 import { initBioAuthModule } from './modules/bioAuthModule';
 import { isWebContentsOfInAppBrowser } from './modules/in-app-browser';
+import { createMessageSystemOwner } from './modules/message-system';
 import { mainThreadEmitter } from './modules/module';
+import {
+    getIsInterceptorInstalled,
+    init as initRequestInterceptor,
+} from './modules/request-interceptor';
 import { init as initTorModule } from './modules/tor';
+
+const HEADLESS_FIRST_ACQUISITION_TIMEOUT_MS = 5_000;
 
 type DesktopMainAppDeps = {
     logger: ILogger;
@@ -103,35 +111,66 @@ export const createDesktopMainApp =
             logger: deps.logger,
         });
 
-        // Load bridge module first, it is required in both UI and daemon mode
-        const interceptor = createElectronSessionInterceptor();
-        const { loadModules: loadBackgroundModules, quitModules: quitBackgroundModules } =
-            initBackgroundModules({
-                mainWindowProxy: deps.mainWindowProxy,
-                store,
-                interceptor,
-                mainThreadEmitter,
-                cspNonce,
-                powerSaveBlocker: deps.powerSaveBlocker,
-                logger: deps.logger,
-            });
-
-        // todo:
-        // @ts-expect-error ClientHanshake is no longer any. But I can't make loadmodules inner the same type since it called sooner
-        const backgroundModulesResponse = await loadBackgroundModules(undefined);
-
-        // Daemon mode with no UI
+        // Daemon mode with no UI. Resolved before the modules load, because what the message
+        // system acquisition is allowed to hold up depends on whether a window waits for it.
         const { wasOpenedAtLogin } = app.getLoginItemSettings();
         const daemon = hasSwitch('bridge-daemon') || wasOpenedAtLogin;
         const daemonShowUI = hasSwitch('bridge-daemon-show-ui'); // show UI immediately even in daemon mode
-        if (daemon && !daemonShowUI) {
+        const isHeadlessBoot = daemon && !daemonShowUI;
+
+        const interceptor = createElectronSessionInterceptor();
+
+        // Tor is bootstrapped only when the renderer asks for it, and `interceptFetch` proxies a
+        // request only once Tor is running, so main must not reach the network on its own between
+        // the launch and that point. A boot with `--tor` on a profile that never enabled Tor is
+        // the leaking case: `torSettings.running` is still false there, so the switch is read too.
+        // `undefined` until the tor module reports: before that only the switch can tell us Tor
+        // is wanted. From then on the persisted setting is authoritative, because `--tor` is read
+        // from argv and can never be cleared, so a user who disabled Tor after a failed bootstrap
+        // would otherwise keep a process whose acquisition is postponed forever.
+        let torStatus: TorStatus | undefined;
+        mainThreadEmitter.on('module/tor-status-update', status => {
+            torStatus = status;
+        });
+        const shouldUseTor = () =>
+            torStatus === undefined
+                ? hasSwitch('tor') || store.getTorSettings().running
+                : store.getTorSettings().running;
+
+        const messageSystem = createMessageSystemOwner({
+            store,
+            logger: deps.logger,
+            isInterceptorInstalled: getIsInterceptorInstalled,
+            isTorReady: () => !shouldUseTor() || torStatus === TorStatus.Enabled,
+        });
+
+        const moduleDependencies: Dependencies = {
+            mainWindowProxy: deps.mainWindowProxy,
+            store,
+            interceptor,
+            mainThreadEmitter,
+            cspNonce,
+            powerSaveBlocker: deps.powerSaveBlocker,
+            logger: deps.logger,
+            messageSystem,
+        };
+
+        // `createInterceptor()` is what makes a request from main Tor-aware and whitelist-checked,
+        // so the request interceptor is initialized ahead of everything that can reach the
+        // network - the message system acquisition and the background modules.
+        initRequestInterceptor(moduleDependencies);
+
+        messageSystem.loadPersistedConfig();
+        // A second instance exits after notifying this process. Listen before waiting for
+        // the first config so a launch or deeplink during that wait still opens the window.
+        let waitForActivation: (() => Promise<void>) | undefined;
+        if (isHeadlessBoot) {
             deps.logger.info('main', 'App is hidden, starting bridge only');
             app.dock?.hide(); // hide dock icon on macOS
             const waitForFullStart = createDeferred<void>();
             const handleFullStart = () => {
                 // Initialize the UI when the second instance is opened
                 deps.logger.warn('main', 'Second instance detected, initializing UI');
-                app.dock?.show();
                 waitForFullStart.resolve();
             };
             const openURL = (event: Electron.Event, url: string) => {
@@ -153,11 +192,35 @@ export const createDesktopMainApp =
             app.on('activate', handleFullStart);
             app.on('open-url', openURL);
             mainThreadEmitter.on('app/show', handleFullStart);
-            await waitForFullStart.promise;
-            app.off('second-instance', handleSecondInstance);
-            app.off('activate', handleFullStart);
-            app.off('open-url', openURL);
-            mainThreadEmitter.off('app/show', handleFullStart);
+            waitForActivation = async () => {
+                await waitForFullStart.promise;
+                app.off('second-instance', handleSecondInstance);
+                app.off('activate', handleFullStart);
+                app.off('open-url', openURL);
+                mainThreadEmitter.off('app/show', handleFullStart);
+                app.dock?.show();
+            };
+        }
+
+        // Only a headless boot waits for the first config. A later result still updates the gate.
+        const firstAcquisition = messageSystem.startPolling();
+        if (isHeadlessBoot) {
+            await Promise.race([
+                firstAcquisition,
+                resolveAfter(HEADLESS_FIRST_ACQUISITION_TIMEOUT_MS),
+            ]);
+        }
+
+        // Load bridge module first, it is required in both UI and daemon mode
+        const { loadModules: loadBackgroundModules, quitModules: quitBackgroundModules } =
+            initBackgroundModules(moduleDependencies);
+
+        // todo:
+        // @ts-expect-error ClientHanshake is no longer any. But I can't make loadmodules inner the same type since it called sooner
+        const backgroundModulesResponse = await loadBackgroundModules(undefined);
+
+        if (waitForActivation) {
+            await waitForActivation();
         }
 
         // UI is opening
@@ -179,15 +242,7 @@ export const createDesktopMainApp =
         deps.logger.debug('init', `Create Browser Window (${winBounds.width}x${winBounds.height})`);
 
         // init modules
-        const { loadModules, quitModules } = initModules({
-            mainWindowProxy: deps.mainWindowProxy,
-            store,
-            interceptor,
-            mainThreadEmitter,
-            cspNonce,
-            powerSaveBlocker: deps.powerSaveBlocker,
-            logger: deps.logger,
-        });
+        const { loadModules, quitModules } = initModules(moduleDependencies);
 
         const reactivateWindow = () => {
             // Someone tried to run a second instance, we should focus our window.
@@ -244,15 +299,7 @@ export const createDesktopMainApp =
 
         // Tor module initializes separated from general `initModules` because Tor is different
         // since it is allowed to fail and then the user decides whether to `try again` or `disable`.
-        const { onLoad: loadTorModule, onQuit: quitTorModule } = initTorModule({
-            mainWindowProxy: deps.mainWindowProxy,
-            store,
-            interceptor,
-            mainThreadEmitter,
-            cspNonce,
-            powerSaveBlocker: deps.powerSaveBlocker,
-            logger: deps.logger,
-        });
+        const { onLoad: loadTorModule, onQuit: quitTorModule } = initTorModule(moduleDependencies);
 
         const { onLoad: loadBioAuthModule, onQuit: quitBioAuthModule } = initBioAuthModule({
             mainWindowProxy: deps.mainWindowProxy,
@@ -264,13 +311,16 @@ export const createDesktopMainApp =
 
         ipcMain.handle('handshake/load-tor-module', () => loadTorModule());
 
-        const quitAllModules = () =>
-            Promise.race([
+        const quitAllModules = () => {
+            messageSystem.stopPolling();
+
+            return Promise.race([
                 // await quitting all registered modules
                 Promise.allSettled([quitModules(), quitTorModule(), quitBackgroundModules()]),
                 // or timeout after 5s
                 resolveAfter(5000),
             ]);
+        };
 
         let readyToQuit = false;
         let stoppingDaemon = false;

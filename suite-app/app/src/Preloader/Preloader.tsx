@@ -33,6 +33,7 @@ import {
     PrerequisitesGuide,
     analyticsActions,
     initThunk,
+    loadMessageSystemThunk,
     selectIsInteractiveDeviceChecksFlowDisplayed,
     selectIsOnboardingDeviceDisconnected,
     selectPrerequisite,
@@ -98,6 +99,9 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     useEffect(() => {
         if (isAnalyticsConsentConfirmed) {
             dispatch(initThunk());
+        } else {
+            // A killswitch must reach also a user who has not given the consent yet.
+            dispatch(loadMessageSystemThunk());
         }
     }, [dispatch, isAnalyticsConsentConfirmed]);
 
@@ -136,16 +140,16 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return <DatabaseUpgradeModal variant={lifecycle.error} />;
     }
 
+    if (killswitch) {
+        return <KillswitchMessageScreen />;
+    }
+
     if (!isAnalyticsConsentConfirmed) {
         return <AnalyticsConsentScreen />;
     }
 
     if (lifecycle.status === 'connect-init-error') {
         throw new Error(lifecycle.error);
-    }
-
-    if (killswitch) {
-        return <KillswitchMessageScreen />;
     }
 
     if (isInitialLoading) {

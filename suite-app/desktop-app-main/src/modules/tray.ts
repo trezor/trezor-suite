@@ -14,13 +14,17 @@ import { app } from '../typed-electron';
 
 export const SERVICE_NAME = 'tray';
 
-export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, logger }) => {
-    const initialSettings = store.getTraySettings();
-
+export const initBackground: ModuleInitBackground = ({
+    store,
+    mainWindowProxy,
+    messageSystem,
+    logger,
+}) => {
     const state = {
-        visible: initialSettings.showOnTray,
+        showOnTray: store.getTraySettings().showOnTray,
         bridgeStatus: true,
         devices: 0,
+        isDisabledByMessageSystem: messageSystem.getGate().isKillswitchActive,
     };
     let tray: Tray | undefined;
     // Retried only when the user turns the tray on, not on every Bridge or device event.
@@ -38,7 +42,9 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
     };
 
     const renderTray = () => {
-        if (!state.visible) {
+        // The tray is off by default and a headless boot has no window, so the disabled state would
+        // not reach the user at all: it shows the tray without touching the user's preference.
+        if (!state.showOnTray && !state.isDisabledByMessageSystem) {
             logger.debug(SERVICE_NAME, 'Destroying tray');
             tray?.destroy();
             tray = undefined;
@@ -70,12 +76,19 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
             }
         }
         const contextMenu = Menu.buildFromTemplate([
-            {
-                label: state.bridgeStatus
-                    ? '🟢  Trezor Bridge is running'
-                    : '🔴  Trezor Bridge not running',
-                click: () => mainThreadEmitter.emit('module/bridge/toggle'),
-            },
+            // While the message system disabled the app, nothing main serves is running and the
+            // bridge must not be toggled back on, so the state is shown without an action.
+            state.isDisabledByMessageSystem
+                ? {
+                      label: '🔴  Trezor Suite is disabled',
+                      enabled: false,
+                  }
+                : {
+                      label: state.bridgeStatus
+                          ? '🟢  Trezor Bridge is running'
+                          : '🔴  Trezor Bridge not running',
+                      click: () => mainThreadEmitter.emit('module/bridge/toggle'),
+                  },
             // TODO: we can add this back when connect is initialized independently of the Suite app window
             /*{
                 label:
@@ -100,7 +113,7 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
                     mainWindowProxy
                         .getInstance()
                         ?.webContents.send('tray/settings', store.getTraySettings());
-                    state.visible = false;
+                    state.showOnTray = false;
                     renderTray();
                 },
             },
@@ -134,6 +147,16 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
         }
         renderTray();
     });
+    messageSystem.subscribe(gate => {
+        logger.debug(
+            SERVICE_NAME,
+            gate.isKillswitchActive
+                ? 'Disabled by the message system'
+                : 'Enabled by the message system',
+        );
+        state.isDisabledByMessageSystem = gate.isKillswitchActive;
+        renderTray();
+    });
     mainThreadEmitter.on('module/bridge/status', (status: Status) => {
         logger.debug(SERVICE_NAME, 'Bridge status ' + status);
         state.bridgeStatus = status.process;
@@ -143,16 +166,16 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
     ipcMain.handle('tray/change-settings', (_, updatedSettings: TraySettings) => {
         try {
             isIconMissing = false;
-            state.visible = updatedSettings.showOnTray;
+            state.showOnTray = updatedSettings.showOnTray;
             renderTray();
             // Without its icon there is no tray, so the setting stays off for the switch to show it.
             if (isIconMissing) {
-                state.visible = false;
+                state.showOnTray = false;
             }
             store.setTraySettings({
                 ...store.getTraySettings(),
                 ...updatedSettings,
-                showOnTray: state.visible,
+                showOnTray: state.showOnTray,
             });
 
             return isIconMissing

@@ -117,6 +117,10 @@ const startMcpServer = async (overrides?: {
         interceptor: {} as any,
         mainThreadEmitter: {} as any,
         cspNonce: 'test-nonce',
+        messageSystem: {
+            getGate: () => ({ isKillswitchActive: false }),
+            subscribe: jest.fn(),
+        },
         logger: {
             info: jest.fn(),
             warn: jest.fn(),
