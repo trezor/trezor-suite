@@ -132,6 +132,7 @@ export {
     type StakingPromotionScope,
 } from './state/stakingAccessSelectors';
 export {
+    getStakingPositionEarningStatus,
     getStakingPositionNotice,
     selectAccountCryptoBalanceWithStaking,
     selectCountedStakingPositionEntriesByAccount,
@@ -140,6 +141,7 @@ export {
     selectIsStakingOperationPending,
     selectStakingAccountAmount,
     selectStakingAccountAmountStakedElsewhere,
+    selectStakingAccountEarningStatus,
     selectStakingAccountLockup,
     selectStakingAccountNotice,
     selectStakingAccountPositionDetails,
@@ -147,12 +149,14 @@ export {
     selectStakingPositionEntriesByAccount,
     selectHasAccountNeverStaked,
     selectStakingPositionTransactions,
+    type StakingEarningStatus,
     type StakingPositionEntry,
     type StakingPositionNotice,
 } from './state/stakingAccountSelectors';
 export {
     selectDeviceActiveStakingPositionEntries,
     selectDeviceActiveStakingPositionEntriesBySymbol,
+    selectDeviceStakingEarningStatus,
     selectDeviceStakingEntriesByWarning,
     selectDeviceStakingEntryByWarning,
     selectDeviceStakingPositionEntries,

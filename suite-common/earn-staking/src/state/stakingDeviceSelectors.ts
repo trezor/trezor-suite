@@ -1,6 +1,7 @@
 import type { DeviceRootState } from '@suite-common/device';
 import {
     type StakingPositionWarningCode,
+    getStakingEarningAmount,
     getStakingPositionAmount,
     hasStakingPositionWarning,
     isStakingPositionActive,
@@ -22,7 +23,9 @@ import {
 import { BigNumber } from '@trezor/utils';
 
 import {
+    type StakingEarningStatus,
     type StakingPositionEntry,
+    getStakingPositionEarningStatus,
     selectCountedStakingPositionEntriesByAccount,
 } from './stakingAccountSelectors';
 import type { StakingRootState } from './stakingReducer';
@@ -108,6 +111,25 @@ export const selectDeviceStakingSymbols = createWeakMapSelector(
             ),
         ),
 );
+
+// One stake that earns gives the coin its rate; without a stake the rate is what the coin can earn.
+export const selectDeviceStakingEarningStatus = (
+    state: StakingDeviceRootState,
+    networkSymbol: NetworkSymbol,
+): StakingEarningStatus | null => {
+    const statuses = selectDeviceStakingPositionEntries(state)
+        .filter(
+            ({ descriptor, position }) =>
+                descriptor.networkSymbol === networkSymbol &&
+                isPositiveBalance(getStakingEarningAmount(position.balances)),
+        )
+        .map(getStakingPositionEarningStatus);
+
+    if (statuses.length === 0) return null;
+    if (statuses.includes('earning')) return 'earning';
+
+    return statuses.includes('unknown') ? 'unknown' : 'not-earning';
+};
 
 export const selectDeviceStakingPositionsCount = (state: StakingDeviceRootState): number =>
     selectDeviceStakingPositionEntries(state).length;

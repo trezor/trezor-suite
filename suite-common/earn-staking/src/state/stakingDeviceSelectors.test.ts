@@ -20,6 +20,7 @@ import {
     type StakingDeviceRootState,
     selectDeviceActiveStakingPositionEntries,
     selectDeviceActiveStakingPositionEntriesBySymbol,
+    selectDeviceStakingEarningStatus,
     selectDeviceStakingEntriesByWarning,
     selectDeviceStakingEntryByWarning,
     selectDeviceStakingPositionEntries,
@@ -279,6 +280,39 @@ describe('selectDeviceStakingPositionEntries', () => {
 
         expect(selectDeviceStakingPositionEntries(createState())).toBe(first);
         expect(selectDeviceStakingPositionEntries(createState())[0]).toBe(first[0]);
+    });
+});
+
+describe('selectDeviceStakingEarningStatus', () => {
+    const ADA = asNetworkSymbol('ada');
+
+    const selectCardanoStatus = (positions: CreateStateParams['positions']) =>
+        selectDeviceStakingEarningStatus(createState({ positions }), ADA);
+
+    it('is not earning when every stake of the coin earns nothing', () => {
+        expect(
+            selectCardanoStatus({ [adaFiveBinariesAccount.key]: [fundedFiveBinariesPosition] }),
+        ).toBe('not-earning');
+    });
+
+    it('is earning once one stake of the coin earns', () => {
+        expect(
+            selectCardanoStatus({
+                [adaAccount.key]: [adaPosition],
+                [adaFiveBinariesAccount.key]: [fundedFiveBinariesPosition],
+            }),
+        ).toBe('earning');
+    });
+
+    it('is null without a stake of the coin, or with nothing left in it', () => {
+        expect(selectCardanoStatus({ [trxAccount.key]: [trxPosition] })).toBeNull();
+        expect(
+            selectCardanoStatus({
+                [adaAccount.key]: [
+                    { ...adaPosition, balances: balances({ rewards: amount('5250000') }) },
+                ],
+            }),
+        ).toBeNull();
     });
 });
 

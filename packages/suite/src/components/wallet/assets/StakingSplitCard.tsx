@@ -1,6 +1,10 @@
 import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
-import { type StakingRateResult, isStakeInsideAccountBalance } from '@suite-common/earn-staking';
+import {
+    type StakingEarningStatus,
+    type StakingRateResult,
+    isStakeInsideAccountBalance,
+} from '@suite-common/earn-staking';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Box, Card, Column, Row, SegmentedBar, Text, TextButton } from '@trezor/components';
 import { ArrowRightIcon } from '@trezor/icons';
@@ -22,6 +26,7 @@ type StakingSplitCardProps = {
     /** The share of the coin that is staked, from 0 to 1. */
     stakingRatio: number;
     stakingRate: StakingRateResult;
+    earningStatus: StakingEarningStatus | null;
     unstakingAmount: string;
     /** The share of the coin that is unstaking or waiting to be withdrawn, from 0 to 1. */
     unstakingRatio: number;
@@ -36,6 +41,7 @@ export const StakingSplitCard = ({
     stakingAmount,
     stakingRatio,
     stakingRate,
+    earningStatus,
     unstakingAmount,
     unstakingRatio,
     onViewAll,
@@ -48,6 +54,7 @@ export const StakingSplitCard = ({
 
     // A product without a rate, a testnet, says so once its info is cached.
     const { rate, rateKind, isPending: isRatePending } = stakingRate;
+    const isEarning = earningStatus === null || earningStatus === 'earning';
 
     return (
         <Box flex="1" minWidth={280}>
@@ -125,10 +132,15 @@ export const StakingSplitCard = ({
                                 {!isRatePending && rateKind !== null && (
                                     <Text
                                         typographyStyle="body-sm"
-                                        intent="brand"
+                                        intent={isEarning ? 'brand' : 'neutral'}
+                                        priority={isEarning ? undefined : 'secondary'}
                                         data-testid={`${dataTestId}/staking-rate`}
                                     >
-                                        <StakingRateText rate={rate} rateKind={rateKind} />
+                                        <StakingRateText
+                                            rate={rate}
+                                            rateKind={rateKind}
+                                            earningStatus={earningStatus}
+                                        />
                                     </Text>
                                 )}
                                 <Text typographyStyle="body-md-strong">

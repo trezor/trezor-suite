@@ -6,6 +6,7 @@ import {
     type StakingPositionWarningCode,
     type StakingProductDescriptor,
     type StakingProductId,
+    getStakingEarningAmount,
     getStakingPositionAmount,
     hasPendingStakingOperation,
     hasStakingPositionWarning,
@@ -53,6 +54,9 @@ export type StakingPositionNotice =
     | { kind: 'no-stake-pool' }
     | { kind: 'external-provider' }
     | { kind: 'votes-left'; count: string };
+
+/** `unknown`: delegated to an operator Suite has no rate of. */
+export type StakingEarningStatus = 'earning' | 'not-earning' | 'unknown';
 
 const createStakingPositionEntry = weakMapMemoize(
     (
@@ -148,6 +152,43 @@ export const selectStakingAccountNotice = createWeakMapSelector(
     [selectStakingAccountPositionEntry],
     getStakingPositionNotice,
 );
+
+const isStakingPositionWithoutVotes = ({ balances, details }: StakingPosition): boolean =>
+    details?.kind === 'tron-staking' &&
+    isPositiveBalance(balances.staked) &&
+    new BigNumber(details.unallocatedVotingPower).gte(details.votingPower);
+
+export const getStakingPositionEarningStatus = (
+    entry: StakingPositionEntry,
+): StakingEarningStatus => {
+    const { position } = entry;
+
+    if (
+        !isPositiveBalance(getStakingEarningAmount(position.balances)) &&
+        isPositiveBalance(getStakingPositionAmount(position))
+    ) {
+        return 'not-earning';
+    }
+
+    switch (getStakingPositionNotice(entry)?.kind) {
+        case 'outdated-provider':
+        case 'no-stake-pool':
+            return 'not-earning';
+        case 'external-provider':
+            return 'unknown';
+        default:
+            return isStakingPositionWithoutVotes(position) ? 'not-earning' : 'earning';
+    }
+};
+
+export const selectStakingAccountEarningStatus = (
+    state: StakingRootState,
+    accountKey: AccountKey,
+): StakingEarningStatus | null => {
+    const entry = selectStakingAccountPositionEntry(state, accountKey);
+
+    return entry === null ? null : getStakingPositionEarningStatus(entry);
+};
 
 export const selectStakingAccountPositionDetails = <TKind extends StakingPositionDetails['kind']>(
     state: StakingRootState,
