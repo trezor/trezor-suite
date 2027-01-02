@@ -20,7 +20,7 @@ import {
     connectPopupCallInnerThunk,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { selectDeviceButtonRequestsByPath, selectDevicePath } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath } from '@suite-common/device';
 import {
     isDiscoveryInProgress,
     selectDiscoveryForSelectedDevice,
@@ -53,8 +53,9 @@ export const useConnectPopupModals = () => {
     const deviceWindowType = useSelector(selectDeviceContextWindowType);
     const activeRoute = useSelector(selectRouteName);
     const isConnectionModalOpen = useSelector(selectIsConnectionModalOpen);
+    // The device the call runs on, which may not be the selected one.
     const lastButtonRequestCode = useSelector(
-        state => selectDeviceButtonRequestsByPath(state, selectDevicePath(state)).at(-1)?.code,
+        state => selectDeviceButtonRequestsByPath(state, popupCall?.devicePath).at(-1)?.code,
     );
     const isVerifyPromptOpen =
         popupCall?.state === 'address-confirmation' &&

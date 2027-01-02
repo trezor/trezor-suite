@@ -5,9 +5,10 @@ import { TrafficLightOffset } from '@suite/macos';
 import {
     CALL_SOURCE_WALLETCONNECT,
     connectPopupActions,
+    isDeviceRequested,
     selectConnectPopupCall,
+    selectConnectPopupDisplayDevice,
 } from '@suite-common/connect-popup';
-import { selectSelectedDevice } from '@suite-common/device';
 import { Box, Icon, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CaretCircleDownIcon, PlugsIcon, WalletConnectIcon } from '@trezor/icons';
@@ -34,16 +35,21 @@ interface ConnectAppBarProps {
 export const ConnectAppBar = ({ canSwitchDevice }: ConnectAppBarProps) => {
     const connectPopupCall = useSelector(selectConnectPopupCall);
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector(selectConnectPopupDisplayDevice);
 
     if (!connectPopupCall || connectPopupCall.state === 'finished') return null;
 
     const isWalletConnect =
         connectPopupCall.state !== 'error' &&
         connectPopupCall.source?.type === CALL_SOURCE_WALLETCONNECT;
+    // The wallet a caller has named is not the user's to switch.
+    const isSwitchable =
+        !!canSwitchDevice &&
+        !isWalletConnect &&
+        !('payload' in connectPopupCall && isDeviceRequested(connectPopupCall.payload));
 
     const onSelectDevice = () => {
-        if (!canSwitchDevice || isWalletConnect) return;
+        if (!isSwitchable) return;
         dispatch(connectPopupActions.switchDevice());
     };
 
@@ -62,15 +68,15 @@ export const ConnectAppBar = ({ canSwitchDevice }: ConnectAppBarProps) => {
                                 gap={20}
                                 alignItems="center"
                                 onClick={onSelectDevice}
-                                cursor={canSwitchDevice && !isWalletConnect ? 'pointer' : 'default'}
+                                cursor={isSwitchable ? 'pointer' : 'default'}
                             >
                                 <DeviceStatus
                                     deviceModel={device.features.internal_model}
                                     device={device}
+                                    // A device Suite has not authorized has no wallet to name.
+                                    forceConnectionInfo={!device.state?.staticSessionId}
                                 />
-                                {canSwitchDevice && !isWalletConnect && (
-                                    <Icon size={20} as={CaretCircleDownIcon} />
-                                )}
+                                {isSwitchable && <Icon size={20} as={CaretCircleDownIcon} />}
                             </Row>
                         )}
                         {connectPopupCall.state !== 'error' && (
