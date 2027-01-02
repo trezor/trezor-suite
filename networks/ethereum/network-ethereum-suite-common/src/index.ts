@@ -59,6 +59,7 @@ export {
     type EthereumVerifyParams,
     type EthereumVerifyResult,
 } from './signVerify/createEthereumVerify';
+export { formatTypedData } from './typedData/formatTypedData';
 export { ethereumValidator } from './addressValidator/ethereumAddressValidator';
 export {
     type EvmNonceInfo,

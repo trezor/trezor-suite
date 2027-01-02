@@ -12,7 +12,8 @@ import {
 import { findAccountAddressByPath } from '@suite-common/wallet-utils';
 import { Card, Column, DotIndicator, H4, Modal, Row } from '@trezor/components';
 import TrezorConnect from '@trezor/connect';
-import { type UiRequestButtonData } from '@trezor/connect-common';
+import { type EthereumSignTypedDataTypes, type UiRequestButtonData } from '@trezor/connect-common';
+import { formatTypedData } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { ConfirmOnDevicePill, TokenIcon } from '@trezor/product-components';
 
@@ -20,11 +21,14 @@ import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-const MessageText = styled.pre`
+const MessageText = styled.pre<{ $isTypedData?: boolean }>`
     font-family: monospace;
     white-space: pre-wrap;
     word-break: break-all;
     margin-left: 32px;
+
+    /* Indents wrapped lines. */
+    text-indent: ${({ $isTypedData }) => $isTypedData && '11ch hanging each-line'};
 `;
 
 interface SignMessageModalProps {
@@ -34,13 +38,6 @@ interface SignMessageModalProps {
     coin?: string;
     serializedPath?: string;
 }
-
-export const simplifyJSON = (object: any) =>
-    JSON.stringify(object, null, 2)
-        .replace(/[{}",[\]]/g, '')
-        .replace(/^\s{2}/gm, '')
-        .replace(/\n\s*\n/gm, '\n')
-        .trim();
 
 export const SignMessageModal = ({
     device,
@@ -61,11 +58,16 @@ export const SignMessageModal = ({
     // Connect sends typed data as JSON it serialized after validating it, so it always parses.
     const typedData:
         | {
-              types: { EIP712Domain: { name: string }[] };
+              types: EthereumSignTypedDataTypes;
+              primaryType: string;
               domain: { chainId?: unknown };
               message: unknown;
           }
         | undefined = requestType === 'ethereumSignTypedData' ? JSON.parse(message) : undefined;
+
+    // With EIP712Domain as the primary type the device signs the domain alone.
+    const signedMessage =
+        typedData?.primaryType === 'EIP712Domain' ? undefined : typedData?.message;
 
     // Connect's coin shortcut (uppercase) <-> Suite's network symbol (lowercase).
     const networkSymbol = coin?.toLowerCase() as NetworkSymbol;
@@ -162,8 +164,8 @@ export const SignMessageModal = ({
                             }
                             paddingType="small"
                         >
-                            <MessageText data-testid="@sign-message-modal/domain">
-                                {simplifyJSON(typedData.domain)}
+                            <MessageText $isTypedData data-testid="@sign-message-modal/domain">
+                                {formatTypedData(typedData.types, 'EIP712Domain', typedData.domain)}
                             </MessageText>
                         </Card>
                     )}
@@ -180,8 +182,17 @@ export const SignMessageModal = ({
                         }
                         paddingType="small"
                     >
-                        <MessageText data-testid="@sign-message-modal/message">
-                            {typedData ? simplifyJSON(typedData.message) : message}
+                        <MessageText
+                            $isTypedData={!!typedData}
+                            data-testid="@sign-message-modal/message"
+                        >
+                            {typedData
+                                ? formatTypedData(
+                                      typedData.types,
+                                      typedData.primaryType,
+                                      signedMessage,
+                                  )
+                                : message}
                         </MessageText>
                     </Card>
                 </Column>
