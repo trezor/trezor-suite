@@ -91,6 +91,10 @@ export const decodeHashSegment = (rawSegment?: string): string | undefined => {
         return undefined;
     }
 };
+// A watch-only account has no derivation path, so no network lists its type.
+const isWatchOnlyAccountType = (accountType: string): accountType is 'imported' =>
+    accountType === 'imported';
+
 type ValidateAccountRouteParamsParams = {
     symbol?: string;
     index?: string;
@@ -108,7 +112,7 @@ export const validateAccountRouteParams = ({
     if (!network) return;
 
     const accountType = rawAccountType || 'normal';
-    if (!isAccountOfNetwork(network, accountType)) return;
+    if (!isWatchOnlyAccountType(accountType) && !isAccountOfNetwork(network, accountType)) return;
 
     const accountIndex = parseInt(index, 10);
     if (Number.isNaN(accountIndex)) return;

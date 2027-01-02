@@ -92,7 +92,7 @@ describe('ExchangeTab', () => {
         const { getByText, queryByText } = await renderExchangeTab();
 
         expect(
-            getByText(getTranslation('tradingAtoms.error.portfolioTrackerTitle')),
+            getByText(getTranslation('tradingAtoms.error.watchOnlyWalletTitle')),
         ).toBeOnTheScreen();
         expect(queryByText('View-only wallet')).toBeNull();
     });

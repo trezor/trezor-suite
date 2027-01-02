@@ -35,4 +35,5 @@ export interface WalletSettings {
     areHomeAssetSmallBalancesShown: boolean;
     isHomeAssetTableNewBannerClosed: boolean;
     isHomeAssetTableFeedbackClosed: boolean;
+    areWatchOnlyAccountsEnabled: boolean;
 }

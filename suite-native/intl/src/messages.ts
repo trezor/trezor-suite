@@ -1539,6 +1539,11 @@ export const messages = {
                 description:
                     'Send and receive transactions on testnet networks. These assets are for testing only and have no value.',
             },
+            watchOnlyAccounts: {
+                title: 'Watch-only accounts',
+                description:
+                    'Track any address or public key in a watch-only wallet, next to your Trezor wallets. You can’t send from a watch-only account.',
+            },
             featureFeedback: {
                 title: 'Rate your {featureName} experience',
                 description:
@@ -2047,6 +2052,13 @@ export const messages = {
             title: 'Connect & unlock your Trezor to add new assets',
             description: 'You can’t add new assets while your Trezor is disconnected.',
         },
+        addAccountKindAlert: {
+            title: 'What do you want to add?',
+            description:
+                'A watch-only account tracks an address or public key that your Trezor doesn’t hold. You’ll find it in the watch-only wallet.',
+            trezorAccount: 'Trezor account',
+            watchOnlyAccount: 'Watch-only account',
+        },
         tronResources: {
             bandwidth: {
                 label: 'Bandwidth',
@@ -2340,7 +2352,7 @@ export const messages = {
             bootloader: 'Bootloader mode',
         },
         defaultHeader: 'Hi there!',
-        portfolioTrackerHeader: 'Portfolio Tracker',
+        watchOnlyWalletHeader: 'Watch-only wallet',
         wallet: {
             standard: 'Standard wallet',
             defaultPassphrase: 'Passphrase wallet #{index}',
@@ -2674,7 +2686,7 @@ export const messages = {
         stakingOperatedByProviders: 'Staking is operated by independent providers',
         portfolioTracker: {
             alert: {
-                title: 'Earn is disabled in the portfolio tracker',
+                watchOnlyWalletTitle: 'Earn is disabled in the watch-only wallet',
                 description: 'Connect your device for full functionality or use our desktop app.',
                 copyLabel: 'Tap to copy',
             },
@@ -3636,7 +3648,8 @@ export const messages = {
                     noAccountDescription: 'No accounts match your selected asset.',
                 },
                 portfolioTracker: {
-                    description: 'No account for this asset in Portfolio Tracker.',
+                    watchOnlyWalletDescription:
+                        'No account for this asset in the watch-only wallet.',
                 },
             },
             addressEmpty: {
@@ -4495,7 +4508,7 @@ export const messages = {
             serverOfflineDescription: 'Something went wrong. Try again in a moment.',
             serverOfflineRetry: 'Try again',
             tradingTypeDisabledTitle: '{tradingType} disabled',
-            portfolioTrackerTitle: 'Portfolio Tracker',
+            watchOnlyWalletTitle: 'Watch-only wallet',
             portfolioTrackerDescription:
                 'Sell & Swap are disabled. Connect your device to enable all features.',
             btcOnlyFirmwareTitle: 'Bitcoin-only firmware',

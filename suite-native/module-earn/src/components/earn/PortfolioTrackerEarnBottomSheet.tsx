@@ -48,7 +48,9 @@ export const PortfolioTrackerEarnBottomSheet = ({
                 <VStack spacing="sp16" alignItems="center">
                     <TitleHeader
                         titleVariant="headline-sm"
-                        title={<Translation id="earn.portfolioTracker.alert.title" />}
+                        title={
+                            <Translation id="earn.portfolioTracker.alert.watchOnlyWalletTitle" />
+                        }
                         subtitle={<Translation id="earn.portfolioTracker.alert.description" />}
                         textAlign="center"
                     />

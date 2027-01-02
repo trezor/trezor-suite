@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 
-import { PORTFOLIO_TRACKER_DEVICE_STATE } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import {
     type TokenDefinitionsRootState,
     selectFilterKnownTokens,
@@ -13,7 +13,10 @@ import { type TokenAddress, type TokenSymbol } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
-    selectAccountsByNetworkAndDeviceState,
+    addWatchOnlyAccountThunk,
+    getNextWatchOnlyAccountIndex,
+    selectWatchOnlyWalletAccounts,
+    selectWatchOnlyWalletThunk,
 } from '@suite-common/wallet-core';
 import { type AccountFormValues, useAccountLabelForm } from '@suite-native/accounts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -32,7 +35,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { getNextImportedAccountIndex, importAccountThunk } from '../accountsImportThunks';
 import { useShowImportError } from '../useShowImportError';
 import { AccountImportOverview } from './AccountImportOverview';
 import { AccountImportSummaryScreen } from './AccountImportSummaryScreen';
@@ -62,12 +64,12 @@ export const AccountImportConfirmFormScreen = ({
         selectFilterKnownTokens(state, symbol, accountInfo.tokens ?? []),
     );
 
-    const deviceNetworkAccounts = useSelector((state: AccountsRootState) =>
-        selectAccountsByNetworkAndDeviceState(state, PORTFOLIO_TRACKER_DEVICE_STATE, symbol),
+    const watchOnlyWalletAccounts = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectWatchOnlyWalletAccounts(state, symbol),
     );
 
     const nonEmptyTokens = knownTokens.filter(info => parseFloat(info.balance ?? '0') > 0);
-    const nextAccountIndex = getNextImportedAccountIndex(deviceNetworkAccounts);
+    const nextAccountIndex = getNextWatchOnlyAccountIndex(watchOnlyWalletAccounts);
     const defaultAccountLabel = `${getNetwork(symbol).name} #${nextAccountIndex + 1}`;
 
     const form = useAccountLabelForm(defaultAccountLabel);
@@ -79,12 +81,13 @@ export const AccountImportConfirmFormScreen = ({
     const handleImportAccount = handleSubmit(async ({ accountLabel }: AccountFormValues) => {
         try {
             await dispatch(
-                importAccountThunk({
+                addWatchOnlyAccountThunk({
                     accountInfo,
                     accountLabel,
                     symbol,
                 }),
             ).unwrap();
+            await dispatch(selectWatchOnlyWalletThunk());
 
             analytics.report({
                 type: events.assetsSyncEvent.name,

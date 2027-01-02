@@ -10,6 +10,7 @@ import { ToggleDeviceAuthenticityCheckCard } from '../components/ToggleDeviceAut
 import { ToggleFirmwareAuthenticityCheckCard } from '../components/ToggleFirmwareAuthenticityCheckCard';
 import { ToggleNetworkReserveCheckCard } from '../components/ToggleNetworkReserveCheckCard';
 import { ToggleTestnetsCard } from '../components/ToggleTestnetsCard';
+import { ToggleWatchOnlyAccountsCard } from '../components/ToggleWatchOnlyAccountsCard';
 
 export const SettingsAdvancedScreen = () => {
     const isNetworkReserveSettingsVisible = useSelector(selectIsNetworkReserveSettingsVisible);
@@ -25,6 +26,7 @@ export const SettingsAdvancedScreen = () => {
                 <ToggleFirmwareAuthenticityCheckCard />
                 <ToggleAddressDisplayCard />
                 <ToggleTestnetsCard />
+                <ToggleWatchOnlyAccountsCard />
                 {isNetworkReserveSettingsVisible && <ToggleNetworkReserveCheckCard />}
             </VStack>
         </Screen>

@@ -8,7 +8,11 @@ import {
     openDeferredModal,
 } from '@suite/modal';
 import { type RouterState } from '@suite/router';
-import { deviceActions } from '@suite-common/device';
+import {
+    PORTFOLIO_TRACKER_DEVICE_STATE,
+    deviceActions,
+    portfolioTrackerDevice,
+} from '@suite-common/device';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockGetIsWindowVisible, mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -20,6 +24,7 @@ import {
     type SendState,
     type SyncAccountsWithBlockchainThunkDeps,
     type TransactionsState,
+    accountsActions,
     accountsRefreshTimeReducer,
     blockchainActions,
     formDraftInitialState,
@@ -65,7 +70,7 @@ interface Args {
 type State = ModalRootState & {
     router: Pick<RouterState, 'app' | 'route'> & Partial<RouterState>;
     suite: Record<string, never>;
-    device: { selectedDevice: Partial<TrezorDevice> };
+    device: { selectedDevice: Partial<TrezorDevice>; devices?: TrezorDevice[] };
     window: { isVisible: boolean };
     wallet: {
         accounts: AccountsState;
@@ -260,6 +265,33 @@ describe('walletMiddleware', () => {
         expect(store.getState().wallet.send.precomposedTx).toBeUndefined();
         expect(store.getState().modal.context).toBe(MODAL_CONTEXT_NONE);
         await expect(decision).resolves.toBe(false);
+    });
+
+    it('forgets the watch-only wallet with its last account, not earlier', () => {
+        const mockWatchOnlyAccount = (descriptor: string) =>
+            mockWalletAccount({
+                symbol: asNetworkSymbol('eth'),
+                accountType: 'imported',
+                imported: true,
+                descriptor: asAccountDescriptor(descriptor),
+                deviceState: PORTFOLIO_TRACKER_DEVICE_STATE,
+            });
+        const firstAccount = mockWatchOnlyAccount('0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
+        const lastAccount = mockWatchOnlyAccount('0x9eA3721B5Bf3b64b4418c38B603154d2D597FAE3');
+        const store = mockStore({
+            ...getInitialState({ accounts: [firstAccount, lastAccount] }),
+            device: { selectedDevice: portfolioTrackerDevice, devices: [portfolioTrackerDevice] },
+        });
+
+        store.dispatch(accountsActions.removeAccount([firstAccount]));
+
+        expect(store.getActions().some(deviceActions.forgetDevice.match)).toBe(false);
+
+        store.dispatch(accountsActions.removeAccount([lastAccount]));
+
+        expect(store.getActions().filter(deviceActions.forgetDevice.match)).toEqual([
+            expect.objectContaining({ payload: { device: portfolioTrackerDevice } }),
+        ]);
     });
 
     describe('window visibility regain', () => {

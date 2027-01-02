@@ -83,7 +83,7 @@ export const DeviceItemContent = React.memo(
 
         const deviceHeader =
             (isPortfolioTrackerDevice
-                ? translate('deviceManager.portfolioTrackerHeader')
+                ? translate('deviceManager.watchOnlyWalletHeader')
                 : deviceItem?.label) ?? translate('deviceManager.defaultHeader');
 
         // todo: only makes sense device is already authorized (has state)

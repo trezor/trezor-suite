@@ -74,7 +74,7 @@ describe('SellTab', () => {
         const { getByText, queryByText } = await renderSellTab({});
 
         expect(
-            getByText(getTranslation('tradingAtoms.error.portfolioTrackerTitle')),
+            getByText(getTranslation('tradingAtoms.error.watchOnlyWalletTitle')),
         ).toBeOnTheScreen();
         expect(queryByText('View-only wallet')).toBeNull();
     });

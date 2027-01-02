@@ -72,6 +72,11 @@ export const closeHomeAssetTableFeedback = createAction(
     WALLET_SETTINGS.CLOSE_HOME_ASSET_TABLE_FEEDBACK,
 );
 
+export const setAreWatchOnlyAccountsEnabled = createAction(
+    WALLET_SETTINGS.SET_ARE_WATCH_ONLY_ACCOUNTS_ENABLED,
+    (areEnabled: boolean) => ({ payload: areEnabled }),
+);
+
 export const changeCoinVisibilityEvent = createAction(
     WALLET_SETTINGS.CHANGE_COIN_VISIBILITY,
     (payload: { symbol: NetworkSymbol; shouldBeVisible: boolean }) => ({ payload }),

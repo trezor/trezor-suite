@@ -10,7 +10,7 @@ const bitcoinFormattedAccountTypeMap: Record<AccountType, string | null> = {
     coinjoin: null,
     ledger: null,
     root: null,
-    imported: null,
+    imported: 'Watch-only',
     placeholder: null,
 };
 
@@ -22,7 +22,7 @@ const formattedAccountTypeMap: Record<AccountType, string | null> = {
     segwit: null,
     taproot: null,
     root: 'Root',
-    imported: null,
+    imported: 'Watch-only',
     placeholder: null,
 };
 

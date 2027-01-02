@@ -13,5 +13,23 @@ export const useAccountAlerts = () => {
             onPressPrimaryButton: hideAlert,
         });
 
-    return { showViewOnlyAddAccountAlert };
+    const showAddAccountKindAlert = ({
+        onAddTrezorAccount,
+        onAddWatchOnlyAccount,
+    }: {
+        onAddTrezorAccount: () => void;
+        onAddWatchOnlyAccount: () => void;
+    }) =>
+        showAlert({
+            title: translate('moduleAccounts.addAccountKindAlert.title'),
+            description: translate('moduleAccounts.addAccountKindAlert.description'),
+            primaryButtonTitle: translate('moduleAccounts.addAccountKindAlert.trezorAccount'),
+            onPressPrimaryButton: onAddTrezorAccount,
+            secondaryButtonTitle: translate('moduleAccounts.addAccountKindAlert.watchOnlyAccount'),
+            onPressSecondaryButton: onAddWatchOnlyAccount,
+            isClosableByOutsidePress: true,
+            testID: '@accounts/add-account-kind-alert',
+        });
+
+    return { showViewOnlyAddAccountAlert, showAddAccountKindAlert };
 };

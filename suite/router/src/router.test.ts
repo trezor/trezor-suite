@@ -221,6 +221,14 @@ describe('router', () => {
                     accountType: 'legacy',
                 },
             });
+            expect(getAppWithParams({ pathname: '/accounts', hash: '#/eth/2/imported' })).toEqual({
+                ...resp,
+                params: {
+                    symbol: 'eth',
+                    accountIndex: 2,
+                    accountType: 'imported',
+                },
+            });
             expect(getAppWithParams({ pathname: '/accounts', hash: '#/btc/NaN' })).toEqual({
                 ...resp,
                 params: undefined,

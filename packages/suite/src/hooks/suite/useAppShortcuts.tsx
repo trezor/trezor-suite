@@ -15,7 +15,11 @@ import {
 import { selectAutodetectTheme, selectTheme, suiteSettingsActions } from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
 import { useDiscreetMode } from '@suite-common/discreet-mode';
-import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
+import {
+    selectAllAccountsToList,
+    selectIsWatchOnlyAccountTheOnlyOneToAdd,
+    startDiscoveryThunk,
+} from '@suite-common/wallet-core';
 import { KEYBOARD_CODE } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
@@ -41,6 +45,7 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
 
 export const useAppShortcuts = () => {
     const selectedDevice = useSelector(selectSelectedDevice);
+    const isWatchOnlyAccountTheOnlyOneToAdd = useSelector(selectIsWatchOnlyAccountTheOnlyOneToAdd);
     const { desktopApi, dispatch } = useServices(injectDispatch, injectDesktopApi);
 
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
@@ -134,7 +139,13 @@ export const useAppShortcuts = () => {
         // press ALT + A to add a new account
         if (altOnly && e.code === KEYBOARD_CODE.KEY_A && selectedDevice) {
             e.preventDefault();
-            dispatch(openModal({ type: 'add-account', device: selectedDevice }));
+            dispatch(
+                openModal(
+                    isWatchOnlyAccountTheOnlyOneToAdd
+                        ? { type: 'add-watch-only-account' }
+                        : { type: 'add-account', device: selectedDevice },
+                ),
+            );
         }
 
         // press ALT + T to toggle dark/light theme

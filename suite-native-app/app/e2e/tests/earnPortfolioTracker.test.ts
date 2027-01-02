@@ -22,7 +22,9 @@ describe('Earn with an imported account [@noDevice @androidOnly]', () => {
         await scrollUntilVisible(solana);
         await solana.tap();
 
-        const notice = element(by.text(getTranslation('earn.portfolioTracker.alert.title')));
+        const notice = element(
+            by.text(getTranslation('earn.portfolioTracker.alert.watchOnlyWalletTitle')),
+        );
         await waitForVisible(notice);
         await element(by.text(getTranslation('generic.buttons.gotIt'))).tap();
 

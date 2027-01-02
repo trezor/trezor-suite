@@ -4,6 +4,7 @@ import { Translation } from '@suite/intl';
 import { selectRouterParams } from '@suite/router';
 import { type WalletParams } from '@suite/router';
 import { getTradingPrefilledFromAccountData } from '@suite-common/trading';
+import { isWatchOnlyAccount } from '@suite-common/wallet-utils';
 import { Row } from '@trezor/components';
 import { ButtonGroup } from '@trezor/components/src/components/buttons/ButtonGroup/ButtonGroup';
 import { ArrowDownIcon, ArrowUpIcon } from '@trezor/icons';
@@ -24,14 +25,15 @@ export const HeaderActions = () => {
 
     const { account } = selectedAccount;
     const accountType = account?.accountType || routerParams?.accountType || '';
-    const isTradingAvailable = !['coinjoin'].includes(accountType);
+    const isWatchOnly = !!account && isWatchOnlyAccount(account);
+    const isTradingAvailable = !isWatchOnly && !['coinjoin'].includes(accountType);
     const isAccountLoading = selectedAccount.status === 'loading';
     const isDeviceConnected = device?.connected && device?.available;
     const accountPrefill = account ? getTradingPrefilledFromAccountData(account) : undefined;
 
     return (
         <Row gap={12} alignItems="center">
-            <HeaderDropdown isDisabled={isAccountLoading} showSignVerify />
+            <HeaderDropdown isDisabled={isAccountLoading} showSignVerify={!isWatchOnly} />
 
             {isTradingAvailable && (
                 <TradeActions
@@ -64,19 +66,21 @@ export const HeaderActions = () => {
                         <Translation id="TR_NAV_RECEIVE" />
                     </HeaderActionButton>
 
-                    <HeaderActionButton
-                        key="wallet-send"
-                        icon={ArrowUpIcon}
-                        onClick={() => {
-                            goToWithAnalytics({
-                                routeName: 'wallet-send',
-                                preserveParams: true,
-                            });
-                        }}
-                        data-testid="@wallet/menu/wallet-send"
-                    >
-                        <Translation id="TR_NAV_SEND" />
-                    </HeaderActionButton>
+                    {isWatchOnly ? null : (
+                        <HeaderActionButton
+                            key="wallet-send"
+                            icon={ArrowUpIcon}
+                            onClick={() => {
+                                goToWithAnalytics({
+                                    routeName: 'wallet-send',
+                                    preserveParams: true,
+                                });
+                            }}
+                            data-testid="@wallet/menu/wallet-send"
+                        >
+                            <Translation id="TR_NAV_SEND" />
+                        </HeaderActionButton>
+                    )}
                 </ButtonGroup>
             </AppNavigationTooltip>
         </Row>

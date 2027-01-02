@@ -10,7 +10,7 @@ import {
 import { selectIsRegionRestricted } from '@suite/regions';
 import { type Route, isTradingRoute, selectRouteName, suiteRoutes } from '@suite/router';
 import { selectIsAppsEmbeddingAvailable } from '@suite-app/apps-embedding-demo';
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import { selectHasBitcoinOnlyFirmware, selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { selectHasUnseenTransactionNotifications } from '@suite-common/toast-notifications';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -48,6 +48,7 @@ export const Navigation = ({ children }: NavigationProps) => {
 
     const isHomeTableActive = useIsAssetFirstHome();
     const isBtcOnly = useSelector(selectHasBitcoinOnlyFirmware);
+    const isWatchOnlyWallet = useSelector(selectIsPortfolioTrackerDevice);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAppsEmbeddingAvailable = useSelector(selectIsAppsEmbeddingAvailable);
 
@@ -161,7 +162,7 @@ export const Navigation = ({ children }: NavigationProps) => {
                     routes: [startRoute],
                     shortcut: ['MOD', 'ALT', 'KEY_0'],
                 },
-                ...(!isBtcOnly && !isRegionRestricted
+                ...(!isBtcOnly && !isRegionRestricted && !isWatchOnlyWallet
                     ? [
                           {
                               nameId: 'TR_TRADING_SWAP',
@@ -175,7 +176,7 @@ export const Navigation = ({ children }: NavigationProps) => {
                           } as NavigationItemProps,
                       ]
                     : []),
-                ...(!isBtcOnly
+                ...(!isBtcOnly && !isWatchOnlyWallet
                     ? [
                           {
                               nameId: 'TR_EARN',
@@ -217,6 +218,7 @@ export const Navigation = ({ children }: NavigationProps) => {
                 startRoute,
                 isBtcOnly,
                 isRegionRestricted,
+                isWatchOnlyWallet,
                 isAppsEmbeddingAvailable,
                 isTradingOpen,
                 handleSwapNavigation,

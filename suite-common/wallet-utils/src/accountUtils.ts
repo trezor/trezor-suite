@@ -78,6 +78,12 @@ export const isAccountFailed = (account: Account): account is FailedAccount => !
 export const isAccountDiscoverable = ({ accountType }: Account) =>
     accountType !== 'imported' && accountType !== 'placeholder' && accountType !== 'coinjoin';
 
+/** Added by its address or public key: the app can read it, but no Trezor holds its key. */
+export const isWatchOnlyAccount = ({
+    accountType,
+    imported,
+}: Pick<Account, 'accountType' | 'imported'>) => imported === true || accountType === 'imported';
+
 export const shouldSkipFirstAccountIndex = (networkType: NetworkType, accountType: AccountType) =>
     (networkType === 'ethereum' || networkType === 'tron') && accountType === 'ledger';
 
@@ -169,6 +175,8 @@ type getAccountTypeNameProps = {
 
 export const getAccountTypeName = ({ path, accountType, networkType }: getAccountTypeNameProps) => {
     if (!networkType) return null;
+
+    if (accountType === 'imported') return 'TR_ACCOUNT_TYPE_WATCH_ONLY';
 
     if (networkType !== 'bitcoin') {
         switch (accountType) {

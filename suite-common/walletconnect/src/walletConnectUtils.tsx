@@ -1,5 +1,6 @@
 import { getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
+import { isWatchOnlyAccount } from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -13,10 +14,11 @@ export const isWalletConnectSupportedNetwork = (symbol: NetworkSymbol) =>
 
 /**
  * Coinjoin accounts stay out, as they do in the Connect popup account picker: the bitcoin adapter
- * spends without the coinjoin coin selection.
+ * spends without the coinjoin coin selection. Watch-only accounts stay out because no Trezor
+ * holds their key, so nothing an app asks of them could be signed.
  */
 export const isWalletConnectSupportedAccount = (account: Account): boolean =>
-    account.backendType !== 'coinjoin';
+    account.backendType !== 'coinjoin' && !isWatchOnlyAccount(account);
 
 export const getSessionNetworks = (session: WalletConnectSession) => {
     const networks: PendingConnectionProposalNetwork[] = [];

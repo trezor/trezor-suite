@@ -8,7 +8,7 @@ export type PortfolioTrackerInfoProps = {
 
 export const PortfolioTrackerInfo = ({ testID }: PortfolioTrackerInfoProps) => (
     <InfoCard
-        title={<Translation id="tradingAtoms.error.portfolioTrackerTitle" />}
+        title={<Translation id="tradingAtoms.error.watchOnlyWalletTitle" />}
         description={<Translation id="tradingAtoms.error.portfolioTrackerDescription" />}
         testID={testID}
     />

@@ -48,6 +48,9 @@ export type UserContextPayload =
           onConfirm?: () => void;
       }
     | {
+          type: 'add-watch-only-account';
+      }
+    | {
           type: 'device-background-gallery';
       }
     | {

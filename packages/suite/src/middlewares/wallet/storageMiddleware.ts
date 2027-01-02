@@ -63,8 +63,10 @@ import {
     selectAccountsByDeviceState,
     selectHistoricFiatRates,
     selectIsDeviceAutoEjectEnabled,
+    selectWatchOnlyWallet,
     setAddressDisplayType,
     setAreHomeAssetSmallBalancesShown,
+    setAreWatchOnlyAccountsEnabled,
     setAutoEjectEnabled,
     setBaseCurrency,
     setBitcoinAmountUnits,
@@ -487,6 +489,15 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
         api.dispatch(storageActions.forgetDeviceThunk(action.payload.device));
     }
 
+    if (deviceActions.createDeviceInstance.match(action)) {
+        // No Trezor ever connects to bring the watch-only wallet back, so it is kept from the start.
+        const watchOnlyWallet = selectWatchOnlyWallet(api.getState());
+
+        if (watchOnlyWallet && action.payload.device.id === watchOnlyWallet.id) {
+            api.dispatch(storageActions.rememberDeviceThunk(watchOnlyWallet));
+        }
+    }
+
     if (tokenDefinitionsActions.setTokenStatus.match(action)) {
         api.dispatch(
             storageActions.saveTokenManagementThunk(
@@ -578,6 +589,7 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
             setAreHomeAssetSmallBalancesShown,
             closeHomeAssetTableNewBanner,
             closeHomeAssetTableFeedback,
+            setAreWatchOnlyAccountsEnabled,
             setSuspiciousTransactionsFilter,
         )(action)
     ) {

@@ -7,7 +7,7 @@ import { Translation } from '@suite/intl';
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { isUtxoBased } from '@suite-common/wallet-utils';
+import { isUtxoBased, isWatchOnlyAccount } from '@suite-common/wallet-utils';
 import { Box, Button, Column, Grid, Row, Text, Tooltip, useMediaQuery } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CopyIcon, ShareNetworkIcon, ShieldCheckIcon } from '@trezor/icons';
@@ -153,20 +153,22 @@ export const AddressCardDetail = ({
                                 </Button>
                             </Tooltip>
                         )}
-                        <Tooltip content={receiveDisabledReason} isActive={isReceiveDisabled}>
-                            <Button
-                                size="large"
-                                intent="neutral"
-                                priority="secondary"
-                                iconLeft={ShieldCheckIcon}
-                                isDisabled={disabled || isReceiveDisabled || isVerifyDisabled}
-                                isLoading={isVerifyLoading}
-                                data-testid="@wallet/receive/verify-address-button"
-                                onClick={() => onVerify(item.path)}
-                            >
-                                <Translation id="TR_VERIFY" />
-                            </Button>
-                        </Tooltip>
+                        {!isWatchOnlyAccount(account) && (
+                            <Tooltip content={receiveDisabledReason} isActive={isReceiveDisabled}>
+                                <Button
+                                    size="large"
+                                    intent="neutral"
+                                    priority="secondary"
+                                    iconLeft={ShieldCheckIcon}
+                                    isDisabled={disabled || isReceiveDisabled || isVerifyDisabled}
+                                    isLoading={isVerifyLoading}
+                                    data-testid="@wallet/receive/verify-address-button"
+                                    onClick={() => onVerify(item.path)}
+                                >
+                                    <Translation id="TR_VERIFY" />
+                                </Button>
+                            </Tooltip>
+                        )}
                     </Row>
                 </Column>
                 <Box aspectRatio="1" width={qrCodeSize} maxWidth="100%">

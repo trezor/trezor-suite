@@ -13,6 +13,7 @@ import { lazyComponentByName } from '@trezor/lazy-loading';
 import { ActivateAssetsModal } from './ActivateAssetsModal';
 import { TransactionReviewModal } from '../TransactionReviewModal/TransactionReviewModal';
 import { AddAccountModal } from './AddAccountModal/AddAccountModal';
+import { AddWatchOnlyAccountModal } from './AddAccountModal/AddWatchOnlyAccountModal';
 import { QrScannerModal } from './QrScannerModal/QrScannerModal';
 
 /**
@@ -261,4 +262,10 @@ export const { LazyComponent: WipeDeviceSuccessModal } = lazyComponentByName(
 );
 
 /** Eager, for the reason given above; exported by name like every modal here. */
-export { ActivateAssetsModal, AddAccountModal, QrScannerModal, TransactionReviewModal };
+export {
+    ActivateAssetsModal,
+    AddAccountModal,
+    AddWatchOnlyAccountModal,
+    QrScannerModal,
+    TransactionReviewModal,
+};
