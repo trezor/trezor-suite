@@ -262,6 +262,7 @@ export const connectPopupVerifyAddressThunk = createThunk<
         }),
     );
 
+    let validatedStatus: 'valid' | 'failed';
     try {
         // @ts-expect-error: method is dynamic
         const res = await TrezorConnect[call.method]({
@@ -276,30 +277,25 @@ export const connectPopupVerifyAddressThunk = createThunk<
             chunked: false,
             callId: call.callId,
         });
-        const validatedStatus = res.success ? 'valid' : 'failed';
-        dispatch(
-            connectPopupActions.confirmAddresses({
-                exported: call.exported,
-                addresses: call.addresses.map((address, i) => ({
-                    ...address,
-                    loading: false,
-                    validated: i === index ? validatedStatus : address.validated,
-                })),
-            }),
-        );
-    } catch (error) {
-        console.error('connectPopupVerifyAddressThunk', error);
-        dispatch(
-            connectPopupActions.confirmAddresses({
-                exported: call.exported,
-                addresses: call.addresses.map((address, i) => ({
-                    ...address,
-                    loading: false,
-                    validated: i === index ? 'failed' : address.validated,
-                })),
-            }),
-        );
+        validatedStatus = res.success ? 'valid' : 'failed';
+    } catch {
+        validatedStatus = 'failed';
     }
+
+    // A cancelled export may already have sent its callback or been replaced by another export.
+    const current = selectConnectPopupCall(getState());
+    if (current?.state !== 'address-confirmation' || current.callId !== call.callId) return;
+
+    dispatch(
+        connectPopupActions.confirmAddresses({
+            exported: current.exported,
+            addresses: current.addresses.map((address, i) => ({
+                ...address,
+                loading: false,
+                validated: i === index ? validatedStatus : address.validated,
+            })),
+        }),
+    );
 });
 
 // Resolves what a picker row actually exports, given the picker's mode:

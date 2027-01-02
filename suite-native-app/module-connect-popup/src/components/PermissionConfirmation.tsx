@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useNavigation } from '@react-navigation/native';
-
 import {
     canRememberPermissions,
     connectPopupActions,
@@ -22,6 +20,7 @@ import {
     VStack,
 } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { ERRORS } from '@trezor/connect-common/src/constants';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -30,7 +29,6 @@ import { ConnectAppIcon } from '../components/ConnectAppIcon';
 
 export const PermissionConfirmation = () => {
     const { dispatch } = useServices(injectDispatch);
-    const navigation = useNavigation();
     const popupCall = useSelector(selectConnectPopupCall);
 
     const [isRemembered, setIsRemembered] = useState(false);
@@ -59,9 +57,7 @@ export const PermissionConfirmation = () => {
         dispatch(connectPopupActions.approvePermissions());
     };
     const onClose = () => {
-        if (navigation.canGoBack()) {
-            navigation.goBack();
-        }
+        dispatch(connectPopupActions.rejectPermissions(ERRORS.TypedError('Method_Cancel')));
     };
 
     return (

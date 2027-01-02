@@ -107,7 +107,9 @@ export const prepareConnectPopupReducer = createReducerWithExtraDeps(
             .addCase(connectPopupActions.rejectPermissions, (state, { payload }) => {
                 if (
                     state.activeCall?.state === 'permission-request' ||
-                    state.activeCall?.state === 'tx-simulation'
+                    state.activeCall?.state === 'tx-simulation' ||
+                    (state.activeCall?.state === 'address-confirmation' &&
+                        !state.activeCall.exported)
                 ) {
                     getPermissionDeferred()?.reject(payload);
                     state.activeCall = {

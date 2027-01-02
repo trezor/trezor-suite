@@ -22,7 +22,8 @@ import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Box } from '@suite-native/atoms';
 import { DeviceManager } from '@suite-native/device-manager';
 import { Translation } from '@suite-native/intl';
-import { Screen } from '@suite-native/navigation';
+import { Screen, useOnNavigationRemove } from '@suite-native/navigation';
+import { ERRORS } from '@trezor/connect-common/src/constants';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -51,6 +52,17 @@ export const ConnectPopupScreen = () => {
     >();
 
     useFinishFailedCallOnRemove();
+    useOnNavigationRemove({
+        // Close and Cancel have already rejected the call when they leave the screen, so it is
+        // answered once.
+        isEnabled:
+            popupCall?.state === 'permission-request' ||
+            popupCall?.state === 'tx-simulation' ||
+            (popupCall?.state === 'address-confirmation' && !popupCall.exported),
+        onRemoveAttempt: () => {
+            dispatch(connectPopupActions.rejectPermissions(ERRORS.TypedError('Method_Cancel')));
+        },
+    });
 
     useEffect(() => {
         // Reset the popup call when the screen is mounted
