@@ -175,6 +175,40 @@ describe('watchTradeThunk', () => {
         });
     });
 
+    it('keeps the account a buy was made with when another account watches it', async () => {
+        const selectedAccountKey = 'keyOfTheAccountTheBuyWasMadeWith' as Account['key'];
+        const trade = {
+            date: dateISO,
+            key: 'tradeKey',
+            tradeType: 'buy',
+            data: {
+                status: 'LOGIN_REQUEST',
+                paymentId: 'tradeKey',
+            },
+            selectedAccountKey,
+        } as TradingTransactionBuy;
+
+        const store = getStore({
+            trades: [trade],
+        });
+
+        tradeApi.watchTrade = () => Promise.resolve({ status: 'SUCCESS' } as any);
+
+        await store.dispatch(
+            watchTradeThunk({
+                account,
+                trade,
+                refreshCount,
+            }),
+        );
+
+        const actions = store.getActions();
+        const saveTradeAction = actions.find(action => action.type === '@trading/saveTrade');
+
+        expect(account.key).not.toBe(selectedAccountKey);
+        expect(saveTradeAction?.payload).toMatchObject({ selectedAccountKey });
+    });
+
     it('should clear a previously persisted error once watchTrade succeeds', async () => {
         const trade = {
             date: dateISO,

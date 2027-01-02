@@ -122,7 +122,7 @@ export const watchTradeThunk = createThunk<void, WatchTradeThunk, { state: Watch
                         key: data.tradeData.paymentId,
                         data: data.tradeData,
                         receiveAccountKey: trade.receiveAccountKey,
-                        selectedAccountKey: account.key,
+                        selectedAccountKey: trade.selectedAccountKey ?? account.key,
                     }),
                 );
 
