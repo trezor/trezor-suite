@@ -16,11 +16,7 @@ export function TxSimulationHeader({ account, children }: TxSimulationHeaderProp
             {account && (
                 <Row gap={4}>
                     <TokenIcon size={16} networkSymbol={account.symbol} />
-                    <AccountLabel
-                        account={account}
-                        showAccountTypeBadge
-                        accountTypeBadgeSize="small"
-                    />
+                    <AccountLabel account={account} showAccountTypeBadge />
                 </Row>
             )}
             {children}

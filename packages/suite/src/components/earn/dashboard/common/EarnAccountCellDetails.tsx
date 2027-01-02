@@ -49,7 +49,6 @@ export const EarnAccountCellDetails = ({
             <AccountLabel
                 account={account}
                 showAccountTypeBadge
-                accountTypeBadgeSize="small"
                 intent="neutral"
                 priority="primary"
                 typographyStyle="body-sm-strong"

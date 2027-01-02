@@ -1,5 +1,5 @@
 import { type Account } from '@suite-common/wallet-types';
-import { type BadgeSize, type FlexProps, Row, Text, type TextProps } from '@trezor/components';
+import { type FlexProps, Row, Text, type TextProps } from '@trezor/components';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { AccountTypeBadge } from '../AccountTypeBadge';
@@ -7,7 +7,6 @@ import { useAccountLabel } from './useAccountLabel';
 
 type AccountLabelProps = {
     showAccountTypeBadge?: boolean;
-    accountTypeBadgeSize?: BadgeSize;
     // Defensive programming to prevent passing 'accountLabel' by mistake.
     // Labeling shall be solved (selected for) only here!
     account: Omit<Account, 'accountLabel'>;
@@ -21,7 +20,6 @@ type AccountLabelProps = {
 
 export const AccountLabel = ({
     showAccountTypeBadge,
-    accountTypeBadgeSize = 'medium',
     account,
     typographyStyle,
     intent,
@@ -49,7 +47,7 @@ export const AccountLabel = ({
             {showAccountTypeBadge && (
                 <AccountTypeBadge
                     accountType={accountType}
-                    size={accountTypeBadgeSize}
+                    size="small"
                     path={path}
                     networkType={networkType}
                 />

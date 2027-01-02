@@ -4,7 +4,7 @@ import { selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { isSelectedDevice } from '@suite-common/suite-utils';
 import { type Account as WalletAccount } from '@suite-common/wallet-types';
 import { findAccountDevice } from '@suite-common/wallet-utils';
-import { type BadgeProps, type FlexProps, Row, Text } from '@trezor/components';
+import { type FlexProps, Row, Text } from '@trezor/components';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { AccountLabel } from './AccountLabel';
@@ -12,16 +12,12 @@ import { WalletLabeling } from './WalletLabeling';
 
 type AccountLabelingProps = {
     account: WalletAccount | WalletAccount[];
-    accountTypeBadgeSize?: BadgeProps['size'];
-    showAccountTypeBadge?: boolean;
     accountLabelRowProps?: Omit<FlexProps, 'children'>;
     typographyStyle?: TypographyStyle;
 };
 
 export const AccountLabeling = ({
     account,
-    accountTypeBadgeSize,
-    showAccountTypeBadge,
     accountLabelRowProps,
     typographyStyle,
 }: AccountLabelingProps) => {
@@ -39,8 +35,7 @@ export const AccountLabeling = ({
     const accountLabel = (
         <AccountLabel
             account={firstAccount}
-            showAccountTypeBadge={showAccountTypeBadge}
-            accountTypeBadgeSize={accountTypeBadgeSize}
+            showAccountTypeBadge
             rowProps={accountLabelRowProps}
             typographyStyle={typographyStyle}
         />

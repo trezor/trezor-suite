@@ -49,13 +49,7 @@ export const EarnPositionCard = ({
                         />
                     }
                     primaryContent={label}
-                    secondaryContent={
-                        <AccountLabel
-                            account={account}
-                            showAccountTypeBadge
-                            accountTypeBadgeSize="small"
-                        />
-                    }
+                    secondaryContent={<AccountLabel account={account} showAccountTypeBadge />}
                     badge={badges}
                 />
                 <AssetItemBalance

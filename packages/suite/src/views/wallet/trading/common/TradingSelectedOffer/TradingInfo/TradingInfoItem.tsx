@@ -84,11 +84,7 @@ export const TradingInfoItem = ({
                             )}
                             {!isExternalAddress && account && (
                                 <Text maxWidth={200} as="div">
-                                    <AccountLabel
-                                        account={account}
-                                        showAccountTypeBadge
-                                        accountTypeBadgeSize="small"
-                                    />
+                                    <AccountLabel account={account} showAccountTypeBadge />
                                 </Text>
                             )}
                         </Row>

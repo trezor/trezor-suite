@@ -44,7 +44,6 @@ export const EarnAccountPageHeader = ({
         <AccountLabel
             account={account}
             showAccountTypeBadge
-            accountTypeBadgeSize="small"
             intent="neutral"
             priority="secondary"
             typographyStyle="body-sm"

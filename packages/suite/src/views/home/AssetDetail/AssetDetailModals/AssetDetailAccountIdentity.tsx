@@ -21,11 +21,7 @@ export const AssetDetailAccountIdentity = ({
             <TokenIcon networkSymbol={account.symbol} size={24} />
             <Column overflow="hidden" alignItems="flex-start">
                 <Text typographyStyle="body-md" as="div" maxWidth="100%">
-                    <AccountLabel
-                        account={account}
-                        accountTypeBadgeSize="small"
-                        showAccountTypeBadge
-                    />
+                    <AccountLabel account={account} showAccountTypeBadge />
                 </Text>
                 {address !== undefined && (
                     <Address
