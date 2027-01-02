@@ -149,7 +149,7 @@ export const tradingMiddleware =
                 api.dispatch(tradingSellActions.saveTransactionId(undefined));
                 if (prefilledFromAccount.key) {
                     api.dispatch(tradingSellActions.setTradingAccountKey(prefilledFromAccount.key));
-                } else {
+                } else if (getTradingSectionByRouteName(selectRouteName(prevState)) !== 'sell') {
                     // When switching from buy tab, carry over the buy account key
                     const buyAccountKey = selectTradingAccountKeyByTradeType(
                         stateAfterReset,

@@ -36,9 +36,10 @@ type ComposeSellFormParams = {
 };
 
 const composeSellForm = async ({ store, dispatch, inputs }: ComposeSellFormParams) => {
+    const formState = getSellFormComposeFormState(inputs);
     const result = await dispatch(
         composeSendFormTransactionFeeLevelsThunk({
-            formState: getSellFormComposeFormState(inputs),
+            formState,
             composeContext: getSellFormComposeContext(inputs),
         }),
     );
@@ -54,7 +55,7 @@ const composeSellForm = async ({ store, dispatch, inputs }: ComposeSellFormParam
         dispatch(sellFormActions.maxAmountComposed({ amount: composeResult.maxAmount }));
     }
 
-    return composeResult;
+    return { ...composeResult, formState };
 };
 
 export const useSellFormCompose = () => {
@@ -86,6 +87,8 @@ export const useSellFormCompose = () => {
 
     return {
         composed: isPlaceholderData ? undefined : data?.composed,
+        // TEMPORARY: The current confirm screen takes the estimate address from the saved form values. Remove with #36652.
+        formState: isPlaceholderData ? undefined : data?.formState,
         error: data?.error,
         hasFailed: !!data?.hasFailed,
         isComposing: isFetching,

@@ -89,12 +89,12 @@ afterEach(() => {
 });
 
 describe(changeSellFormAssetThunk.typePrefix, () => {
-    it('sells from the account of the picked asset', async () => {
+    it('changes the asset before the account so that the form keeps its inputs', async () => {
         const actions = await runChangeAsset(tetherAsset);
 
         expect(actions).toEqual([
-            tradingSellActions.setTradingAccountKey(tetherAccount.key),
             tetherAssetChange,
+            tradingSellActions.setTradingAccountKey(tetherAccount.key),
         ]);
     });
 

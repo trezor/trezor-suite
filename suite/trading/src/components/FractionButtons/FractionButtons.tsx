@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 
-import { Translation } from '@suite/intl';
+import { Translation, type TranslationKey } from '@suite/intl';
+import { type TradingFractionButton } from '@suite-common/trading';
 import { Row, TextButton } from '@trezor/components';
 
 import { FORM_SECTION_COMPONENT } from '../FormSection/FormSection';
@@ -19,13 +20,11 @@ const FRACTION_BUTTONS = [
     { id: '25%', translationId: 'TR_FRACTION_BUTTONS_25_PERCENT' },
     { id: '50%', translationId: 'TR_FRACTION_BUTTONS_50_PERCENT' },
     { id: 'max', translationId: 'TR_FRACTION_BUTTONS_MAX' },
-] as const;
-
-type FractionButton = (typeof FRACTION_BUTTONS)[number]['id'];
+] as const satisfies readonly { id: TradingFractionButton; translationId: TranslationKey }[];
 
 type FractionButtonsProps = {
     isBalanceZero: boolean;
-    onSelect: (button: FractionButton) => void;
+    onSelect: (button: TradingFractionButton) => void;
 };
 
 export const FractionButtons = ({ isBalanceZero, onSelect }: FractionButtonsProps) => (

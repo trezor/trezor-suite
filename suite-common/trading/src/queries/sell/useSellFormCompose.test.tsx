@@ -236,7 +236,7 @@ const renderCompose = (initialAccount: Account = btcAccount) => {
         applyMax: () =>
             dispatch(
                 sellFormActions.opened(),
-                sellFormActions.fractionApplied({ amount: '', isMax: true }),
+                sellFormActions.fractionApplied({ amount: '', fractionButton: 'max' }),
             ),
         refetchQuotes: () =>
             act(() =>

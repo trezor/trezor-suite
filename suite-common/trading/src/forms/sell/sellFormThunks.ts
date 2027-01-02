@@ -56,7 +56,6 @@ export const changeSellFormAssetThunk = createThunk<
         );
     }
 
-    dispatch(tradingSellActions.setTradingAccountKey(accountKey));
     // TODO: share the decimals and the amount unit change with the swap form once it is rebuilt.
     dispatch(
         sellFormActions.assetChanged({
@@ -77,6 +76,7 @@ export const changeSellFormAssetThunk = createThunk<
                       },
         }),
     );
+    dispatch(tradingSellActions.setTradingAccountKey(accountKey));
 });
 
 export type OpenSellFormThunkState = TradingFormAccountRootState;
