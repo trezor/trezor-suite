@@ -23,7 +23,7 @@ export const StakingBanner = ({ account }: StakingBannerProps) => {
     const reportYieldNavigation = useReportYieldNavigation();
     const routeName = useSelector(selectRouteName);
     const accounts = useMemo(() => [account] as const, [account]);
-    const { kind, earnEthApy, close } = useStakingBanner(accounts);
+    const { kind, canStake, earnEthApy, close } = useStakingBanner(accounts);
 
     if (routeName !== 'wallet-index' || kind === undefined) {
         return null;
@@ -42,6 +42,7 @@ export const StakingBanner = ({ account }: StakingBannerProps) => {
             <EarnEthBannerView
                 networkSymbol={account.symbol}
                 apy={earnEthApy}
+                canStake={canStake}
                 onExplore={() => {
                     dispatch(gotoThunk({ routeName: 'suite-earn' }));
                     reportBannerAction('continue');

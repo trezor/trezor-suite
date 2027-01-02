@@ -21,7 +21,7 @@ export const AssetDetailAccountsStakingBanner = ({
     const { dispatch } = useServices(injectDispatch);
     const reportStakingNavigation = useReportStakingNavigation();
     const reportYieldNavigation = useReportYieldNavigation();
-    const { kind, earnEthApy, close } = useStakingBanner(accounts);
+    const { kind, canStake, earnEthApy, close } = useStakingBanner(accounts);
     const networkSymbol = accounts[0].symbol;
 
     const goToEarn = () => dispatch(gotoThunk({ routeName: 'suite-earn' }));
@@ -43,6 +43,7 @@ export const AssetDetailAccountsStakingBanner = ({
             <EarnEthBannerView
                 networkSymbol={networkSymbol}
                 apy={earnEthApy}
+                canStake={canStake}
                 onExplore={() => {
                     goToEarn();
                     reportBannerAction('continue');

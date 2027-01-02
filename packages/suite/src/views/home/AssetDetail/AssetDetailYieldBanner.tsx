@@ -9,6 +9,7 @@ import {
     selectListedWalletAssetTokenSymbol,
 } from '@suite-common/assets';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
+import { selectStakeableStakingProductDescriptorBySymbol } from '@suite-common/earn-staking';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
@@ -38,7 +39,13 @@ export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps
     const tokenDecimals = useSelector(state =>
         selectListedWalletAssetTokenDecimals(state, assetKey),
     );
-    const bannerKey = `${networkSymbol}-${contractAddress?.toLowerCase()}`;
+    const isOfferedByStakingBanner = useSelector(
+        state =>
+            networkSymbol !== undefined &&
+            contractAddress === undefined &&
+            selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null,
+    );
+    const bannerKey = `${networkSymbol}-${contractAddress?.toLowerCase() ?? 'native'}`;
     const isBannerClosed = useSelector(state => selectIsTokenYieldBannerClosed(state, bannerKey));
     const apy = useYieldVaultApy({
         symbol: networkSymbol,
@@ -49,7 +56,7 @@ export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps
 
     if (
         networkSymbol === undefined ||
-        contractAddress === undefined ||
+        isOfferedByStakingBanner ||
         isBannerClosed ||
         apy === null ||
         !isApyAvailable(apy)

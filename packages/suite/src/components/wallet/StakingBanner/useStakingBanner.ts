@@ -45,7 +45,7 @@ export const useStakingBanner = (accounts: StakingBannerAccounts) => {
         accounts.every(({ key }) => selectIsStakingAccountActive(state, key)),
     );
     // Testnets have a product of their own, so Hoodi and devnet keep their promo as before.
-    const hasStakeableProduct = useSelector(
+    const canStake = useSelector(
         state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol) !== null,
     );
 
@@ -64,14 +64,16 @@ export const useStakingBanner = (accounts: StakingBannerAccounts) => {
         // The earn promo has its own dismissal flag and is shown even to users who
         // already stake or closed the staking banner before the promo existed.
         if (earnEthBanner.hasYieldOption) {
-            return isEarnEthBannerClosed ? undefined : 'earnEth';
+            const hasOffer = canStake || earnEthBanner.apy !== null;
+
+            return isEarnEthBannerClosed || !hasOffer ? undefined : 'earnEth';
         }
 
         if (
             stakingClosedFlag === undefined ||
             isStakingBannerClosed ||
             isStakingActive ||
-            !hasStakeableProduct
+            !canStake
         ) {
             return undefined;
         }
@@ -89,5 +91,5 @@ export const useStakingBanner = (accounts: StakingBannerAccounts) => {
         }
     };
 
-    return { kind, earnEthApy: earnEthBanner.apy, close };
+    return { kind, canStake, earnEthApy: earnEthBanner.apy, close };
 };

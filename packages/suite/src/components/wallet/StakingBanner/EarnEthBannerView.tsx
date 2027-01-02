@@ -9,6 +9,7 @@ import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 type EarnEthBannerViewProps = {
     networkSymbol: NetworkSymbol;
     apy: number | null;
+    canStake: boolean;
     onExplore: () => void;
     onClose: () => void;
 };
@@ -16,6 +17,7 @@ type EarnEthBannerViewProps = {
 export const EarnEthBannerView = ({
     networkSymbol,
     apy,
+    canStake,
     onExplore,
     onClose,
 }: EarnEthBannerViewProps) => {
@@ -42,7 +44,14 @@ export const EarnEthBannerView = ({
                 )
             }
             description={
-                <Translation id="TR_STAKING_BANNER_ETH_EARN_TEXT" values={{ displaySymbol }} />
+                <Translation
+                    id={
+                        canStake
+                            ? 'TR_STAKING_BANNER_ETH_EARN_TEXT'
+                            : 'TR_EARN_TOKEN_YIELD_BANNER_TEXT'
+                    }
+                    values={{ displaySymbol }}
+                />
             }
             rightContent={
                 <>

@@ -3,12 +3,16 @@ import '@suite-common/test-utils/globalOverrides';
 import { act } from '@testing-library/react';
 
 import { setFlag } from '@suite/flags';
+import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { type StakingDep } from '@suite-common/earn-staking';
 import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import { type StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { mockYieldVault } from '@suite-common/wallet-core/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { getWrappedNativeToken } from '@trezor/network-ethereum/constants';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     THOD,
@@ -25,12 +29,32 @@ import {
 } from '#src/components/earn/staking/stakingTestState';
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 
-import { useEarnEthBanner } from './useEarnEthBanner';
 import { type StakingBannerAccounts, useStakingBanner } from './useStakingBanner';
 import { type MockSuiteState } from '../../../../mocks/mockInitialAppState';
 
-// The yield half of the banner has its own query; here only the staking promo is under test.
-jest.mock('./useEarnEthBanner', () => ({ useEarnEthBanner: jest.fn() }));
+let mockVaults: YieldDtoV2[] | undefined;
+
+jest.mock('@suite-common/earn-stablecoin-api', () => ({
+    ...jest.requireActual('@suite-common/earn-stablecoin-api'),
+    useAllYieldOpportunities: () => ({
+        data: mockVaults,
+        isPending: mockVaults === undefined,
+    }),
+}));
+
+const baseAccount: Account = mockWalletAccount({ symbol: asNetworkSymbol('base') });
+const wethVault = (network: 'base' | 'ethereum') => {
+    const vault = mockYieldVault();
+
+    return mockYieldVault({
+        network,
+        token: {
+            ...vault.token,
+            network,
+            ...getWrappedNativeToken(network === 'base' ? 'base' : 'eth'),
+        },
+    });
+};
 
 type RenderParams = {
     accounts: StakingBannerAccounts;
@@ -82,11 +106,7 @@ const renderBanner = ({
 
 describe('useStakingBanner', () => {
     beforeEach(() => {
-        jest.mocked(useEarnEthBanner).mockReturnValue({
-            isResolving: false,
-            hasYieldOption: false,
-            apy: null,
-        });
+        mockVaults = [];
     });
 
     it('offers the staking promo to an account that does not stake yet', () => {
@@ -129,6 +149,41 @@ describe('useStakingBanner', () => {
 
     it('withholds it from a network whose product is not registered', () => {
         const { result } = renderBanner({ accounts: [solAccount], descriptors: [ethProduct] });
+
+        expect(result.current.kind).toBeUndefined();
+    });
+
+    it('offers staking alongside a vault only on a stakeable network', () => {
+        mockVaults = [wethVault('ethereum'), wethVault('base')];
+
+        const { result: ethResult } = renderBanner({ accounts: [ethAccount] });
+        const { result: baseResult } = renderBanner({ accounts: [baseAccount] });
+
+        expect(ethResult.current).toMatchObject({ kind: 'earnEth', canStake: true });
+        expect(baseResult.current).toMatchObject({ kind: 'earnEth', canStake: false });
+    });
+
+    it('hides the Base vault offer without a rate', () => {
+        const vault = wethVault('base');
+        mockVaults = [{ ...vault, rewardRate: { ...vault.rewardRate, total: 0 } }];
+
+        const { result } = renderBanner({ accounts: [baseAccount] });
+
+        expect(result.current.kind).toBeUndefined();
+    });
+
+    it('skips a vault with a positive rate when deposits are paused', () => {
+        mockVaults = [{ ...wethVault('base'), status: { enter: false, exit: true } }];
+
+        const { result } = renderBanner({ accounts: [baseAccount] });
+
+        expect(result.current.kind).toBeUndefined();
+    });
+
+    it('waits for vaults before offering staking on Ethereum', () => {
+        mockVaults = undefined;
+
+        const { result } = renderBanner({ accounts: [ethAccount] });
 
         expect(result.current.kind).toBeUndefined();
     });
