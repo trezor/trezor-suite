@@ -51,12 +51,17 @@ export const transformUtxos = (utxos: BlockfrostUtxos[]): Utxo[] => {
 };
 
 const hexToString = (input: string): string => {
-    let str = '';
-    for (let n = 0; n < input.length; n += 2) {
-        str += String.fromCharCode(parseInt(input.substring(n, n + 2), 16));
-    }
+    try {
+        // Reads the bytes as UTF-8 and throws if they aren't. Works in React Native and web workers too.
+        return decodeURIComponent(input.replace(/../g, '%$&'));
+    } catch {
+        let str = '';
+        for (let n = 0; n < input.length; n += 2) {
+            str += String.fromCharCode(parseInt(input.substring(n, n + 2), 16));
+        }
 
-    return str;
+        return str;
+    }
 };
 
 const getSubtype = (
@@ -112,11 +117,14 @@ const getSubtype = (
     }
 };
 
+// CIP-68 user tokens start their name with a 4-byte label, 222 (NFT), 333 (FT) or 444 (RFT), which isn't text.
+const CIP68_LABEL = /^(000de140|0014df10|001bc280)/;
+
 export const parseAsset = (hex: string): ParseAssetResult => {
     const policyIdSize = 56;
     const policyId = hex.slice(0, policyIdSize);
     const assetNameInHex = hex.slice(policyIdSize);
-    const assetName = hexToString(assetNameInHex);
+    const assetName = hexToString(assetNameInHex.replace(CIP68_LABEL, ''));
 
     return {
         policyId,
