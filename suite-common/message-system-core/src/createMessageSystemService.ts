@@ -109,6 +109,8 @@ export const createMessageSystemService = (
 
     const check = () => {
         if (!active) return Promise.resolve();
+        // A timer or wake can cross a duration boundary even when the config is still fresh.
+        if (state.config) evaluate();
         if (pending) return pending;
         if (
             !isConfigFetchDue({
@@ -155,7 +157,6 @@ export const createMessageSystemService = (
             publish = listener;
             const epoch = generation;
             active = true;
-            if (state.config) evaluate();
 
             await check();
             if (epoch === generation) {

@@ -202,3 +202,33 @@ it('polls sixty seconds after a one-second initial request', async () => {
         jest.useRealTimers();
     }
 });
+
+it.each([5_000, 60_000])(
+    'expires messages and experiments on a check after %i ms',
+    async elapsed => {
+        const { service, deps, publish, read, fetchRemote } = setup();
+        const conditions = [
+            {
+                duration: {
+                    from: new Date(0).toISOString(),
+                    to: new Date(1_001_000).toISOString(),
+                },
+            },
+        ];
+        const config = testMocks.getMessageSystemConfig(
+            {
+                sequence: 1,
+                experiments: [{ conditions, experiment: { id: 'temporary', groups: [] } }],
+            },
+            { conditions },
+        );
+        await service.start({ ...messageSystemInitialState, config, currentSequence: 1 }, publish);
+        expect(read().validMessages.banner).toContain(config.actions[0]?.message.id);
+        expect(read().validExperiments).toContain('temporary');
+        deps.now = () => 1_000_000 + elapsed;
+        await service.check();
+        expect(fetchRemote).toHaveBeenCalledTimes(elapsed === 5_000 ? 1 : 2);
+        expect(read().validMessages.banner).not.toContain(config.actions[0]?.message.id);
+        expect(read().validExperiments).not.toContain('temporary');
+    },
+);
