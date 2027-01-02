@@ -63,11 +63,8 @@ jobs:
       - name: Restore develop Yarn cache
         uses: ./.github/actions/restore-yarn-cache
       - name: Install SafeDep PMG
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
-        continue-on-error: true
+        uses: ./.github/actions/install-pmg
         with:
-          version: v0.32.0
-          config-file: .github/pmg-config.yml
           enforce: "false"
       - run: echo "FOCUS_WORKSPACES=@trezor/connect-core" >> "$GITHUB_ENV"
       - if: ${{ inputs.testEnv == 'web' }}

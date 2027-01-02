@@ -1,0 +1,30 @@
+name: "Install SafeDep PMG"
+description: >
+  Installs SafeDep PMG, which guards the package installs in the rest of the job. Linux only.
+  Needs a checkout of a commit that contains this action, so jobs that check out another commit use safedep/pmg directly.
+inputs:
+  enforce:
+    description: "Kernel enforcement of the PMG proxy: `auto`, `true` or `false`. Applies only in server mode."
+    required: false
+    default: "auto"
+  cooldown-enabled:
+    description: "Block recently published package versions. Empty uses .github/pmg-config.yml."
+    required: false
+    default: ""
+  server-mode:
+    description: "`false` wraps the package managers with shims instead of running the PMG proxy for the whole job. Empty means server mode."
+    required: false
+    default: ""
+runs:
+  using: "composite"
+  steps:
+    - name: Install SafeDep PMG
+      uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
+      # Keep this here and not on the calling steps, where it would also hide that this action is missing.
+      continue-on-error: true
+      with:
+        version: v0.32.0
+        config-file: .github/pmg-config.yml
+        enforce: ${{ inputs.enforce }}
+        cooldown-enabled: ${{ inputs.cooldown-enabled }}
+        server-mode: ${{ inputs.server-mode }}

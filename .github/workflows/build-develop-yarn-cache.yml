@@ -51,11 +51,7 @@ jobs:
 
       - name: Install SafeDep PMG
         if: steps.lookup.outputs.cache-hit != 'true'
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
-        continue-on-error: true
-        with:
-          version: v0.32.0
-          config-file: .github/pmg-config.yml
+        uses: ./.github/actions/install-pmg
 
       - name: Download all packages
         if: steps.lookup.outputs.cache-hit != 'true'
@@ -96,11 +92,7 @@ jobs:
 
       - name: Install SafeDep PMG
         if: steps.lookup.outputs.cache-hit != 'true'
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
-        continue-on-error: true
-        with:
-          version: v0.32.0
-          config-file: .github/pmg-config.yml
+        uses: ./.github/actions/install-pmg
 
       - name: Restore develop Yarn cache
         if: steps.lookup.outputs.cache-hit != 'true'

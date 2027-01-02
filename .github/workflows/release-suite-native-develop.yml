@@ -53,6 +53,7 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
+      # Not the shared install-pmg action: this job sets its own `ref`, and that commit may not have the action yet.
       - name: Install SafeDep PMG
         uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
         continue-on-error: true

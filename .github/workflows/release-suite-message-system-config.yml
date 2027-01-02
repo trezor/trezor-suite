@@ -32,11 +32,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Install SafeDep PMG
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
-        continue-on-error: true
-        with:
-          version: v0.32.0
-          config-file: .github/pmg-config.yml
+        uses: ./.github/actions/install-pmg
       - name: Build and sign ${{ env.RELEASE_ENV }} message-system config file
         env:
           IS_CODESIGN_BUILD: ${{ env.RELEASE_ENV == 'production' && 'true' || 'false' }}
