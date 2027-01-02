@@ -493,6 +493,7 @@ const TokenRowBasicActions = ({
                                 id={isContractToken ? 'TR_REMOVE_TOKEN' : 'TR_DEACTIVATE_TOKEN'}
                             />
                         ),
+                        'data-testid': '@trading/tokens/deactivate-button',
                         icon: XIcon,
                         onClick: onDeactivateToken,
                         isHidden:
