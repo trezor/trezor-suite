@@ -5,14 +5,6 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { selectFeatureMessageContent, selectIsFeatureDisabled } from './messageSystemSelectors';
 import { Feature, type MessageSystemRootState } from './messageSystemTypes';
 
-const availableNetworks = [
-    ...Object.keys(Feature.stake),
-    ...Object.keys(Feature.unstake),
-    ...Object.keys(Feature.claim),
-    ...Object.keys(Feature.vote),
-    ...Object.keys(Feature.withdraw),
-] as NetworkSymbol[];
-
 interface UseMessageSystemStakingProps {
     networkSymbol?: NetworkSymbol | null;
     locale: string;
@@ -22,8 +14,7 @@ export const useMessageSystemStaking = ({
     networkSymbol,
     locale,
 }: UseMessageSystemStakingProps) => {
-    const isAvailable = networkSymbol != null && availableNetworks.includes(networkSymbol);
-    const isStaking = isAvailable && networkSymbol in Feature.stake;
+    const isStaking = networkSymbol != null && networkSymbol in Feature.stake;
     const key = networkSymbol as keyof typeof Feature.stake;
 
     const stake = isStaking ? Feature.stake[key] : undefined;
