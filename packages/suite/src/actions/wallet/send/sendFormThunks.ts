@@ -44,8 +44,10 @@ import {
     pushSendFormTransactionThunk,
     replaceTransactionThunk,
     selectIsMevProtectionEnabled,
+    selectIsSendFormSigning,
     selectPrecomposedSendForm,
     selectSendFormDrafts,
+    selectSendPrecomposedTx,
     selectSendSerializedTx,
     selectYieldApprovalInReview,
     sendFormActions,
@@ -312,43 +314,54 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             });
         };
 
-        const enhancedPrecomposedTransaction = await dispatch(
-            enhancePrecomposedTransactionThunk({
-                transactionFormValues: formState,
-                precomposedTransaction,
-                selectedAccount,
-            }),
-        ).unwrap();
+        // Another signing would replace the review while the Trezor still signs the first transaction.
+        if (selectIsSendFormSigning(getState())) return;
+        dispatch(sendFormActions.setIsSigning(true));
 
-        const signingDevice = selectSelectedDevice(getState());
-        if (
-            signingDevice?.path !== device.path ||
-            signingDevice.instance !== device.instance ||
-            signingDevice.state?.staticSessionId !== device.state?.staticSessionId
-        ) {
-            return;
+        let signed;
+        try {
+            const enhancedPrecomposedTransaction = await dispatch(
+                enhancePrecomposedTransactionThunk({
+                    transactionFormValues: formState,
+                    precomposedTransaction,
+                    selectedAccount,
+                }),
+            ).unwrap();
+
+            const signingDevice = selectSelectedDevice(getState());
+            if (
+                signingDevice?.path !== device.path ||
+                signingDevice.instance !== device.instance ||
+                signingDevice.state?.staticSessionId !== device.state?.staticSessionId
+            ) {
+                return;
+            }
+
+            // TransactionReviewModal has 2 steps: signing and pushing
+            // TrezorConnect emits UI_EVENTS.CLOSE_UI_WINDOW after the signing process
+            // this action is blocked by preserveModal()
+            dispatch(preserveModal());
+
+            extra.services.analytics.report({
+                type: events.sendInitialisedEvent.name,
+                payload: {
+                    assetSymbol: selectedAccount.symbol,
+                },
+            });
+
+            const signResponse = await dispatch(
+                signTransactionThunk({
+                    formState,
+                    precomposedTransaction: enhancedPrecomposedTransaction,
+                    selectedAccount,
+                    paymentRequests,
+                }),
+            );
+            signed = { enhancedPrecomposedTransaction, signResponse };
+        } finally {
+            dispatch(sendFormActions.setIsSigning(false));
         }
-
-        // TransactionReviewModal has 2 steps: signing and pushing
-        // TrezorConnect emits UI_EVENTS.CLOSE_UI_WINDOW after the signing process
-        // this action is blocked by preserveModal()
-        dispatch(preserveModal());
-
-        extra.services.analytics.report({
-            type: events.sendInitialisedEvent.name,
-            payload: {
-                assetSymbol: selectedAccount.symbol,
-            },
-        });
-
-        const signResponse = await dispatch(
-            signTransactionThunk({
-                formState,
-                precomposedTransaction: enhancedPrecomposedTransaction,
-                selectedAccount,
-                paymentRequests,
-            }),
-        );
+        const { enhancedPrecomposedTransaction, signResponse } = signed;
 
         if (isRejected(signResponse)) {
             // Do not close the modal, as we need that modal to display the error state.
@@ -383,6 +396,14 @@ export const signAndPushSendFormTransactionThunk = createThunk<
                 assetSymbol: selectedAccount.symbol,
             },
         });
+
+        // Leaving the account during the signing cleared the review, so there is nothing to confirm.
+        if (!selectSendPrecomposedTx(getState())) {
+            dispatch(sendFormActions.discardTransaction());
+            dispatch(closeModal());
+
+            return;
+        }
 
         // Open a deferred modal and get the decision
         const reviewDecision = dispatch(

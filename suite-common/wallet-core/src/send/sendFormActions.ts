@@ -33,6 +33,10 @@ const storePrecomposedTransaction = createAction(
     }),
 );
 
+const setIsSigning = createAction(`${SEND_MODULE_PREFIX}/set-is-signing`, (payload: boolean) => ({
+    payload,
+}));
+
 const storeSignedTransaction = createAction(
     `${SEND_MODULE_PREFIX}/store-signed-transaction`,
     (payload: { serializedTx: SerializedTx; signedTx?: BlockbookTransaction }) => ({
@@ -63,6 +67,7 @@ export const sendFormActions = {
     storeDraft,
     removeDraft,
     storePrecomposedTransaction,
+    setIsSigning,
     storeSignedTransaction,
     storeResolvedEthereumNonce,
     discardTransaction,

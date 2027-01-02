@@ -14,7 +14,7 @@ import { useBitcoinAmountUnit } from '@suite/amount';
 import { useFees } from '@suite/fees';
 import { gotoThunk } from '@suite/router';
 import { useExcludedUtxos } from '@suite-common/transaction-search';
-import { selectCurrentFiatRates } from '@suite-common/wallet-core';
+import { selectCurrentFiatRates, selectIsSendFormSigning } from '@suite-common/wallet-core';
 import { type FeesState, type FormState } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
@@ -26,7 +26,7 @@ import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
 import { useValueChangeEffect } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
-import { throwError } from '@trezor/utils';
+import { cloneObject, throwError } from '@trezor/utils';
 
 import { fillSendForm, resetProtocol } from '#src/actions/suite/protocolActions';
 import {
@@ -106,6 +106,7 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
 
     // public variables, exported to SendFormContext
     const [isLoading, setLoading] = useState(false);
+    const isSigning = useSelector(selectIsSendFormSigning);
 
     const [state, setState] = useState<UseSendFormState>(
         getStateFromProps({ selectedAccount, localCurrency, online, metadataEnabled }),
@@ -274,7 +275,8 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
 
     // get response from TransactionReviewModal
     const sign = useCallback(async () => {
-        const currentFormState = getValues();
+        // The values are live and the form can still be edited while the signing is being prepared.
+        const currentFormState = cloneObject(getValues());
         const precomposedTransaction = composedLevels
             ? composedLevels[currentFormState.selectedFee || 'normal']
             : undefined;
@@ -288,9 +290,10 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
                     precomposedTransaction,
                     selectedAccount: selectedAccount.account,
                 }),
-            ).unwrap();
+            )
+                .unwrap()
+                .finally(() => setLoading(false));
 
-            setLoading(false);
             if (result?.success) {
                 resetContext();
                 dispatch(gotoThunk({ routeName: 'wallet-index', preserveParams: true }));
@@ -453,7 +456,7 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
         ...useFormMethods,
         methods: useFormMethods,
         feeInfo,
-        isLoading,
+        isLoading: isLoading || isSigning,
         register,
         outputs: outputsFieldArray.fields,
         composedLevels,
