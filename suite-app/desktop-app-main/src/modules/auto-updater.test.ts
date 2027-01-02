@@ -53,7 +53,11 @@ describe('auto-updater', () => {
         } as unknown as Dependencies);
     });
 
-    it('cancels the running download even after another check found an update', () => {
+    it('cancels the running download even after another check found an update', async () => {
+        const download = Promise.resolve({ updateFile: 'update' });
+        jest.mocked(autoUpdater.downloadUpdate)
+            .mockReturnValueOnce(download)
+            .mockReturnValueOnce(download);
         const updateInfo = { version: '26.2.0' } as UpdateInfo;
         autoUpdater.emit('update-available', updateInfo);
         autoUpdater.emit('update-available', updateInfo);
@@ -63,6 +67,7 @@ describe('auto-updater', () => {
         // electron-updater listens only to the token that started the running download.
         const runningDownloadToken = jest.mocked(autoUpdater.downloadUpdate).mock.calls[0]?.[0];
         expect(runningDownloadToken?.cancel).toHaveBeenCalledTimes(1);
+        await download;
     });
 
     const turnAutomaticUpdatesOffAndOn = () => {
@@ -75,6 +80,56 @@ describe('auto-updater', () => {
 
         expect(autoUpdater.autoInstallEvent).toBe('onQuit');
     });
+
+    const downloadManually = (newerOffer?: string) => {
+        mockIpcListeners['update/set-automatic-update-enabled']?.({}, false);
+        const downloadedFile = '/pending/Trezor-Suite-26.2.0.AppImage';
+        jest.mocked(autoUpdater.downloadUpdate)
+            .mockClear()
+            .mockResolvedValue({ updateFile: downloadedFile });
+        autoUpdater.emit('update-available', { version: '26.2.0' } as UpdateInfo);
+        mockIpcListeners['update/download']?.();
+        if (newerOffer) {
+            autoUpdater.emit('update-available', { version: newerOffer } as UpdateInfo);
+        }
+        autoUpdater.emit('update-downloaded', {
+            version: '26.2.0',
+            downloadedFile,
+        } as UpdateDownloadedEvent);
+    };
+
+    it('does not download a newer offer in place of the chosen version on quit', async () => {
+        downloadManually('26.3.0');
+        await new Promise(setImmediate);
+        jest.mocked(autoUpdater.checkForUpdates).mockClear();
+
+        mockIpcListeners['update/set-auto-install-on-app-quit']?.();
+
+        expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(1);
+        expect(autoUpdater.autoInstallEvent).toBe('manual');
+        expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['before', 'after'])(
+        'prepares the install once when clicked %s the download settles',
+        async timing => {
+            downloadManually();
+            if (timing === 'after') {
+                await new Promise(setImmediate);
+            }
+
+            mockIpcListeners['update/set-auto-install-on-app-quit']?.();
+            mockIpcListeners['update/set-auto-install-on-app-quit']?.();
+
+            // Until the promise settles, electron-updater would only return the first download again.
+            if (timing === 'before') {
+                expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(1);
+            }
+            await new Promise(setImmediate);
+            expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(2);
+            expect(autoUpdater.autoInstallEvent).toBe('onQuit');
+        },
+    );
 
     describe('leaving early access with a downloaded update', () => {
         const leaveEarlyAccess = async (isInStableChannel: boolean) => {
