@@ -179,7 +179,7 @@ export const openYieldRevokeModal = ({
 type HandleYieldApproveSuccessTxidThunkParams = YieldSessionPayload & {
     fee?: string;
     isAmountUnlimited?: boolean;
-    submittedAt?: number;
+    submittedAt: number;
     txid: string;
 };
 

@@ -663,7 +663,14 @@ export const useYieldFlow = ({
 
     const handleApproveSuccessTxid = useCallback(
         (txid: string) => {
-            dispatch(handleYieldApproveSuccessTxidThunk({ flowType, flowKey, txid }));
+            dispatch(
+                handleYieldApproveSuccessTxidThunk({
+                    flowType,
+                    flowKey,
+                    txid,
+                    submittedAt: Date.now(),
+                }),
+            );
         },
         [dispatch, flowKey, flowType],
     );

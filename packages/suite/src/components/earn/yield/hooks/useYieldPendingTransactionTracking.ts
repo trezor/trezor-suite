@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { type EventInstance, events } from '@suite-common/analytics';
@@ -73,22 +73,8 @@ type ReportContext = {
     wrappedNative?: boolean;
 };
 
-// The stored submittedAt survives leaving and reopening the page, unlike the mount-scoped ref
-// fallback, which restarts the measurement on every remount.
-const getPendingDurationMs = (
-    pendingTransaction: YieldPendingTransactionState,
-    pendingStart: { txid: string; startedAt: number } | null,
-) => {
-    if (pendingTransaction.submittedAt) {
-        return Date.now() - pendingTransaction.submittedAt;
-    }
-
-    if (pendingStart) {
-        return Date.now() - pendingStart.startedAt;
-    }
-
-    return undefined;
-};
+const getPendingDurationMs = ({ submittedAt }: YieldPendingTransactionState) =>
+    submittedAt ? Date.now() - submittedAt : undefined;
 
 type YieldResolutionAnalyticsEvent =
     | EventInstance<typeof events.yieldDepositEvent>
@@ -216,16 +202,6 @@ export const useYieldPendingTransactionTracking = ({
 
     const isCurrentlyPending = pendingTxStatus === 'pending';
 
-    // Fallback start time per pending txid for pending transactions stored without submittedAt.
-    const pendingStartRef = useRef<{ txid: string; startedAt: number } | null>(null);
-    const pendingTxid = pendingTransaction?.txid;
-
-    useEffect(() => {
-        if (pendingTxid && pendingStartRef.current?.txid !== pendingTxid) {
-            pendingStartRef.current = { txid: pendingTxid, startedAt: Date.now() };
-        }
-    }, [pendingTxid]);
-
     // Snapshot latest values for the unmount-leftPending effect so we don't re-bind on every render.
     const latestRef = useCurrentRef({
         isCurrentlyPending,
@@ -261,11 +237,10 @@ export const useYieldPendingTransactionTracking = ({
             flowType,
             withdrawOperation,
         );
-        const durationMs = getPendingDurationMs(pendingTransaction, pendingStartRef.current);
         const context: ReportContext = {
             networkSymbol: account.symbol,
             vault,
-            durationMs,
+            durationMs: getPendingDurationMs(pendingTransaction),
             wrappedNative: isWrappedNativeToken(account.symbol, vault?.token.address),
         };
 
@@ -274,7 +249,6 @@ export const useYieldPendingTransactionTracking = ({
                 reportResolution(analytics, resolution, 'error', context);
             }
 
-            pendingStartRef.current = null;
             dispatch(yieldActions.transactionFailed({ flowType, flowKey }));
 
             return;
@@ -282,7 +256,6 @@ export const useYieldPendingTransactionTracking = ({
 
         if (resolution && shouldReportResolution) {
             reportResolution(analytics, resolution, 'success', context);
-            pendingStartRef.current = null;
         }
 
         if (pendingTransaction.type === 'revoke') {
@@ -386,15 +359,10 @@ export const useYieldPendingTransactionTracking = ({
             );
             if (!resolution) return;
 
-            const durationMs = getPendingDurationMs(
-                snapshot.pendingTransaction,
-                pendingStartRef.current,
-            );
-
             reportResolution(analytics, resolution, 'leftPending', {
                 networkSymbol: snapshot.networkSymbol,
                 vault: snapshot.vault,
-                durationMs,
+                durationMs: getPendingDurationMs(snapshot.pendingTransaction),
             });
         },
         [analytics, latestRef],
