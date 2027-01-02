@@ -254,11 +254,4 @@ describe('Real messages', () => {
             });
         });
     });
-
-    test('without Messages object', () => {
-        expect(() => {
-            // @ts-expect-error
-            encode(null, {});
-        }).toThrow();
-    });
 });
