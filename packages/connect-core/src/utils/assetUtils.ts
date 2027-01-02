@@ -1,7 +1,4 @@
-import connectDataCoinsEth from '@trezor/connect-data/files/coins-eth.json';
-import connectDataCoins from '@trezor/connect-data/files/coins.json';
-
-import type { HttpRequestOptions, HttpRequestReturnType, HttpRequestType } from './assetsTypes';
+import type { HttpRequestReturnType, HttpRequestType } from './assetsTypes';
 
 export class HttpRequestError extends Error {
     response: Response;
@@ -13,26 +10,13 @@ export class HttpRequestError extends Error {
     }
 }
 
-export const tryLocalAssetRequire = (url: string): unknown => {
-    const fileUrl = url.split('?')[0];
-
-    switch (fileUrl) {
-        case './data/coins.json':
-            return connectDataCoins;
-        case './data/coins-eth.json':
-            return connectDataCoinsEth;
-    }
-
-    return null;
-};
-
 /**
- * Http request wrapper for Suite Web & Desktop to handle various response states in a unified way.
+ * Http request wrapper to handle various response states in a unified way.
  */
 export const httpRequest = async <T extends HttpRequestType>(
     url: string,
     type: T = 'text' as T,
-    options?: HttpRequestOptions,
+    options?: RequestInit,
 ): Promise<HttpRequestReturnType<T>> => {
     const init: RequestInit = { ...options, credentials: 'same-origin' };
 

@@ -135,7 +135,6 @@ const getOnlineReleaseByPath = async (releasePath: string) => {
 
     const response = await httpRequest(url, 'json', {
         signal: AbortSignal.timeout(10000),
-        skipLocalForceDownload: true,
     });
 
     return response as FirmwareRelease;
