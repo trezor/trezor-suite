@@ -691,6 +691,54 @@ export const fixtures: { transformTransaction: Fixture[] } = {
             }),
         },
         {
+            description: 'a contract swap of an asset for lumens reports both of its legs',
+            input: {
+                descriptor: DESCRIPTOR,
+                operations: [
+                    invokeHostFunction([balanceChange({ from: DESCRIPTOR, to: COUNTERPARTY })]),
+                ],
+                tx: transaction(),
+                effects: [
+                    accountDebited(0, {
+                        asset_type: 'credit_alphanum4',
+                        asset_code: 'USD',
+                        asset_issuer: USD_ISSUER,
+                    }),
+                    accountCredited(1, { amount: '2.0000000' }),
+                ],
+            },
+            expectedOutput: output({
+                type: 'self',
+                internalTransfers: [
+                    { type: 'recv', from: DESCRIPTOR, to: DESCRIPTOR, amount: '20000000' },
+                ],
+                tokens: [token({ type: 'sent', from: DESCRIPTOR, to: COUNTERPARTY })],
+            }),
+        },
+        {
+            description:
+                'a contract swap keeps the outgoing lumens with only the account’s effects',
+            input: {
+                descriptor: DESCRIPTOR,
+                operations: [invokeHostFunction([balanceChange()])],
+                tx: transaction(),
+                effects: [
+                    accountDebited(0, { amount: '2.0000000' }),
+                    accountCredited(1, {
+                        asset_type: 'credit_alphanum4',
+                        asset_code: 'USD',
+                        asset_issuer: USD_ISSUER,
+                    }),
+                ],
+            },
+            expectedOutput: output({
+                type: 'self',
+                amount: '20000000',
+                targets: [{ n: 0, isAddress: false, amount: '20000000' }],
+                tokens: [token()],
+            }),
+        },
+        {
             description: 'a swap of lumens for an asset is reported with both of its legs',
             input: {
                 descriptor: DESCRIPTOR,

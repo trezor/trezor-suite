@@ -22,6 +22,8 @@ import { BigNumber } from '@trezor/utils';
 import { UnstakingTxAmount } from '#src/components/suite/UnstakingTxAmount';
 import { WrapTxAmount } from '#src/components/suite/WrapTxAmount';
 
+import { isStellarContractSwap } from './isStellarContractSwap';
+
 type TransactionHeaderProps = {
     transaction: WalletAccountTransaction;
     isPending: boolean;
@@ -192,7 +194,11 @@ export const TransactionHeader = ({ transaction, isPending }: TransactionHeaderP
 
     // `transfer` is left to the token-transfer wording below.
     const stellarFunctionName = transaction.stellarSpecific?.contractCall?.functionName;
-    if (stellarFunctionName && stellarFunctionName !== 'transfer') {
+    if (
+        stellarFunctionName &&
+        stellarFunctionName !== 'transfer' &&
+        !isStellarContractSwap(transaction)
+    ) {
         return <>{stellarFunctionName}</>;
     }
 
