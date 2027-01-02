@@ -15,7 +15,7 @@ const { RELATIVE_PATH_REGEX, TREZOR_PACKAGES_SCOPES } = require('./constants');
  */
 const checkSecurityViolation = ({ moduleName, originModulePath }) => {
     // Normalize path to remove some crazy relative paths like `../../scripts/..packages/connect` etc.
-    const normalizedPath = path.normalize(moduleName);
+    const normalizedPath = path.posix.normalize(moduleName.replaceAll('\\', '/'));
 
     // Check if file is in node_modules
     const isNodeModules = originModulePath.includes('node_modules');
