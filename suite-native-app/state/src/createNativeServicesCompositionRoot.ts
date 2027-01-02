@@ -12,6 +12,7 @@ import {
     stakingProviders,
 } from '@suite-common/earn-staking-products';
 import { notImplementedGetter } from '@suite-common/extra-dependencies';
+import { createLocalMessageSystemService } from '@suite-common/message-system';
 import { createNativePlatformEncryption } from '@suite-common/platform-encryption-native';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
@@ -146,6 +147,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         suiteSync,
         bip329,
         ensureDelegatedIdentityKey,
+        messageSystemService: createLocalMessageSystemService({ isMobile: true }),
         platformEncryption,
         readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,

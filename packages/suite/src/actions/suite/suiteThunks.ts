@@ -1,5 +1,6 @@
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
+import { type MessageSystemServiceDep } from '@suite-common/message-system';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type ReloadAppDep } from '@suite-common/suite-types';
 import { type BlockchainRootState, blockchainActions } from '@suite-common/wallet-core';
@@ -17,13 +18,19 @@ import {
 type ResetSuiteAppThunkState = GotoThunkState & RemoveDatabaseThunkState;
 
 type ResetSuiteAppThunkDeps = GotoThunkDeps &
-    WithServices<ReloadAppDep & DbDep & DesktopApiDep<'available' | 'clearStore' | 'appAutoStart'>>;
+    WithServices<
+        MessageSystemServiceDep &
+            ReloadAppDep &
+            DbDep &
+            DesktopApiDep<'available' | 'clearStore' | 'appAutoStart'>
+    >;
 
 export const resetSuiteAppThunk = createThunk<
     void,
     void,
     { state: ResetSuiteAppThunkState; extra: ResetSuiteAppThunkDeps }
 >('@suite/reset-app', async (_, { dispatch, extra }) => {
+    extra.services.messageSystemService.reset();
     localStorage.clear();
     dispatch(removeDatabaseThunk());
 

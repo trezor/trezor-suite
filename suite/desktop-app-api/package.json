@@ -21,6 +21,7 @@
     },
     "dependencies": {
         "@suite-common/apps-embedding": "workspace:*",
+        "@suite-common/message-system-core": "workspace:*",
         "@suite-common/platform-encryption": "workspace:*",
         "@suite-common/schemas": "workspace:*",
         "@suite/tor-types": "workspace:*",

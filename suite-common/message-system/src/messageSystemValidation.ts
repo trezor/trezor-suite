@@ -254,7 +254,8 @@ const settingsSchema = yup.array(
         .object({
             tor: yup.boolean().optional(),
         })
-        .noUnknown(false),
+        .noUnknown(false)
+        .defined(),
 );
 
 const thpPropertiesSchema = yup
@@ -279,7 +280,7 @@ const deviceSchema = yup
     })
     .noUnknown(true);
 
-const devicesSchema = yup.array(deviceSchema);
+const devicesSchema = yup.array(deviceSchema.defined());
 
 const countryCodesSchema = yup
     .array(
@@ -307,6 +308,11 @@ const conditionItemSchema = yup
         countryCodes: countryCodesSchema.optional(),
     })
     .noUnknown(true);
+
+const cachedConditionsSchema = yup.array(conditionItemSchema.defined()).required();
+
+export const hasValidCachedConditions = (conditions: unknown) =>
+    cachedConditionsSchema.isValidSync(conditions, { strict: true });
 
 const ActionFormSchema = yup
     .object({

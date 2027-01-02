@@ -6,6 +6,7 @@ import {
 } from './constants';
 
 type IsConfigFetchDueParams = {
+    now: number;
     isMobile: boolean;
     /** The local config is bundled, so it is never fetched and a switch to it applies at once. */
     isLocalConfig: boolean;
@@ -13,6 +14,7 @@ type IsConfigFetchDueParams = {
 };
 
 export const isConfigFetchDue = ({
+    now,
     isLocalConfig,
     lastFetchTimestamp,
     isMobile,
@@ -23,7 +25,7 @@ export const isConfigFetchDue = ({
 
     const fetchInterval = isMobile ? FETCH_INTERVAL_IN_MS_MOBILE : FETCH_INTERVAL_IN_MS;
 
-    return Date.now() >= lastFetchTimestamp + fetchInterval;
+    return now >= lastFetchTimestamp + fetchInterval;
 };
 
 export const getConfigCheckInterval = (isMobile: boolean) =>

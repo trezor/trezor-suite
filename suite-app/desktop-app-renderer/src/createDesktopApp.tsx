@@ -36,12 +36,16 @@ export const createDesktopApp =
     (deps: DesktopAppDeps): DesktopApp =>
     async container => {
         initSentry();
+        window.addEventListener('online', () => deps.desktopApi.checkMessageSystem());
 
         // render simple loader with theme provider without redux, wait for indexedDB
         const root = createRoot(container);
         root.render(<LoadingScreen />);
 
         const preloadAction = await deps.services.hydrateReduxStore();
+
+        if (!deps.services.store.getState().analytics.confirmed)
+            deps.desktopApi.resetMessageSystem();
 
         deps.services.networks.loadNetworkModules();
         deps.services.staking.loadStakingProducts();

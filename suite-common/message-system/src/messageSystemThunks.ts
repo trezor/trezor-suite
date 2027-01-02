@@ -1,110 +1,25 @@
-import {
-    compareConfigSequence,
-    fetchRemoteConfigJws,
-    getConfigCheckInterval,
-    getRemoteConfigUrl,
-    isConfigFetchDue,
-    verifyConfigJws,
-} from '@suite-common/message-system-core';
-import { PollingController } from '@suite-common/suite-utils';
-import { isCodesignBuild, isNative } from '@trezor/env-utils';
-import { createThunk } from '@trezor/redux-utils';
+import type { MessageSystemServiceDep } from '@suite-common/message-system-core';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { ACTION_PREFIX, messageSystemActions } from './messageSystemActions';
-import {
-    selectMessageSystemConfigSource,
-    selectMessageSystemCurrentSequence,
-    selectMessageSystemTimestamp,
-} from './messageSystemSelectors';
+import { selectMessageSystem } from './messageSystemSelectors';
 import { type MessageSystemRootState } from './messageSystemTypes';
-import { jws as configJwsLocal } from '../files/config.v1';
 
-const messageSystemPolling = new PollingController();
+type InitMessageSystemThunkState = MessageSystemRootState;
 
-const getConfigJws = async (forceLocalJws: boolean) => {
-    if (forceLocalJws) {
-        return {
-            configJws: configJwsLocal,
-            isRemote: false,
-        };
-    }
-
-    const remoteConfigUrl = getRemoteConfigUrl(isCodesignBuild());
-
-    try {
-        const configJws = await fetchRemoteConfigJws(remoteConfigUrl);
-
-        return {
-            configJws,
-            isRemote: true,
-        };
-    } catch (error) {
-        console.warn(`Fetching of remote JWS config failed: ${error}`);
-
-        return {
-            configJws: configJwsLocal,
-            isRemote: false,
-        };
-    }
-};
-
-type FetchConfigThunkState = MessageSystemRootState;
-
-export const fetchConfigThunk = createThunk<void, void, { state: FetchConfigThunkState }>(
-    `${ACTION_PREFIX}/fetchConfig`,
-    async (_, { dispatch, getState }) => {
-        const timestamp = selectMessageSystemTimestamp(getState());
-        const currentSequence = selectMessageSystemCurrentSequence(getState());
-        const configSource = selectMessageSystemConfigSource(getState());
-        const useLocalConfig = configSource === 'local';
-
-        if (
-            isConfigFetchDue({
-                isLocalConfig: useLocalConfig,
-                lastFetchTimestamp: timestamp,
-                isMobile: isNative(),
-            })
-        ) {
-            try {
-                const { configJws, isRemote } = await getConfigJws(useLocalConfig);
-
-                const config = verifyConfigJws(configJws);
-
-                const timestampNew = isRemote ? Date.now() : 0;
-                const sequenceComparison = compareConfigSequence(currentSequence, config.sequence);
-
-                if (sequenceComparison === 'newer' || useLocalConfig) {
-                    dispatch(
-                        messageSystemActions.fetchSuccessUpdate({
-                            config,
-                            timestamp: timestampNew,
-                        }),
-                    );
-                } else if (sequenceComparison === 'same') {
-                    dispatch(messageSystemActions.fetchSuccess({ timestamp: timestampNew }));
-                } else {
-                    throw Error(
-                        `Sequence of config (${config.sequence}) is older than the current one (${currentSequence}).`,
-                    );
-                }
-            } catch (error) {
-                console.error(error);
-                await dispatch(messageSystemActions.fetchError());
-            }
-        }
-    },
-);
-
-type InitMessageSystemThunkState = FetchConfigThunkState;
+export type InitMessageSystemThunkDeps = WithServices<MessageSystemServiceDep>;
 
 export const initMessageSystemThunk = createThunk<
     void,
     void,
-    { state: InitMessageSystemThunkState }
->(`${ACTION_PREFIX}/init`, async (_, { dispatch }) => {
-    const run = async () => {
-        await dispatch(fetchConfigThunk()).unwrap();
-    };
-
-    await messageSystemPolling.restart(run, getConfigCheckInterval(isNative()));
+    { state: InitMessageSystemThunkState; extra: InitMessageSystemThunkDeps }
+>(`${ACTION_PREFIX}/init`, async (_, { dispatch, getState, extra }) => {
+    await extra.services.messageSystemService.start(selectMessageSystem(getState()), snapshot => {
+        const previous = selectMessageSystem(getState());
+        dispatch(messageSystemActions.snapshot(snapshot, previous));
+        // CoinJoin listens for this notification after the projection has been updated.
+        if (previous.validMessages !== snapshot.validMessages) {
+            dispatch(messageSystemActions.updateValidMessages(snapshot.validMessages));
+        }
+    });
 });

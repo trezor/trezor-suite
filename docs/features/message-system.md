@@ -37,15 +37,20 @@ The system of messages is based on a configuration file in which messages with s
 
 Current configuration file is located in `suite-common/message-system/config` folder. Its name is `config.vX.json`. The `X` express current version messaging system.
 
-The config is fetched at launch of the application and then every minute. It remembers the previously fetched config to inform the user even if he is offline. For this reason, the latest available config during build time is bundled with the application.
+The service checks the config at startup and starts a timer after the first check finishes. Each check reevaluates time-based rules. A remote download is due only when the last successful refresh is old enough or no successful refresh is recorded.
 
-If fetching of a new config fails, the fetching process is repeated every 30 seconds.
+| Platform        | Check interval | Minimum age for refresh |
+| --------------- | -------------- | ----------------------- |
+| Desktop and web | 30 seconds     | 1 minute                |
+| Mobile          | 3 minutes      | 10 minutes              |
+
+If a remote request fails, the service tries the bundled config and retries the download on the next check. It keeps the cached config if the bundle is older. An invalid signature or an older remote config also triggers a retry on the next check.
 
 #### Data source (Remote vs Local)
 
 You can choose where Suite loads the message-system config from:
 
-- **Remote server (default)** – config is fetched on startup and then polled at a fixed interval (desktop/web vs. mobile may differ).
+- **Remote server (default)** – the service downloads the signed config when a refresh is due.
 - **Local file** – config is loaded from the repository bundle; no network (useful for development).
 
 This setting is available in **Settings → Debug → Message System info**.
@@ -341,9 +346,10 @@ To create an experiment for components, use ExperimentWrapper.tsx. It requires t
 
 ### Application steps
 
-1. Config is fetched on load of application and is stored in Redux state. To be persisted between sessions, is is mirrored into IndexDB.
-1. Conditions of config are evaluated on specific Redux actions. See `messageSystemMiddleware.ts` [file](https://github.com/trezor/trezor-suite/blob/145a43d21ee94461d3f013c1dc23241dd27b0224/packages/suite/src/middlewares/suite/messageSystemMiddleware.ts).
-1. If conditions of a message satisfy the user's stack, the message is accordingly propagated. If it is dismissible, its ID is saved to Redux state (IndexDB) on close, to avoid displaying it next time.
+1. Web and mobile start the [core service](../../suite-common/message-system-core/README.md) locally. On desktop, Electron main can start it before a window opens if the profile has a saved analytics choice.
+1. The service checks signed configs using the platform’s JWS verifier. During offline migration, the renderer keeps legacy restrictions in effect until main supplies a verified config with an equal or higher sequence number.
+1. [Redux middleware](../../suite-common/message-system/src/createMessageSystemMiddleware.ts) forwards context changes and user actions to the service. On desktop, the renderer sends them over IPC.
+1. The service evaluates rules and publishes matching message and experiment IDs in state snapshots. The [Redux and React layer](../../suite-common/message-system/README.md) uses these snapshots to select messages, apply feature restrictions and choose experiment variants. Dismissing a message hides it in that category.
 
 ### Message Manager (UI)
 

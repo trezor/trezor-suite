@@ -4,6 +4,7 @@ import {
     type Localization,
     type Message,
     type MessageSystem,
+    type Transport,
 } from '@suite-common/suite-types';
 import { mockConnectDevice, mockDeviceFeatures } from '@suite-common/suite-types/mocks';
 import { testMocks } from '@suite-common/test-utils';
@@ -497,7 +498,14 @@ export const isEnvironmentCompatible = [
     },
 ];
 
-export const isTransportCompatible = [
+type TransportFixture = {
+    description: string;
+    transportCondition: Transport;
+    transports: { type?: string; version?: string }[];
+    result: boolean;
+};
+
+export const isTransportCompatible: TransportFixture[] = [
     {
         description: 'isTransportCompatible case 1',
         transportCondition: {
@@ -587,6 +595,35 @@ export const isTransportCompatible = [
         },
         transports: [
             { type: 'UdpTransport', version: '1.9.3' },
+            { ...defaultTransportsOption, version: '2.0.31' },
+        ],
+        result: true,
+    },
+    {
+        description: 'matches the exact Bridge type when the legacy alias rejects the version',
+        transportCondition: { bridge: '1', webusbplugin: '!', BridgeTransport: '2' },
+        transports: [{ ...defaultTransportsOption, version: '2.0.31' }],
+        result: true,
+    },
+    {
+        description: 'matches the legacy WebUSB alias when the exact type rejects the version',
+        transportCondition: { bridge: '!', webusbplugin: '2', WebUsbTransport: '1' },
+        transports: [{ type: 'WebUsbTransport', version: '2.0.0' }],
+        result: true,
+    },
+    {
+        description: 'rejects WebUSB without a version even with wildcard conditions',
+        transportCondition: { bridge: '!', webusbplugin: '*', WebUsbTransport: '*' },
+        transports: [{ type: 'WebUsbTransport', version: undefined }],
+        result: false,
+    },
+    {
+        description:
+            'continues past unversioned WebUSB and an incompatible Bridge to a matching Bridge',
+        transportCondition: { bridge: '2.0.31', webusbplugin: '*' },
+        transports: [
+            { type: 'WebUsbTransport', version: undefined },
+            { ...defaultTransportsOption, version: '2.0.30' },
             { ...defaultTransportsOption, version: '2.0.31' },
         ],
         result: true,
