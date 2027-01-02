@@ -23,25 +23,19 @@ import { type WithServices } from '@trezor/redux-utils';
 
 import { allowSentryReport, setSentryUser } from '#src/utils/suite/sentry';
 
-type SendReportProps = {
-    sendReport: boolean;
-};
-
 type EnableAnalyticsThunkDeps = WithServices<DesktopAnalyticsDep>;
 
 export const enableAnalyticsThunk =
-    ({ sendReport }: SendReportProps) =>
+    () =>
     (
         dispatch: Dispatch<UnknownAction>,
         _getState: () => unknown,
         extra: EnableAnalyticsThunkDeps,
     ) => {
-        if (sendReport) {
-            extra.services.analytics.report({
-                type: events.settingsAnalyticsEvent.name,
-                payload: { value: true },
-            });
-        }
+        extra.services.analytics.report({
+            type: events.settingsAnalyticsEvent.name,
+            payload: { value: true },
+        });
         allowSentryReport(true);
 
         dispatch(analyticsActions.enableAnalytics());
@@ -50,18 +44,16 @@ export const enableAnalyticsThunk =
 type DisableAnalyticsThunkDeps = WithServices<DesktopAnalyticsDep>;
 
 export const disableAnalyticsThunk =
-    ({ sendReport }: SendReportProps) =>
+    () =>
     (
         dispatch: Dispatch<UnknownAction>,
         _getState: () => unknown,
         extra: DisableAnalyticsThunkDeps,
     ) => {
-        if (sendReport) {
-            extra.services.analytics.report(
-                { type: events.settingsAnalyticsEvent.name, payload: { value: false } },
-                { force: true },
-            );
-        }
+        extra.services.analytics.report(
+            { type: events.settingsAnalyticsEvent.name, payload: { value: false } },
+            { force: true },
+        );
         allowSentryReport(false);
 
         dispatch(analyticsActions.disableAnalytics());
@@ -92,9 +84,7 @@ export const initThunk =
         const isAnalyticsConfirmed = selectIsAnalyticsConfirmed(getState());
         const customAnalyticsUrl = selectCustomAnalyticsUrl(getState());
         const loggerEnabled = selectLoggerEnabled(getState());
-        const getOptions: (props: SendReportProps) => InitOptions = ({
-            sendReport,
-        }: SendReportProps) => ({
+        const options: InitOptions = {
             instanceId,
             sessionId,
             environment: getEnvironment(),
@@ -103,12 +93,12 @@ export const initThunk =
             commitId: getCommitHash(),
             isDev: !isCodesignBuild(),
             callbacks: {
-                onEnable: () => dispatch(enableAnalyticsThunk({ sendReport })),
-                onDisable: () => dispatch(disableAnalyticsThunk({ sendReport })),
+                onEnable: () => dispatch(enableAnalyticsThunk()),
+                onDisable: () => dispatch(disableAnalyticsThunk()),
             },
-        });
+        };
 
-        extra.services.analytics.init(hasUserAllowedTracking, getOptions({ sendReport: true }));
+        extra.services.analytics.init(hasUserAllowedTracking, options);
 
         allowSentryReport(isAnalyticsEnabled);
         setSentryUser(instanceId);
