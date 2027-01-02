@@ -1,20 +1,15 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
+import { type AccountAssets } from '@suite/account';
 import { usePreferredCurrencyUsdThreshold } from '@suite-common/trading';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { useFreshRef } from '@trezor/react-utils';
 
-import { type AccountWithTokensOption } from '#src/components/suite/asset-picker/types';
-import { type AssetGroupKey } from '#src/components/suite/asset-picker/utils/assetGroupKey';
-import { useSelector } from '#src/hooks/suite/useSelector';
-
 import { useAssetsContext } from '../../../TradingFormInputAssetPicker/AssetOptionsContext';
 import { buildGroupedAssetOptions } from '../utils/buildGroupedAssetOptions';
 
-export function useGroupedAssetOptions(
-    assetRows: AccountWithTokensOption[],
-    expandedGroupKeys: AssetGroupKey[],
-) {
+export function useGroupedAssetOptions(accountAssets: readonly AccountAssets[]) {
     const { includedCryptoIds } = useAssetsContext();
     const fiatRates = useSelector(selectCurrentFiatRates);
     const baseCurrencyCode = useSelector(selectBaseCurrency);
@@ -26,21 +21,12 @@ export function useGroupedAssetOptions(
     return useMemo(
         () =>
             buildGroupedAssetOptions({
-                assetRows,
+                accountAssets,
                 tradableCryptoIds: includedCryptoIds,
                 threshold,
                 fiatRates: hasFiatRates ? fiatRatesRef.current : undefined,
                 baseCurrencyCode,
-                expandedGroupKeys,
             }),
-        [
-            assetRows,
-            includedCryptoIds,
-            threshold,
-            hasFiatRates,
-            fiatRatesRef,
-            baseCurrencyCode,
-            expandedGroupKeys,
-        ],
+        [accountAssets, includedCryptoIds, threshold, hasFiatRates, fiatRatesRef, baseCurrencyCode],
     );
 }

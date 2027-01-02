@@ -100,7 +100,7 @@ describe('buildSellAssetRows', () => {
         });
 
         expect(buildRows({ accounts: [testnetAccount, coinjoinAccount] })).toEqual({
-            assetRows: [],
+            accountAssets: [],
             networks: [],
         });
     });
@@ -113,7 +113,7 @@ describe('buildSellAssetRows', () => {
         });
 
         expect(buildRows({ accounts: [emptyAccount, zeroTokenAccount] })).toEqual({
-            assetRows: [],
+            accountAssets: [],
             networks: [],
         });
     });
@@ -124,9 +124,11 @@ describe('buildSellAssetRows', () => {
             tokens: [createToken(USDT_CONTRACT, 'USDT', '20')],
         });
 
-        const { assetRows, networks } = buildRows({ accounts: [account] });
+        const { accountAssets, networks } = buildRows({ accounts: [account] });
 
-        expect(assetRows).toEqual([expect.objectContaining({ type: 'token', account })]);
+        expect(accountAssets).toMatchObject([
+            { account, assets: [{ type: 'token', token: { symbol: 'USDT' } }] },
+        ]);
         expect(networks).toEqual(['eth']);
     });
 
@@ -140,16 +142,12 @@ describe('buildSellAssetRows', () => {
             ],
         });
 
-        expect(buildRows({ accounts: [account] }).assetRows).toEqual([
-            expect.objectContaining({ type: 'account' }),
-            expect.objectContaining({
-                type: 'token',
-                token: expect.objectContaining({ symbol: 'USDT' }),
-            }),
-            expect.objectContaining({
-                type: 'token',
-                token: expect.objectContaining({ symbol: 'SHIB' }),
-            }),
+        const { accountAssets } = buildRows({ accounts: [account] });
+
+        expect(accountAssets[0]?.assets).toMatchObject([
+            { type: 'native' },
+            { type: 'token', token: { symbol: 'USDT' } },
+            { type: 'token', token: { symbol: 'SHIB' } },
         ]);
     });
 
@@ -162,30 +160,28 @@ describe('buildSellAssetRows', () => {
             ],
         });
 
-        expect(buildRows({ accounts: [account] }).assetRows).toEqual([
-            expect.objectContaining({
-                type: 'token',
-                token: expect.objectContaining({ symbol: 'USDC' }),
-            }),
+        expect(buildRows({ accounts: [account] }).accountAssets).toMatchObject([
+            { account, assets: [{ type: 'token', token: { symbol: 'USDC' } }] },
         ]);
     });
 
     it('lists every valid account network in collection order, ignoring the network filter', () => {
-        const ethAccount = createAccount({ descriptor: 'ethAccount', balance: '1' });
+        const ethAccount = createAccount({
+            descriptor: 'ethAccount',
+            tokens: [createToken(USDT_CONTRACT, 'USDT', '20')],
+        });
         const btcAccount = createAccount({
             symbol: asNetworkSymbol('btc'),
             descriptor: 'btcAccount',
             balance: '1',
         });
 
-        const { assetRows, networks } = buildRows({
+        const { accountAssets, networks } = buildRows({
             accounts: [ethAccount, btcAccount],
-            networkSymbolFilter: asNetworkSymbol('eth'),
+            networkSymbolFilter: asNetworkSymbol('btc'),
         });
 
         expect(networks).toEqual(['btc', 'eth']);
-        expect(assetRows).toEqual([
-            expect.objectContaining({ type: 'account', account: ethAccount }),
-        ]);
+        expect(accountAssets).toEqual([{ account: btcAccount, assets: [{ type: 'native' }] }]);
     });
 });
