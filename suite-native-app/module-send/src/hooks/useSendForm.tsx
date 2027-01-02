@@ -81,6 +81,7 @@ import {
     getSendMaxAmount,
 } from '../utils';
 import { useRequestDelayedNavigationToOutputsReview } from './useRequestDelayedNavigationToOutputsReview';
+import { useSendTransactionErrorAlert } from './useSendTransactionErrorAlert';
 import { useShowDeviceDisconnectedAlert } from './useShowDeviceDisconnectedAlert';
 import { useUtxoSelection } from './useUtxoSelection';
 
@@ -471,6 +472,10 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const isViewOnlyDevice = useSelector(selectIsDeviceRemembered);
     const { showAlert } = useAlert();
     const showDeviceDisconnectedAlert = useShowDeviceDisconnectedAlert();
+    const { show: showSendTransactionErrorAlert } = useSendTransactionErrorAlert({
+        account,
+        tokenContract,
+    });
 
     const requestDelayedNavigationToOutputsReview = useRequestDelayedNavigationToOutputsReview({
         accountKey,
@@ -574,6 +579,13 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
                 return;
             }
 
+            // Only the device and Connect set a code, so signing ended before it reached them.
+            if (!errorCode) {
+                showSendTransactionErrorAlert();
+
+                return;
+            }
+
             navigation.navigate(RootStackRoutes.AssetsStack, {
                 screen: AssetsStackRoutes.AssetDetail,
                 params: { networkSymbol: account.symbol, tokenContract },
@@ -589,6 +601,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
             showAlert,
             isViewOnlyDevice,
             showDeviceDisconnectedAlert,
+            showSendTransactionErrorAlert,
         ],
     );
 

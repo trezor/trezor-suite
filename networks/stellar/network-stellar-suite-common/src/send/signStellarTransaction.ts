@@ -43,6 +43,14 @@ export const createStellarSignTransaction =
         const { testnet } = getNetworkConfig(symbol);
 
         if (sentToken?.standard === 'STELLAR-CONTRACT') {
+            // The network allows no memo on a contract call.
+            if (formState.destinationTag) {
+                return err({
+                    error: 'sign-transaction-failed',
+                    message: 'This token cannot be sent with a memo.',
+                });
+            }
+
             const backendUrl = deps.getBlockchainUrl(selectedAccount.symbol);
             if (!backendUrl) {
                 return err({
@@ -111,10 +119,24 @@ export const createStellarSignTransaction =
             coin: asCoinSymbol(symbol),
         });
 
-        const destinationActivated =
-            destinationAccount.success && !destinationAccount.payload.empty;
+        if (!destinationAccount.success) {
+            return err({
+                error: 'sign-transaction-failed',
+                message: "The recipient's account could not be checked. Try again later.",
+            });
+        }
+
+        const destinationActivated = !destinationAccount.payload.empty;
 
         const { token } = precomposedTransaction;
+        // An account is created with XLM, so only an existing one can receive a token.
+        if (token && !destinationActivated) {
+            return err({
+                error: 'sign-transaction-failed',
+                message: "The recipient's account does not exist, so it cannot receive tokens.",
+            });
+        }
+
         let asset: { type: PROTO.StellarAssetType; code?: string; issuer?: string };
         if (token) {
             const tokenContractParts = token.contract.split('-');
