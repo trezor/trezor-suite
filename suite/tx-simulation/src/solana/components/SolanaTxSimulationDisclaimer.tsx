@@ -34,7 +34,7 @@ export function SolanaTxSimulationDisclaimer({
                 <TxSimulationBanner
                     type="error"
                     title="TR_SIMULATION_MALICIOUS"
-                    description="TR_SIMULATION_MALICIOUS_DESC"
+                    description={result.result.validation.description}
                     isAccepted={isAccepted}
                     onChange={onChange}
                 />
@@ -44,7 +44,7 @@ export function SolanaTxSimulationDisclaimer({
                 <TxSimulationBanner
                     type="warning"
                     title="TR_SIMULATION_WARNING"
-                    description="TR_SIMULATION_WARNING_DESC"
+                    description={result.result.validation.description}
                     isAccepted={isAccepted}
                     onChange={onChange}
                 />
