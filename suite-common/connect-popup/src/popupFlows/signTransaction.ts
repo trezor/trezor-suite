@@ -44,15 +44,22 @@ const fetchRefTransactions = async (
 
 export class SignTransaction extends AbstractSignTransactionFlow<'signTransaction'> {
     protected getMethodInfo = async () => {
-        const { push, preauthorized } = this.payload;
+        const { push, preauthorized, outputs } = this.payload;
         const coinInfo = await getBitcoinCoinInfo(this.payload);
+        // A contact on an output makes the device show the contact's name for it; contacts are
+        // Suite's own. Payloads are untrusted, so the outputs may be anything.
+        const hasContactFields =
+            Array.isArray(outputs) &&
+            outputs.some(
+                output => typeof output === 'object' && output !== null && 'contact' in output,
+            );
 
         return describeCall(
             getNetworkLabel('Sign #NETWORK transaction', coinInfo),
             getCoinPermissions('sign', [coinInfo]).concat(
                 push ? getCoinPermissions('push_tx', [coinInfo]) : [],
                 // Preauthorized signing runs under the coinjoin authorization of the device session.
-                preauthorized ? getCoinPermissions('internal', [coinInfo]) : [],
+                preauthorized || hasContactFields ? getCoinPermissions('internal', [coinInfo]) : [],
             ),
         );
     };

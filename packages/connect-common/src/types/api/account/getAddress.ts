@@ -15,6 +15,14 @@ export const GetAddress = Type.Composite([
         multisig: Type.Optional(PROTO.MultisigRedeemScriptType),
         scriptType: Type.Optional(PROTO.InternalInputScriptType),
         unlockPath: Type.Optional(PROTO.UnlockPath),
+        /**
+         * Trezor Suite only: the device signs the address with the wallet's contact identity key,
+         * without a screen of its own. It needs experimental features on the device and attests only
+         * a single-sig receive address of a Bitcoin testnet (Testnet, Regtest, Signet). Then the
+         * response has `contact` with the identity's x-only `pubkey` and the BIP-340 `signature`,
+         * otherwise it has none.
+         */
+        contactAttestation: Type.Optional(Type.Boolean()),
     }),
 ]);
 
