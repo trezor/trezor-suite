@@ -1,5 +1,6 @@
 import { MIN_CARDANO_AMOUNT_FOR_SEND } from '@suite-common/wallet-constants';
 import { type Account } from '@suite-common/wallet-types';
+import { type TokenInfo } from '@trezor/blockchain-link-types';
 import {
     type GeneralPrecomposedTransaction,
     type Output,
@@ -88,15 +89,16 @@ export const formatMaxOutputAmount = (
 
 export const getCardanoFingerprint = (
     tokens: Account['tokens'],
-    symbol: string | undefined,
+    token: Pick<TokenInfo, 'contract'>,
 ): string | undefined => {
     if (!tokens) {
         return undefined;
     }
 
-    const token = tokens.find(t => t.symbol?.toLowerCase() === symbol?.toLowerCase());
+    // Tokens of different issuers can have the same name, only the contract is unique.
+    const accountToken = tokens.find(({ contract }) => contract === token.contract);
 
-    return token?.fingerprint;
+    return accountToken?.fingerprint;
 };
 
 type GetCardanoTokenSendMinAdaAmountParams = {

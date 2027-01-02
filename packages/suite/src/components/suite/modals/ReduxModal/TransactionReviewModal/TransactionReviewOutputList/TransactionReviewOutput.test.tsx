@@ -7,7 +7,7 @@ import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TransactionReviewOutput as TransactionReviewOutputType } from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
     EARN_YIELD_CLAIM_PROVIDER,
     type EvmTransactionPurpose,
@@ -169,6 +169,36 @@ describe('TransactionReviewOutput', () => {
                 screen.getByText(messages.TR_EARN_YIELD_REVIEW_CLAIM_TITLE.defaultMessage),
             ).toBeInTheDocument();
             expect(outputValueText('data')).toBe(EARN_YIELD_CLAIM_PROVIDER);
+        });
+    });
+
+    describe('Cardano token fingerprint', () => {
+        const mockToken = (contract: string, fingerprint: string) =>
+            mockAccountToken({ standard: 'BLOCKFROST', symbol: 'TWIN', contract, fingerprint });
+        const firstToken = mockToken('policy1twin', 'asset1first');
+        const secondToken = mockToken('policy2twin', 'asset1second');
+
+        const renderToken = (token: typeof firstToken) =>
+            renderOutput({
+                device: clearSigningDevice,
+                account: { ...cardanoAccount, tokens: [firstToken, secondToken] },
+                output: { type: 'amount', value: '1', token },
+                state: 'active',
+            });
+
+        it.each([firstToken, secondToken])(
+            'shows the fingerprint of the sent token when another one has the same name ($contract)',
+            token => {
+                renderToken(token);
+
+                expect(outputValueText('cardano-fingerprint')).toBe(token.fingerprint);
+            },
+        );
+
+        it('shows no fingerprint for a token the account does not hold', () => {
+            renderToken(mockToken('policy3twin', 'asset1third'));
+
+            expect(screen.queryByTestId('@modal/output-cardano-fingerprint')).toBeNull();
         });
     });
 });

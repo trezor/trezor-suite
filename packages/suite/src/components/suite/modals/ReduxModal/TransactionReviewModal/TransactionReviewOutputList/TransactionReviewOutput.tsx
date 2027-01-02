@@ -549,7 +549,7 @@ const getOutputLines = ({
                 },
             ];
             if (networkType === 'cardano' && token) {
-                const fingerprint = getCardanoFingerprint(account?.tokens, token?.symbol);
+                const fingerprint = getCardanoFingerprint(account?.tokens, token);
                 if (fingerprint) {
                     output.push({
                         id: 'cardano-fingerprint',
