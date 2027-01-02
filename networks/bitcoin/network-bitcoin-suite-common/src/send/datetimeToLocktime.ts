@@ -3,7 +3,17 @@ import { BTC_LOCKTIME_VALUE } from '@suite-common/wallet-constants';
 const UTC_DATETIME_REGEX =
     /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?: (\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/;
 
-const parseUTCdatetime = (input: string): Date | undefined => {
+/**
+ * Parses datetime in UTC from one of the following formats:
+ * - dd/MM/yyyy
+ * - dd/MM/yyyy HH:mm
+ * - dd/MM/yyyy HH:mm:ss
+ * If a component is omitted, it is assumed to be zero.
+ *
+ * @param {string} input
+ * @returns {Date | undefined}
+ */
+export const parseUTCdatetime = (input: string): Date | undefined => {
     const match = UTC_DATETIME_REGEX.exec(input);
     if (!match) return undefined;
 
