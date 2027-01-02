@@ -117,7 +117,7 @@ Skip any item whose API you do not use.
 
 - [ ] **Update type imports:** where you referenced the `TrezorConnect` type, use `TrezorConnectPublicAPI<ConnectDynamicSettings>` from `@trezor/connect-web`. With `@trezor/connect`, the type is `TrezorConnectPrivilegedAPI`. In most code `typeof TrezorConnect` is enough and you do not need the named type at all.
 
-- [ ] **Read errors from `error`, not from `payload`.** In `@trezor/connect`, `@trezor/connect-web` and `@trezor/connect-webextension`, a failed call resolves to `{ success: false, error: { message, code } }`. Replace `payload.error` with `error.message` and `payload.code` with `error.code`.
+- [ ] **Read errors from `error`, not from `payload`.** A failed call resolves to `{ success: false, error: { message, code } }`. Replace `payload.error` with `error.message` and `payload.code` with `error.code`. In `@trezor/connect-mobile`, this applies to versions newer than 10.0.1. Up to 10.0.1, the error of a failed call is missing and a call ended by `cancel()` has its error in `payload`.
 
 - [ ] **Drop your direct dependency on `@trezor/connect-plugin-ethereum`** and remove manual `transformTypedData` calls. Its logic is inlined into `@trezor/connect`. The 10.x plugin is a stub that throws.
 
