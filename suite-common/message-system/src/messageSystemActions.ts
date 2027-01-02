@@ -2,6 +2,7 @@ import { createAction } from '@reduxjs/toolkit';
 
 import { type MessageSystemState, type ValidMessages } from '@suite-common/message-system-core';
 import { type Action, type Category, type Experiments } from '@suite-common/suite-types';
+import { deepEqual } from '@trezor/utils';
 
 import { type MessageSystemConfigSource } from './messageSystemTypes';
 
@@ -20,10 +21,16 @@ const snapshot = createAction(
         payload,
         meta: {
             persist:
-                payload.config !== previous.config ||
                 payload.signedConfig !== previous.signedConfig ||
                 payload.configSource !== previous.configSource ||
-                payload.dismissedMessages !== previous.dismissedMessages,
+                payload.currentSequence !== previous.currentSequence ||
+                !deepEqual(payload.dismissedMessages, previous.dismissedMessages) ||
+                !deepEqual(payload.manuallyAddedMessageIds, previous.manuallyAddedMessageIds) ||
+                !deepEqual(
+                    payload.manuallyAddedExperimentIds,
+                    previous.manuallyAddedExperimentIds,
+                ) ||
+                !deepEqual(payload.config, previous.config),
         },
     }),
 );

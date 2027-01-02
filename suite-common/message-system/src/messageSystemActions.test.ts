@@ -1,6 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import * as fixtures from './__fixtures__/messageSystemActions';
@@ -172,4 +172,20 @@ describe('message system projection', () => {
             expect(store.getState().messageSystem.signedConfig).toBeUndefined();
         },
     );
+});
+
+it('skips persistence for cloned snapshots until a stored value changes', () => {
+    const previous = { ...messageSystemInitialState, config: testMocks.getMessageSystemConfig() };
+    const next: MessageSystemState = {
+        ...previous,
+        config: testMocks.getMessageSystemConfig(),
+        dismissedMessages: {},
+        timestamp: 100,
+    };
+    expect(messageSystemActions.snapshot(next, previous).meta.persist).toBe(false);
+    expect(messageSystemActions.snapshot({ ...next, config: null }, previous).meta.persist).toBe(
+        true,
+    );
+    next.dismissedMessages.x = { banner: true, modal: false, context: false, feature: false };
+    expect(messageSystemActions.snapshot(next, previous).meta.persist).toBe(true);
 });
