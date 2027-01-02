@@ -101,20 +101,7 @@ export const getParam = (field: FieldBasic<any>, $params: Record<string, any> = 
 
 // Updates the javascript output based on the current params
 export const updateJavascript = (state: MethodState) => {
-    const code =
-        Object.keys(state.params).length > 0
-            ? JSON.stringify(
-                  state.params,
-                  (_, value) => {
-                      if (Object.prototype.toString.call(value) === '[object ArrayBuffer]') {
-                          return 'ArrayBuffer';
-                      }
-
-                      return value;
-                  },
-                  2,
-              )
-            : '';
+    const code = Object.keys(state.params).length > 0 ? JSON.stringify(state.params, null, 2) : '';
 
     return {
         ...state,

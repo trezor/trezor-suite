@@ -25,7 +25,6 @@ import {
     BatchWrapper,
     Checkbox,
     CoinSelect,
-    File,
     Input,
     TextArea,
     UnionWrapper,
@@ -142,8 +141,6 @@ export const getField = (field: Field<any> | FieldWithBundle<any>, props: Props)
             return (
                 <CoinSelect key={field.name} field={field} onChange={props.actions.onFieldChange} />
             );
-        case 'file':
-            return <File key={field.name} field={field} onChange={props.actions.onFieldChange} />;
         default:
             return null;
     }
