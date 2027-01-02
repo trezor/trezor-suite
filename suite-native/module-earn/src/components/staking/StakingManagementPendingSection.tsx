@@ -2,7 +2,7 @@ import {
     formatStakingAmount,
     getStakingOperationAvailability,
     useStakingAccountPosition,
-    useStakingPeriods,
+    useStakingUnlockDays,
 } from '@suite-common/earn-staking';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isPositiveBalance, parseAccountKey } from '@suite-common/wallet-utils';
@@ -25,7 +25,7 @@ export const StakingManagementPendingSection = ({
     const { networkSymbol } = parseAccountKey(accountKey);
 
     const { productId, position, totals, access } = useStakingAccountPosition(accountKey);
-    const { exitPeriodDays } = useStakingPeriods(productId);
+    const daysToUnstake = useStakingUnlockDays(productId, position);
 
     const {
         bottomSheetRef: unstakingModalRef,
@@ -66,7 +66,7 @@ export const StakingManagementPendingSection = ({
                         accountKey={accountKey}
                         label={
                             <StakingDaysLabel
-                                days={exitPeriodDays}
+                                days={daysToUnstake}
                                 withDaysId="earn.stakingManagementScreen.unstakingItem.label"
                                 withoutDaysId="earn.stakingManagementScreen.unstakingItem.labelWithoutDays"
                             />

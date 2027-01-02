@@ -97,6 +97,7 @@ export {
     type StakingRateResult,
     type UseStakingRateParams,
 } from './hooks/useStakingRate';
+export { useStakingUnlockDays } from './hooks/useStakingUnlockDays';
 export {
     createStakingProductRepository,
     injectStakingProductRepository,
