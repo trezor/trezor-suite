@@ -34,12 +34,10 @@ export const useFetchTransactions = (
     );
 
     const [pagesFetched, setPagesFetched] = useState(page);
-    const [isFetching, setFetching] = useState(false);
     const [fetchedAll, setFetchedAll] = useState(false);
 
     useEffect(() => {
         setPagesFetched(1);
-        setFetching(false);
         setFetchedAll(false);
     }, [accountKey]);
 
@@ -60,80 +58,25 @@ export const useFetchTransactions = (
     const synchronize = useMemo(getSynchronize, [accountKey]);
     const { dispatch } = useServices(injectDispatch);
 
-    const fetchCommon = useCallback(
-        (
-            page: number,
-            options: {
-                recursive?: boolean;
-            } = {},
-        ) => {
-            if (options.recursive) {
-                // NOTE: when recursion is requested, load all the transactions along but don't wait for it
-                dispatch(fetchAllTransactionsForAccountThunk({ accountKey }));
-            }
-
-            return dispatch(
-                fetchTransactionsPageThunk({
-                    accountKey: account.key,
-                    page,
-                    perPage,
-                }),
-            );
-        },
-        [dispatch, account.key, perPage, accountKey],
-    );
-
     const fetchPage = useCallback(
-        (
-            page: number,
-            options: {
-                noLoading?: boolean;
-            } = {},
-        ) => {
-            synchronize(async () => {
-                setFetching(true);
-                await dispatch(
-                    fetchTransactionsPageThunk({
-                        accountKey: account.key,
-                        page,
-                        perPage,
-                        noLoading: Boolean(options.noLoading),
-                    }),
-                );
-            }).finally(() => {
-                setFetching(false);
-            });
-        },
-        [account.key, dispatch, perPage, synchronize],
-    );
-
-    const fetchNext = useCallback(
-        () =>
-            synchronize(async () => {
-                if (fetchedAll) return;
-                setFetching(true);
-                await fetchCommon(pagesFetched + 1);
-                setPagesFetched(pagesFetched + 1);
-            }).finally(() => {
-                setFetching(false);
-            }),
-        [synchronize, fetchCommon, pagesFetched, fetchedAll],
+        (page: number) =>
+            synchronize(() => dispatch(fetchTransactionsPageThunk({ accountKey, page, perPage }))),
+        [accountKey, dispatch, perPage, synchronize],
     );
 
     const fetchAll = useCallback(
         () =>
             synchronize(async () => {
                 if (fetchedAll) return;
-                setFetching(true);
-                await fetchCommon(pagesFetched + 1, {
-                    recursive: true,
-                });
+                // NOTE: load all the transactions along but don't wait for it
+                dispatch(fetchAllTransactionsForAccountThunk({ accountKey }));
+                await dispatch(
+                    fetchTransactionsPageThunk({ accountKey, page: pagesFetched + 1, perPage }),
+                );
                 setFetchedAll(true);
-            }).finally(() => {
-                setFetching(false);
             }),
-        [synchronize, fetchCommon, pagesFetched, fetchedAll],
+        [accountKey, dispatch, fetchedAll, pagesFetched, perPage, synchronize],
     );
 
-    return { fetchNext, pagesFetched, fetchPage, fetchAll, isFetching, fetchedAll };
+    return { fetchPage, fetchAll, fetchedAll };
 };
