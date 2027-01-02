@@ -11,12 +11,18 @@ import {
     createNetworkModuleRepository,
     createSignTransaction,
 } from '@suite-common/networks';
-import { createTestCompositionRoot, initPreloadedState } from '@suite-common/test-utils';
+import {
+    createTestCompositionRoot,
+    initPreloadedState,
+    renderHookWithStoreProvider,
+} from '@suite-common/test-utils';
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type ServerInfo } from '@trezor/blockchain-link-types';
 import TrezorConnect from '@trezor/connect';
 import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { ChangeFee } from '#src/components/suite/modals/ReduxModal/UserContextModal/TxDetailModal/ChangeFee/ChangeFee';
@@ -30,7 +36,7 @@ import {
 } from '#src/support/test-utils/hooksHelper';
 
 import * as fixtures from './__fixtures__/useRbfForm';
-import { RbfContext, useRbf, useRbfContext } from './useRbfForm';
+import { RbfContext, type UseRbfProps, useRbf, useRbfContext } from './useRbfForm';
 import { type MockSuiteState } from '../../../mocks/mockInitialAppState';
 
 global.ResizeObserver = class MockedResizeObserver {
@@ -269,5 +275,35 @@ describe('useRbfForm hook', () => {
 
             unmount();
         });
+    });
+
+    it('offers a higher gas price for an Ethereum transaction in Gwei', () => {
+        const rootReducer = fixtures.getRootReducer();
+        const { services } = createTestCompositionRoot<
+            WithServices<DesktopAnalyticsDep>,
+            MockSuiteState
+        >({
+            reducer: rootReducer,
+            preloadedState: initPreloadedState({ rootReducer, partialState: {} }),
+            services: () => ({ analytics: mockDesktopAnalytics() }),
+        });
+        const props: UseRbfProps = {
+            account: mockWalletAccount({ symbol: asNetworkSymbol('eth') }),
+            rbfParams: {
+                type: 'ethereum',
+                txid: '0xabcd',
+                outputs: [],
+                ethereumNonce: 1,
+                transactionData: '',
+                gasPrice: '5',
+                maxFeePerGas: '',
+                maxPriorityFeePerGas: '',
+            },
+        };
+
+        const { result } = renderHookWithStoreProvider(() => useRbf(props), { services });
+
+        // The network asks for 3300000000 Wei, which is less than the original 5 Gwei + minFee.
+        expect(result.current.feeInfo.levels[0]?.feePerUnit).toBe('6');
     });
 });
