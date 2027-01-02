@@ -6,19 +6,14 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-import {
-    type SuiteLogsApplicationInfoRootState,
-    selectRedactedDesktopApplicationInfo,
-} from '#src/selectors/suite/logsSelectors';
+import { selectRedactedDesktopApplicationInfo } from '#src/selectors/suite/logsSelectors';
 
 type UseApplicationLogsParams = { hideSensitiveInfo: boolean };
 
 export const useApplicationLogs = ({ hideSensitiveInfo }: UseApplicationLogsParams) => {
     const { dispatch } = useServices(injectDispatch);
     const commonAppLogs = useCommonApplicationLogs(hideSensitiveInfo);
-    const desktopApplicationInfo = useSelector((state: SuiteLogsApplicationInfoRootState) =>
-        selectRedactedDesktopApplicationInfo(state, hideSensitiveInfo),
-    );
+    const desktopApplicationInfo = useSelector(selectRedactedDesktopApplicationInfo);
 
     useEffect(() => {
         // Preserve modal while fetching device telemetry from Connect
