@@ -30,6 +30,7 @@ import { initBackgroundModules, initModules } from './modules';
 import { initBioAuthModule } from './modules/bioAuthModule';
 import { isWebContentsOfInAppBrowser } from './modules/in-app-browser';
 import { mainThreadEmitter } from './modules/module';
+import { init as initRequestFilter } from './modules/request-filter';
 import { init as initTorModule } from './modules/tor';
 
 type DesktopMainAppDeps = {
@@ -105,16 +106,22 @@ export const createDesktopMainApp =
 
         // Load bridge module first, it is required in both UI and daemon mode
         const interceptor = createElectronSessionInterceptor();
+        const dependencies = {
+            mainWindowProxy: deps.mainWindowProxy,
+            store,
+            interceptor,
+            mainThreadEmitter,
+            cspNonce,
+            powerSaveBlocker: deps.powerSaveBlocker,
+            logger: deps.logger,
+        };
+
+        // The background loader logs initialization errors and continues. Filter registration
+        // must succeed before any background module starts, even without a window.
+        initRequestFilter(dependencies);
+
         const { loadModules: loadBackgroundModules, quitModules: quitBackgroundModules } =
-            initBackgroundModules({
-                mainWindowProxy: deps.mainWindowProxy,
-                store,
-                interceptor,
-                mainThreadEmitter,
-                cspNonce,
-                powerSaveBlocker: deps.powerSaveBlocker,
-                logger: deps.logger,
-            });
+            initBackgroundModules(dependencies);
 
         // todo:
         // @ts-expect-error ClientHanshake is no longer any. But I can't make loadmodules inner the same type since it called sooner
@@ -179,15 +186,7 @@ export const createDesktopMainApp =
         deps.logger.debug('init', `Create Browser Window (${winBounds.width}x${winBounds.height})`);
 
         // init modules
-        const { loadModules, quitModules } = initModules({
-            mainWindowProxy: deps.mainWindowProxy,
-            store,
-            interceptor,
-            mainThreadEmitter,
-            cspNonce,
-            powerSaveBlocker: deps.powerSaveBlocker,
-            logger: deps.logger,
-        });
+        const { loadModules, quitModules } = initModules(dependencies);
 
         const reactivateWindow = () => {
             // Someone tried to run a second instance, we should focus our window.
