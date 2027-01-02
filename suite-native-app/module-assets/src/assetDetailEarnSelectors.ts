@@ -5,15 +5,18 @@ import {
     selectWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import {
+    type StakingAccessRootState,
     selectDeviceActiveStakingPositionEntriesBySymbol,
+    selectIsStakingManageableSymbol,
     selectIsStakingSupportedSymbol,
-    selectStakeableStakingProductDescriptorBySymbol,
 } from '@suite-common/earn-staking';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { type BannerFlagsSliceRootState, selectIsEarnBannerClosed } from '@suite-native/banners';
 
-export type AssetDetailStakingBannerState = AssetTableState & BannerFlagsSliceRootState;
+export type AssetDetailStakingBannerState = AssetTableState &
+    BannerFlagsSliceRootState &
+    StakingAccessRootState;
 
 const selectIsWalletAssetStakingSupported = (
     state: AssetTableState,
@@ -50,7 +53,7 @@ export const selectShouldShowAssetDetailStakingBanner = (
     return (
         networkSymbol !== undefined &&
         selectIsWalletAssetStakingSupported(state, assetKey) &&
-        selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null &&
+        selectIsStakingManageableSymbol(state, networkSymbol) &&
         !selectIsEarnBannerClosed(state, networkSymbol) &&
         selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol).length === 0
     );

@@ -312,25 +312,12 @@ export const selectIsStakingAccountDelegatedOutside = (
         isStakingPositionDelegatedOutside,
     );
 
-export const STAKING_PROMOTION_SCOPES = ['offered', 'manageable'] as const;
-
-/** `offered`: every product the platform shows; `manageable`: only what it can stake into. */
-export type StakingPromotionScope = (typeof STAKING_PROMOTION_SCOPES)[number];
-
-// Promotions advertise mainnet products only, whatever the testnets setting.
+// Promotions advertise only what the platform can stake into, and mainnet products only, whatever
+// the testnets setting.
 export const selectIsStakingPromotedSymbol = (
     state: StakingAccessRootState,
     networkSymbol: NetworkSymbol,
-    scope: StakingPromotionScope,
-): boolean => {
-    if (isTestnet(networkSymbol)) {
-        return false;
-    }
-
-    return scope === 'manageable'
-        ? selectIsStakingManageableSymbol(state, networkSymbol)
-        : selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null;
-};
+): boolean => !isTestnet(networkSymbol) && selectIsStakingManageableSymbol(state, networkSymbol);
 
 export const selectStakingPromoProductDescriptors = createWeakMapSelector(
     [

@@ -544,32 +544,19 @@ describe('selectIsStakingManageableSymbol', () => {
 });
 
 describe('selectIsStakingPromotedSymbol', () => {
-    it('promotes a mainnet product the platform shows or manages', () => {
-        const state = createState();
-
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('sol'), 'offered')).toBe(true);
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('sol'), 'manageable')).toBe(
-            true,
-        );
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('ada'), 'offered')).toBe(true);
+    it('promotes a mainnet product the platform can stake into', () => {
+        expect(selectIsStakingPromotedSymbol(createState(), asNetworkSymbol('sol'))).toBe(true);
     });
 
-    it('does not promote a product the platform cannot stake into as manageable', () => {
-        expect(
-            selectIsStakingPromotedSymbol(createState(), asNetworkSymbol('ada'), 'manageable'),
-        ).toBe(false);
+    it('does not promote a product the platform only shows', () => {
+        expect(selectIsStakingPromotedSymbol(createState(), asNetworkSymbol('ada'))).toBe(false);
     });
 
     it('never promotes a testnet or a network without a product', () => {
         const state = createState();
 
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'), 'offered')).toBe(
-            false,
-        );
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'), 'manageable')).toBe(
-            false,
-        );
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('btc'), 'offered')).toBe(false);
+        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'))).toBe(false);
+        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('btc'))).toBe(false);
     });
 });
 

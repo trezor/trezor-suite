@@ -1,10 +1,14 @@
+import { deviceInitialState } from '@suite-common/device';
 import { type YieldDtoV2, useAllYieldOpportunities } from '@suite-common/earn-stablecoin-api';
 import {
     selectIsStakingOperationDisabled,
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import {
+    type StakingProductDescriptor,
+    stakingProviderIdSchema,
+} from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockYieldVault } from '@suite-common/wallet-core/mocks';
@@ -45,6 +49,9 @@ const trxProduct = mockStakingProductDescriptor({
     operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
     rateKind: 'apr',
     rewardsKind: 'claimable',
+});
+const trxShownOnlyProduct = mockStakingProductDescriptor({
+    ...trxProduct,
     platforms: { desktop: { access: 'manage' }, mobile: { access: 'read-only' } },
 });
 const BADGE = '@earn/asset-yield-rate-badge';
@@ -102,16 +109,17 @@ const mockEarn = ({
     mockSelectIsStakingOperationDisabled.mockReturnValue(isStakingOff);
 };
 
-const preloadedState = {
+const createPreloadedState = (descriptors: StakingProductDescriptor[]) => ({
     messageSystem: messageSystemInitialState,
-    earn: {
-        staking: mockStakingState({ platform: 'mobile', descriptors: [ethProduct, trxProduct] }),
-    },
-};
+    device: deviceInitialState,
+    earn: { staking: mockStakingState({ platform: 'mobile', descriptors }) },
+});
 
-const renderCoinBadge = (networkSymbol: NetworkSymbol) =>
+const preloadedState = createPreloadedState([ethProduct, trxProduct]);
+
+const renderCoinBadge = (networkSymbol: NetworkSymbol, state = preloadedState) =>
     renderWithStoreProvider(<AssetYieldRateBadge networkSymbol={networkSymbol} />, {
-        preloadedState,
+        preloadedState: state,
     });
 
 const renderUsdcBadge = () =>
@@ -185,6 +193,14 @@ describe('AssetYieldRateBadge', () => {
         await renderCoinBadge(TRX);
 
         expect(screen.getByText('up to 3.27% APR')).toBeTruthy();
+    });
+
+    it('offers nothing on a coin whose staking the app only shows', async () => {
+        mockEarn({ stakingRates: { [TRX]: 3.27 } });
+
+        await renderCoinBadge(TRX, createPreloadedState([trxShownOnlyProduct]));
+
+        expect(screen.queryByTestId(BADGE)).toBeNull();
     });
 
     it('offers a token whose decimals are unknown its vault, matched by address', async () => {

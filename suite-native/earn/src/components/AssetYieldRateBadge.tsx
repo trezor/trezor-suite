@@ -40,7 +40,6 @@ export const AssetYieldRateBadge = ({
                       decimals: tokenDecimals ?? 0,
                   },
         variant: 'inactive',
-        stakingScope: 'offered',
     });
 
     if (!yieldRate) {
