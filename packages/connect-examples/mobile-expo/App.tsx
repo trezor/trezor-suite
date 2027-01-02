@@ -35,7 +35,8 @@ export const App = () => {
             deeplinkOpen: url => {
                 // eslint-disable-next-line no-console
                 console.log('deeplinkOpen', url);
-                Linking.openURL(url);
+
+                return Linking.openURL(url);
             },
             deeplinkCallbackUrl: Linking.createURL('/connect'),
         });

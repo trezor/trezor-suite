@@ -22,11 +22,13 @@ TrezorConnect.init({
     deeplinkOpen: url => {
         // eslint-disable-next-line no-console
         console.log('deeplinkOpen', url);
-        Linking.openURL(url);
+        return Linking.openURL(url);
     },
     deeplinkCallbackUrl: Linking.createURL('/connect'),
 });
 ```
+
+Return the promise of `Linking.openURL` from `deeplinkOpen`, so that a call resolves with an error when the link can't be opened. With the default `https://` link, a phone without Trezor Suite should open the browser instead, so there is no error.
 
 To receive the deep link callback, you need to add a listener which will call `TrezorConnect.handleDeeplink` with the deep link URL.
 
