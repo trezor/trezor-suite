@@ -48,8 +48,20 @@ const onRequest = (request: Request<MessageTypes.Message>) => {
 };
 
 export class EvmRpcWorker extends BaseWorker<PublicClient> {
+    private connection = new AbortController();
+
+    // A cleaned up worker can be connected again.
+    connect(): Promise<PublicClient> {
+        if (this.connection.signal.aborted) {
+            this.connection = new AbortController();
+        }
+
+        return super.connect();
+    }
+
     cleanup() {
         cleanupSubscriptions(this.state);
+        this.connection.abort();
         super.cleanup();
     }
 
@@ -58,7 +70,7 @@ export class EvmRpcWorker extends BaseWorker<PublicClient> {
     }
 
     protected async tryConnect(url: string): Promise<PublicClient> {
-        const transport = getTransport(url);
+        const transport = getTransport(url, this.connection.signal);
 
         if (!transport) {
             throw new CustomError('invalid_param', 'Invalid URL');

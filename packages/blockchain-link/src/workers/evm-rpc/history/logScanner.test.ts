@@ -374,7 +374,7 @@ describe(scanTransferLogs.name, () => {
         };
 
         const createBatchedClient = () => {
-            const transport = getTransport('https://rpc.test');
+            const transport = getTransport('https://rpc.test', new AbortController().signal);
             if (!transport) throw new Error('No transport for an https URL');
 
             return createPublicClient({ transport }) as PublicClient;
