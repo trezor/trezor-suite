@@ -1,6 +1,7 @@
 import fixtures from './__fixtures__/blockfrost';
 import {
     createTransactionTransformer,
+    filterTokenTransfers,
     parseAsset,
     transformAccountInfo,
     transformInputOutput,
@@ -53,6 +54,90 @@ describe('blockfrost/utils', () => {
                     transformTransaction(f.data, f.accountAddress ?? f.descriptor),
                 ).toMatchObject(f.result);
             });
+        });
+    });
+
+    describe('filterTokenTransfers in a transaction the account pays for', () => {
+        const coin = `${'a'.repeat(56)}01`;
+        const nft = `${'b'.repeat(56)}02`;
+        const poolNft = `${'c'.repeat(56)}03`;
+        const accountAddress = {
+            change: [{ address: 'myChange', path: 'm/1/0', transfers: 1 }],
+            used: [{ address: 'myUsed', path: 'm/0/0', transfers: 1 }],
+            unused: [],
+        };
+        const utxo = (address: string, tokens: Record<string, string> = {}) => ({
+            address,
+            output_index: 0,
+            amount: [
+                { unit: 'lovelace', quantity: '2000000' },
+                ...Object.entries(tokens).map(([unit, quantity]) => ({
+                    unit,
+                    quantity,
+                    decimals: 0,
+                    fingerprint: `asset1${unit}`,
+                })),
+            ],
+        });
+
+        it.each([
+            {
+                description: 'skips own tokens returned to a used address',
+                inputs: [utxo('myUsed', { [coin]: '100' })],
+                outputs: [utxo('shop'), utxo('myUsed', { [coin]: '100' })],
+                result: [],
+            },
+            {
+                description: 'shows a bought token as received, also on a change address',
+                inputs: [utxo('myUsed'), utxo('shop', { [nft]: '1' })],
+                outputs: [utxo('shop'), utxo('myChange', { [nft]: '1' })],
+                result: [
+                    { type: 'recv', contract: nft, amount: '1', from: 'shop', to: 'myChange' },
+                ],
+            },
+            {
+                description: 'skips what a pool keeps and adds up what the account got from it',
+                inputs: [utxo('myUsed'), utxo('pool', { [coin]: '1000', [poolNft]: '1' })],
+                outputs: [
+                    utxo('pool', { [coin]: '990', [poolNft]: '1' }),
+                    utxo('myUsed', { [coin]: '4' }),
+                    utxo('myChange', { [coin]: '6' }),
+                ],
+                result: [
+                    { type: 'recv', contract: coin, amount: '10', from: 'pool', to: 'myUsed' },
+                ],
+            },
+            {
+                description: 'shows only the sold amount when the pool already holds the token',
+                inputs: [utxo('myUsed', { [coin]: '100' }), utxo('pool', { [coin]: '1000' })],
+                outputs: [utxo('pool', { [coin]: '1030' }), utxo('myUsed', { [coin]: '70' })],
+                result: [
+                    { type: 'sent', contract: coin, amount: '30', from: 'myUsed', to: 'pool' },
+                ],
+            },
+            {
+                description: 'shows only the part of an own token that leaves as sent',
+                inputs: [utxo('myUsed', { [coin]: '100' })],
+                outputs: [utxo('friend', { [coin]: '30' }), utxo('myUsed', { [coin]: '70' })],
+                result: [
+                    { type: 'sent', contract: coin, amount: '30', from: 'myUsed', to: 'friend' },
+                ],
+            },
+        ])('$description', ({ inputs, outputs, result }) => {
+            const transaction = { address: 'myUsed', txUtxos: { inputs, outputs } };
+
+            // @ts-expect-error incomplete transaction
+            const transfers = filterTokenTransfers(accountAddress, transaction, 'sent');
+
+            expect(
+                transfers.map(({ type, contract, amount, from, to }) => ({
+                    type,
+                    contract,
+                    amount,
+                    from,
+                    to,
+                })),
+            ).toEqual(result);
         });
     });
 
