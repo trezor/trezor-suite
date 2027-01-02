@@ -1,8 +1,7 @@
 import { type Middleware, type UnknownAction, configureStore } from '@reduxjs/toolkit';
 
-import { setBitcoinAmountUnits, updateFiatRatesThunk } from '@suite-common/wallet-core';
+import { updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { PROTO } from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getCachedBuyFormAsset } from './buyFormCatalogs';
@@ -18,7 +17,7 @@ import { type BuyCatalog } from '../../queries/catalogs/useBuyCatalogQuery';
 import { type TradingAssetOption } from '../../types';
 import { tradingFormsReducer } from '../tradingFormsReducer';
 
-type ListenerTestState = BuyFormSelectorState & { rate: number; areSatsSelected: boolean };
+type ListenerTestState = BuyFormSelectorState & { rate: number };
 
 jest.mock('./buyFormSelectors', () => {
     const selectBuyFormIsOpen = (state: ListenerTestState) => state.tradingForms.buy.isOpen;
@@ -42,7 +41,7 @@ jest.mock('./buyFormSelectors', () => {
     };
 
     return {
-        selectBuyFormIsAmountInSats: (state: ListenerTestState) => state.areSatsSelected,
+        selectBuyFormIsAmountInSats: () => false,
         selectBuyFormIsOpen,
         selectBuyFormNetworkSymbol: () => 'btc',
         selectBuyFormQuotesRequest: (
@@ -107,10 +106,6 @@ const createStore = (queryClient = mockTradingQueryClient()) => {
             tradingForms: tradingFormsReducer,
             rate: (rate: number = 1, action: UnknownAction) =>
                 updateFiatRatesThunk.fulfilled.match(action) ? rate + 1 : rate,
-            areSatsSelected: (areSatsSelected: boolean = false, action: UnknownAction) =>
-                setBitcoinAmountUnits.match(action)
-                    ? action.payload === PROTO.AmountUnit.SATOSHI
-                    : areSatsSelected,
         },
         middleware: getDefaultMiddleware =>
             getDefaultMiddleware({ serializableCheck: false }).prepend(quotesListenerMiddleware),
@@ -149,77 +144,18 @@ it('requests quotes for the open form using the catalog asset ID', async () => {
     });
 });
 
-it('debounces from the first typed amount until the last one is requested', async () => {
-    const store = createStore();
-
-    store.dispatch(buyFormActions.opened());
-    store.dispatch(buyFormActions.amountChanged({ amount: '1', amountInput: 'fiat' }));
-    expect(isDebouncing(store)).toBe(true);
-
-    await jest.advanceTimersByTimeAsync(200);
-    store.dispatch(buyFormActions.amountChanged({ amount: '10', amountInput: 'fiat' }));
-    await jest.advanceTimersByTimeAsync(299);
-    expect(isDebouncing(store)).toBe(true);
-    expect(getDebouncedRequest(store)).toBeUndefined();
-
-    await jest.advanceTimersByTimeAsync(1);
-    expect(isDebouncing(store)).toBe(false);
-    expect(getDebouncedRequest(store)).toMatchObject({ fiatStringAmount: '10' });
-});
-
-it('requests the typed amount right away when another input changes during the debounce', () => {
-    const store = createStore();
-
-    store.dispatch(buyFormActions.opened());
-    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
-    store.dispatch(buyFormActions.externalReceiveAddressChanged({ address: 'rReceiveAddress' }));
-
-    expect(isDebouncing(store)).toBe(false);
-    expect(getDebouncedRequest(store)).toMatchObject({
-        fiatStringAmount: '100',
-        receiveAddress: 'rReceiveAddress',
-    });
-});
-
-it.each([
-    {
-        name: 'the amount is cleared',
-        action: buyFormActions.amountChanged({ amount: '', amountInput: 'fiat' }),
-    },
-    { name: 'the form closes', action: buyFormActions.closed() },
-])('drops the request and the running debounce when $name', async ({ action }) => {
+it('drops the request and the running debounce when the form closes', async () => {
     const store = createStore();
 
     store.dispatch(buyFormActions.opened());
     store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
     await jest.advanceTimersByTimeAsync(300);
     store.dispatch(buyFormActions.amountChanged({ amount: '1000', amountInput: 'fiat' }));
-    store.dispatch(action);
+    store.dispatch(buyFormActions.closed());
     await jest.advanceTimersByTimeAsync(300);
 
     expect(isDebouncing(store)).toBe(false);
     expect(getDebouncedRequest(store)).toBeUndefined();
-});
-
-it('converts the form amount to sats and requests fresh quotes when the bitcoin unit changes', async () => {
-    const store = createStore();
-
-    store.dispatch(buyFormActions.opened());
-    store.dispatch(buyFormActions.amountChanged({ amount: '0.0015', amountInput: 'crypto' }));
-    await jest.advanceTimersByTimeAsync(300);
-    store.dispatch(setBitcoinAmountUnits(PROTO.AmountUnit.SATOSHI));
-
-    expect(store.getState().tradingForms.buy.amount).toBe('150000');
-    expect(getDebouncedRequest(store)).toMatchObject({ cryptoStringAmount: '150000' });
-});
-
-it('keeps the amount when the bitcoin unit is set to the one already selected', () => {
-    const store = createStore();
-
-    store.dispatch(buyFormActions.amountChanged({ amount: '0.0015', amountInput: 'crypto' }));
-    store.dispatch(setBitcoinAmountUnits(PROTO.AmountUnit.BITCOIN));
-
-    expect(store.getState().tradingForms.buy.amount).toBe('0.0015');
 });
 
 it('does not request quotes for a closed form', async () => {

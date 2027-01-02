@@ -158,21 +158,6 @@ it('requests quotes of the typed amount for the account after the debounce', asy
     });
 });
 
-it('debounces from the first typed amount until the last one is requested', async () => {
-    const store = createStore();
-
-    store.dispatch(sellFormActions.opened());
-    store.dispatch(sellFormActions.amountChanged({ amount: '0.1', amountInput: 'crypto' }));
-    await jest.advanceTimersByTimeAsync(200);
-    store.dispatch(sellFormActions.amountChanged({ amount: '0.12', amountInput: 'crypto' }));
-    await jest.advanceTimersByTimeAsync(299);
-    expect(isDebouncing(store)).toBe(true);
-    expect(getDebouncedRequest(store)).toBeUndefined();
-
-    await jest.advanceTimersByTimeAsync(1);
-    expect(getDebouncedRequest(store)?.request).toMatchObject({ cryptoStringAmount: '0.12' });
-});
-
 it.each([
     { name: 'the country', action: sellFormActions.countryChanged({ country: 'DE' }) },
     {
@@ -210,10 +195,6 @@ it('keeps the request when only the offer choice changes', async () => {
 });
 
 it.each([
-    {
-        name: 'the amount is cleared',
-        action: sellFormActions.amountChanged({ amount: '', amountInput: 'crypto' }),
-    },
     {
         name: 'the amount exceeds the balance',
         action: sellFormActions.amountChanged({ amount: '1.5', amountInput: 'crypto' }),

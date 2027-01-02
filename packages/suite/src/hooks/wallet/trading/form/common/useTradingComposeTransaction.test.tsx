@@ -12,6 +12,7 @@ import {
     type TradingSellFormProps,
     type TradingTradeSellExchangeType,
     deriveBitcoinSwapFromAddresses,
+    getComposeAddressPlaceholder,
 } from '@suite-common/trading';
 import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -23,8 +24,6 @@ import {
     asAccountDescriptor,
 } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
-
-import { getComposeAddressPlaceholder } from '#src/utils/wallet/trading/tradingUtils';
 
 import { useTradingComposeTransaction } from './useTradingComposeTransaction';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
@@ -59,14 +58,10 @@ jest.mock('@suite/fees', () => ({
     useFees: () => ({ changeFeeLevel: jest.fn(), selectedFee: mockSelectedFee }),
 }));
 
-jest.mock('#src/utils/wallet/trading/tradingUtils', () => ({
-    ...jest.requireActual('#src/utils/wallet/trading/tradingUtils'),
-    getComposeAddressPlaceholder: jest.fn(),
-}));
-
 jest.mock('@suite-common/trading', () => ({
     ...jest.requireActual('@suite-common/trading'),
     deriveBitcoinSwapFromAddresses: jest.fn(),
+    getComposeAddressPlaceholder: jest.fn(),
 }));
 
 const mockGetComposeAddressPlaceholder = getComposeAddressPlaceholder as jest.Mock;

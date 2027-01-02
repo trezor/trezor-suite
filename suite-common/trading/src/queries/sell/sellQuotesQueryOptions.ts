@@ -47,8 +47,6 @@ type FetchSellQuotesParams = SellFormDebouncedQuotesRequest & {
     store: Store<SellFormSelectorState>;
 };
 
-// TODO: the fetch repeats fetchBuyQuotes in buyQuotesQueryOptions. Share it together with the quotes
-// listener once the sell form composes the transaction and fills Max (#36644, #36646).
 const fetchSellQuotes = async ({
     request,
     accountKey,

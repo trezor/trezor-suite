@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
+import { useSelector } from 'react-redux';
 
-import { openSellFormThunk, sellFormActions } from '@suite-common/trading';
+import { selectIsFeeRefetchBlockedByModal } from '@suite/fees';
+import {
+    openSellFormThunk,
+    selectSellFormAccount,
+    sellFormActions,
+    useSellFormCompose,
+} from '@suite-common/trading';
+import { useFetchFees } from '@suite-common/wallet-core';
 import { Banner, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -19,6 +27,11 @@ import { FormLayout } from '../../components/FormLayout/FormLayout';
 
 export const TradingSellForm = () => {
     const { dispatch } = useServices(injectDispatch);
+    const account = useSelector(selectSellFormAccount);
+    const isRefetchDisabled = useSelector(selectIsFeeRefetchBlockedByModal);
+
+    useFetchFees({ networkSymbol: account?.symbol, isRefetchDisabled });
+    useSellFormCompose();
 
     useEffect(() => {
         dispatch(openSellFormThunk());

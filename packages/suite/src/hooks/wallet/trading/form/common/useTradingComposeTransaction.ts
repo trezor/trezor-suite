@@ -15,6 +15,7 @@ import {
     type TradingExchangeFormProps,
     type TradingSellFormProps,
     deriveBitcoinSwapFromAddresses,
+    getComposeAddressPlaceholder,
     getTradingBtcSwapComposeTemplate,
     tradingActions,
     useTradingInfoCatalogQuery,
@@ -46,7 +47,6 @@ import {
     type TradingUseComposeTransactionReturnProps,
     type TradingUseComposeTransactionStateProps,
 } from '#src/types/trading/tradingForm';
-import { getComposeAddressPlaceholder } from '#src/utils/wallet/trading/tradingUtils';
 
 type BitcoinSwapFromAddressInputKeyParams = {
     symbol: NetworkSymbol;

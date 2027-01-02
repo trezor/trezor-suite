@@ -19,11 +19,18 @@ export const useSellQuotesQuery = <TData = SellQuote[]>(
     const store = useStore<SellFormSelectorState>();
     const debouncedQuotesRequest = useSelector(selectSellFormDebouncedQuotesRequest);
 
-    const { data, isError, isFetching } = useQuery({
+    const { data, dataUpdatedAt, isError, isFetching, isPlaceholderData, isSuccess } = useQuery({
         ...getSellQuotesQueryOptions({ debouncedQuotesRequest, store }),
         placeholderData: debouncedQuotesRequest ? keepPreviousData : undefined,
         select: params?.select,
     });
 
-    return { data: isError ? undefined : data, isError, isFetching };
+    return {
+        data: isError ? undefined : data,
+        dataUpdatedAt,
+        isError,
+        isFetching,
+        isPlaceholderData,
+        isSuccess,
+    };
 };
