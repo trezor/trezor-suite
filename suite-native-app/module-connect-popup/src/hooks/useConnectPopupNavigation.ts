@@ -72,7 +72,9 @@ export const useConnectPopupNavigation = () => {
                     ? new Error(error.message.replace(/response=[^&:' ]*/, 'response=[redacted]'))
                     : error;
             });
-        } else if (connectPopupCall) {
+        } else if (connectPopupCall && connectPopupCall.state !== 'finished') {
+            // A finished call has nothing to show and its screen may be closing already, so
+            // navigating here would open the screen again.
             navigation.navigate(RootStackRoutes.ConnectPopup);
         }
     }, [connectPopupCall, navigation]);
