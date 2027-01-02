@@ -24,7 +24,7 @@ export const getSessionNetworks = (session: WalletConnectSession) => {
     Object.entries(session.namespaces).forEach(([namespaceId, namespace]) =>
         namespace?.chains?.forEach(chain => {
             // The ethereum adapter builds eip155 chains from chainId, also for networks without
-            // a caipId, such as Ethereum Classic and the testnets.
+            // a caipId, such as Arc Testnet.
             const supported = networksCollection.find(nc =>
                 nc.networkType === 'ethereum'
                     ? chain === `eip155:${nc.chainId}`

@@ -421,6 +421,7 @@ export const networkConfigBySymbol = {
         coingeckoId: 'ethereum-classic',
         tradeCryptoId: 'ethereum-classic',
         nativeAssetCryptoId: 'ethereum-classic',
+        caipId: 'eip155:61',
         yieldXyzId: null,
     },
     arc: {
@@ -471,6 +472,7 @@ export const networkConfigBySymbol = {
         coingeckoId: 'sepolia-test-ethereum', // fake, coingecko does not have testnets
         tradeCryptoId: 'sepolia-test-ethereum', // fake, coingecko does not have testnets
         nativeAssetCryptoId: 'sepolia-test-ethereum',
+        caipId: 'eip155:11155111',
         yieldXyzId: 'ethereum-sepolia',
     },
     thod: {
@@ -497,6 +499,7 @@ export const networkConfigBySymbol = {
         coingeckoId: 'hoodi-test-ethereum', // fake, coingecko does not have testnets
         tradeCryptoId: 'hoodi-test-ethereum', // fake, coingecko does not have testnets
         nativeAssetCryptoId: 'hoodi-test-ethereum',
+        caipId: 'eip155:560048',
         yieldXyzId: 'ethereum-hoodi',
     },
     tarc: {
