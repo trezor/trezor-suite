@@ -12,8 +12,14 @@ import {
     selectIsOnboardingSettings,
     selectRouterApp,
 } from '@suite/router';
-import { selectAutodetectTheme, selectTheme, suiteSettingsActions } from '@suite/settings';
+import {
+    selectAutodetectTheme,
+    selectIsDeviceAuthenticityCheckEnabled,
+    selectTheme,
+    suiteSettingsActions,
+} from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
+import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { useDiscreetMode } from '@suite-common/discreet-mode';
 import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
 import { KEYBOARD_CODE } from '@trezor/components';
@@ -43,6 +49,13 @@ export const useAppShortcuts = () => {
     const selectedDevice = useSelector(selectSelectedDevice);
     const { desktopApi, dispatch } = useServices(injectDispatch, injectDesktopApi);
 
+    const isDeviceCheckRequired = useSelector(state =>
+        selectIsAnyDeviceCheckRequired(
+            state,
+            selectedDevice,
+            selectIsDeviceAuthenticityCheckEnabled(state),
+        ),
+    );
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
     const discoveryInProgress = discoveryStatus?.status === 'loading';
 
@@ -91,11 +104,16 @@ export const useAppShortcuts = () => {
             dispatch(gotoThunk({ routeName: 'settings-index' }));
         }
 
-        // press ALT + P to open a passphrase (hidden) wallet
-        if (altOnly && e.code === KEYBOARD_CODE.KEY_P && selectedDevice?.connected) {
+        // press ALT + P to open a passphrase (hidden) wallet, once the device check is done
+        if (
+            altOnly &&
+            e.code === KEYBOARD_CODE.KEY_P &&
+            selectedDevice?.connected &&
+            !isDeviceCheckRequired
+        ) {
             e.preventDefault();
             dispatch(closeModalAppThunk());
-            // This bypasses all discovery blockers, and forces a discovery regardless. But intentionally firing it at
+            // This bypasses all other discovery blockers, and forces a discovery regardless. But intentionally firing it at
             // the wrong time is an edge case not worth fixing now → defer to discovery refactoring:
             // TODO when discovery is consolidated into a service, all discovery triggers shall respect all blockers.
             dispatch(
