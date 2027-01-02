@@ -25,7 +25,6 @@ type YieldSessionPendingModalProps = {
     amountLabel?: ReactNode;
     amountTokenContract?: TokenAddress;
     withAmountSymbol?: boolean;
-    shouldHandleDismiss?: boolean;
     title: ReactNode;
     vaultName?: string;
     vaultTokenContract?: TokenAddress;
@@ -34,7 +33,6 @@ type YieldSessionPendingModalProps = {
 export const YieldSessionPendingModal = ({
     pendingModal,
     amount,
-    shouldHandleDismiss = false,
     ...modalDisplayProps
 }: YieldSessionPendingModalProps) => {
     if (!pendingModal) {
@@ -49,7 +47,7 @@ export const YieldSessionPendingModal = ({
             amount={amount ?? pendingTransaction.amount}
             fee={modalProps.fee}
             isExploreDisabled={modalProps.isExploreDisabled}
-            onDismiss={shouldHandleDismiss ? modalProps.onDismiss : undefined}
+            onDismiss={modalProps.onDismiss}
             onExplorePress={modalProps.onExplorePress}
             submittedAt={modalProps.submittedAt}
             txid={modalProps.txid}

@@ -148,7 +148,6 @@ export const YieldWithdrawUnwrapScreen = () => {
             </Box>
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
-                shouldHandleDismiss
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id="earn.unwrapNativeToken.amountToUnwrap" />}

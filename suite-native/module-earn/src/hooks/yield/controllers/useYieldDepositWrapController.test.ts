@@ -160,17 +160,17 @@ describe('useYieldDepositWrapController', () => {
         expect(result.current.status).toBe('loading');
     });
 
-    it('builds the pending modal from the live pending transaction, not the retained one', async () => {
+    it('builds the pending modal from the retained pending transaction, not the live one', async () => {
         const step = mockYieldWrappedNativeStepResult();
         useYieldWrappedNativeStepMock.mockReturnValue(step);
 
         const { result } = await renderWrapController();
 
         if (result.current.status !== 'ready') throw new Error('not ready');
-        expect(result.current.pendingModal?.pendingTransaction).toBe(step.pendingTransaction);
-        expect(result.current.pendingModal?.pendingTransaction).not.toBe(
+        expect(result.current.pendingModal?.pendingTransaction).toBe(
             step.displayedPendingTransaction,
         );
+        expect(result.current.pendingModal?.pendingTransaction).not.toBe(step.pendingTransaction);
     });
 
     it('freezes the reserve into the deposit session', async () => {
@@ -243,5 +243,18 @@ describe('useYieldDepositWrapController', () => {
             YieldStackRoutes.YieldDepositApproval,
             mockRouteParams,
         );
+    });
+
+    it('defers the step navigation while the pending sheet is dismissing', async () => {
+        useYieldWrappedNativeStepMock.mockReturnValue(
+            mockYieldWrappedNativeStepResult({
+                isSheetPresented: true,
+                session: mockYieldSessionState({ step: 'approve' }),
+            }),
+        );
+
+        await renderWrapController();
+
+        expect(mockReplace).not.toHaveBeenCalled();
     });
 });

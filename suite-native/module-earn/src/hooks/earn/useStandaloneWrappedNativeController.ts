@@ -193,9 +193,9 @@ export const useStandaloneWrappedNativeController = (flowType: WrappedNativeFlow
             onPress: flow.handleSubmit,
         },
         pendingModal:
-            pendingTransaction && flow.pendingModalProps
+            flow.displayedPendingTransaction && flow.pendingModalProps
                 ? {
-                      pendingTransaction,
+                      pendingTransaction: flow.displayedPendingTransaction,
                       modalProps: flow.pendingModalProps,
                       bottomSheetRef: flow.pendingBottomSheetRef,
                   }

@@ -6,6 +6,7 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { deviceAuthorizationReducer } from '@suite-native/device-authorization';
+import { YieldStackRoutes } from '@suite-native/navigation';
 import {
     act,
     createLightStore,
@@ -23,10 +24,13 @@ import { useYieldDepositForm } from '../useYieldDepositForm';
 import { useYieldDepositGasReserve } from '../useYieldDepositGasReserve';
 import { useYieldPendingTransaction } from '../useYieldPendingTransaction';
 
+const mockReplace = jest.fn();
+const mockRouteParams = { accountKey: 'account-key', tokenContract: '0xtoken' };
+
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
-    useNavigation: () => ({ navigate: jest.fn(), replace: jest.fn(), dispatch: jest.fn() }),
-    useRoute: () => ({ params: { accountKey: 'account-key', tokenContract: '0xtoken' } }),
+    useNavigation: () => ({ navigate: jest.fn(), replace: mockReplace, dispatch: jest.fn() }),
+    useRoute: () => ({ params: mockRouteParams }),
 }));
 jest.mock('@suite-native/navigation', () => ({
     ...jest.requireActual('@suite-native/navigation'),
@@ -160,6 +164,48 @@ describe('useYieldDepositController', () => {
         const { result } = await renderDepositController();
 
         expect(result.current.status).toBe('loading');
+    });
+
+    it('keeps the completed screen until the pending sheet is dismissed', async () => {
+        const displayedPendingTransaction = {
+            type: 'deposit',
+            txid: '0xpending',
+            amount: '5',
+        } as const;
+        useYieldFlowScreenBaseMock.mockReturnValue(
+            buildScreenBase({ session: mockYieldSessionState({ step: 'complete' }) }),
+        );
+        useYieldPendingTransactionMock.mockReturnValue(
+            mockYieldPendingTransactionResult({
+                displayedPendingTransaction,
+                isSheetPresented: true,
+                pendingModalProps: {
+                    fee: undefined,
+                    isExploreDisabled: false,
+                    onDismiss: jest.fn(),
+                    onExplorePress: jest.fn(),
+                    submittedAt: new Date(0),
+                    txid: displayedPendingTransaction.txid,
+                },
+            }),
+        );
+
+        const { result, rerender } = await renderDepositController();
+
+        if (result.current.status !== 'ready') throw new Error('not ready');
+        expect(result.current.pendingModal?.pendingTransaction).toBe(displayedPendingTransaction);
+        expect(result.current.isInteractionBlocked).toBe(true);
+        expect(mockReplace).not.toHaveBeenCalled();
+
+        useYieldPendingTransactionMock.mockReturnValue(
+            mockYieldPendingTransactionResult({ displayedPendingTransaction }),
+        );
+        await rerender({});
+
+        expect(mockReplace).toHaveBeenCalledWith(
+            YieldStackRoutes.YieldDepositComplete,
+            mockRouteParams,
+        );
     });
 
     it('enables the submit with a covered amount and a ready fee', async () => {

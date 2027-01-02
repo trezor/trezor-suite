@@ -78,10 +78,16 @@ export const useStandaloneWrappedNativeFlow = ({
         submittedAt: pendingParam?.submittedAt,
     });
 
-    const { pendingBottomSheetRef, pendingModalProps } = useYieldPendingTransaction({
+    const {
+        displayedPendingTransaction,
+        isSheetPresented,
+        pendingBottomSheetRef,
+        pendingModalProps,
+    } = useYieldPendingTransaction({
         accountKey,
         isFocused,
-        pendingTransaction,
+        // A confirmed transaction closes the sheet before the screen is replaced.
+        pendingTransaction: pendingStatus === 'confirmed' ? undefined : pendingTransaction,
         transactionType: flowType,
     });
 
@@ -91,6 +97,11 @@ export const useStandaloneWrappedNativeFlow = ({
         }
 
         if (pendingStatus === 'confirmed') {
+            // Wait for sheet dismissal to avoid a Fabric crash (see useYieldPendingSheet).
+            if (isSheetPresented) {
+                return;
+            }
+
             navigation.replace(wrappedNativeTokenFlowRoutes[flowType].complete, {
                 accountKey,
                 amount: pendingParam.amount,
@@ -103,7 +114,7 @@ export const useStandaloneWrappedNativeFlow = ({
             setHasFlowFailed(true);
             navigation.setParams({ pendingTransaction: undefined });
         }
-    }, [accountKey, flowType, navigation, pendingParam, pendingStatus]);
+    }, [accountKey, flowType, isSheetPresented, navigation, pendingParam, pendingStatus]);
 
     const handleSubmitStart = useCallback(() => {
         setHasFlowFailed(false);
@@ -148,6 +159,7 @@ export const useStandaloneWrappedNativeFlow = ({
     }, [cancelSimulation, reportSimulation]);
 
     return {
+        displayedPendingTransaction,
         handleCancelSimulation,
         handleConfirmSimulation,
         handleSubmit,
