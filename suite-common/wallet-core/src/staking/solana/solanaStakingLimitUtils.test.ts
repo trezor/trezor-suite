@@ -1,8 +1,10 @@
 import { mockSolanaStakingAccount } from '@suite-common/wallet-types/mocks';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { MAX_CLAIM_ACCOUNTS } from '@trezor/network-solana/constants';
 
 import {
     getSolanaDeactivatedAccountCount,
+    getSolanaUnstakeLimit,
     resolveSolanaStakingLimit,
 } from './solanaStakingLimitUtils';
 
@@ -71,6 +73,39 @@ describe('resolveSolanaStakingLimit', () => {
                 }),
             ).toEqual({ isLimitExceeded: true, estimatedAmount: '1000' });
         });
+    });
+});
+
+describe('getSolanaUnstakeLimit', () => {
+    const composedUnstake = (amount: string) =>
+        ({ normal: { type: 'final', outputs: [{ amount }] } }) as unknown as PrecomposedLevels;
+
+    it('flags 34 SOL asked from 17 accounts of 2 SOL, of which one transaction unstakes 32', () => {
+        expect(
+            getSolanaUnstakeLimit({
+                requestedAmount: '34000000000',
+                composedLevels: composedUnstake('32000000000'),
+            }),
+        ).toEqual({ isLimitExceeded: true, estimatedAmount: '32000000000' });
+    });
+
+    it('does not flag 32 SOL asked from 16 accounts of 2 SOL', () => {
+        expect(
+            getSolanaUnstakeLimit({
+                requestedAmount: '32000000000',
+                composedLevels: composedUnstake('32000000000'),
+            }),
+        ).toEqual({ isLimitExceeded: false, estimatedAmount: '32000000000' });
+    });
+
+    it('answers nothing until an amount is entered and composed', () => {
+        expect(getSolanaUnstakeLimit({ requestedAmount: '34000000000' })).toBeNull();
+        expect(
+            getSolanaUnstakeLimit({
+                requestedAmount: null,
+                composedLevels: composedUnstake('32000000000'),
+            }),
+        ).toBeNull();
     });
 });
 

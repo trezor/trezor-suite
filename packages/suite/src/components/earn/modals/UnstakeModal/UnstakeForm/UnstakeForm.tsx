@@ -19,7 +19,7 @@ import { StakePreparationError } from '#src/components/earn/forms/StakePreparati
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
 import { OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
-import { isStakingFeeAdjustable } from '#src/utils/earn/stakingFormUtils';
+import { isStakingFeeAdjustable, toStakingFormAmount } from '#src/utils/earn/stakingFormUtils';
 
 import { ApproximateInstantEthAmount } from './ApproximateInstantEthAmount';
 import { UnstakeInputs } from './UnstakeInputs';
@@ -139,6 +139,7 @@ export const UnstakeForm = () => {
                         account={account}
                         composedLevels={composedLevels}
                         type="unstake"
+                        requestedAmount={toStakingFormAmount(outputAmount, symbol)}
                     />
                 </Column>
                 {!isCardanoNetwork && (
