@@ -8,7 +8,7 @@ export const getVersionName = ({ latestVersion, prerelease }: VersionNameProps):
         return '';
     }
 
-    if (prerelease !== undefined) {
+    if (!prerelease) {
         return latestVersion;
     }
 
