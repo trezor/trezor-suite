@@ -1,11 +1,8 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { getTorUrlIfAvailable } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { type Route, gotoThunk } from '@suite/router';
-import { selectLanguage, selectTorOnionLinks } from '@suite/settings';
-import { selectIsTorEnabled } from '@suite/tor';
+import { selectLanguage } from '@suite/settings';
 import {
     type ContextDomain,
     messageSystemActions,
@@ -17,6 +14,7 @@ import { XIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import type { MessageSystemSuiteWithTorRootState } from './messageSystemRootState';
+import { useMessageCtaHandler } from './useMessageCtaHandler';
 
 type ContextMessageProps = {
     context: ContextDomain | readonly ContextDomain[];
@@ -27,9 +25,8 @@ export const ContextMessage = ({ context }: ContextMessageProps) => {
     const message = useSelector((state: MessageSystemSuiteWithTorRootState) =>
         selectContextMessageContent(state, context, language),
     );
-    const isTorEnabled = useSelector(selectIsTorEnabled);
-    const torOnionLinks = useSelector(selectTorOnionLinks);
     const { dispatch } = useServices(injectDispatch);
+    const handleCtaClick = useMessageCtaHandler(message?.cta);
 
     const dismissalConfig = useMemo(() => {
         if (!message?.dismissible) return undefined;
@@ -43,34 +40,6 @@ export const ContextMessage = ({ context }: ContextMessageProps) => {
         };
     }, [message, dispatch]);
 
-    const actionConfig = useMemo(() => {
-        if (!message?.cta) return undefined;
-
-        const { action, label, link, anchor } = message.cta;
-
-        const onClick =
-            action === 'internal-link'
-                ? () =>
-                      dispatch(
-                          gotoThunk({
-                              routeName: link as Route['name'],
-                              anchor,
-                              preserveParams: true,
-                          }),
-                      )
-                : () =>
-                      window.open(
-                          isTorEnabled && torOnionLinks ? getTorUrlIfAvailable(link) : link,
-                          '_blank',
-                      );
-
-        return {
-            label,
-            onClick,
-            'data-testid': `@message-system/${message.id}/cta`,
-        };
-    }, [message, dispatch, isTorEnabled, torOnionLinks]);
-
     if (!message) return null;
 
     return (
@@ -78,12 +47,12 @@ export const ContextMessage = ({ context }: ContextMessageProps) => {
             intent={message.variant}
             rightContent={
                 <>
-                    {actionConfig && (
+                    {message.cta && (
                         <Banner.Button
-                            onClick={actionConfig.onClick}
-                            data-testid={actionConfig['data-testid']}
+                            onClick={handleCtaClick}
+                            data-testid={`@message-system/${message.id}/cta`}
                         >
-                            {actionConfig.label}
+                            {message.cta.label}
                         </Banner.Button>
                     )}
                     {dismissalConfig && (

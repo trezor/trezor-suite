@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useExternalLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { type Route, gotoThunk } from '@suite/router';
 import { selectLanguage } from '@suite/settings';
 import {
     messageSystemActions,
@@ -16,37 +14,15 @@ import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useMessageCtaHandler } from './useMessageCtaHandler';
+
 const APP_RESTART_DELAY_MILLISECONDS = 100;
-
-type CtaButtonProps = {
-    ctaLabel: string;
-    ctaLink: string;
-    isExternalCta: boolean;
-};
-
-export const CtaButton = ({ ctaLabel, ctaLink, isExternalCta }: CtaButtonProps) => {
-    const { dispatch } = useServices(injectDispatch);
-    const externalLink = useExternalLink(ctaLink);
-
-    const handleClick = () => {
-        if (isExternalCta) {
-            window.open(externalLink, '_blank');
-        } else {
-            dispatch(gotoThunk({ routeName: ctaLink as Route['name'], preserveParams: true }));
-        }
-    };
-
-    return (
-        <Modal.Button onClick={handleClick} size="large">
-            {ctaLabel}
-        </Modal.Button>
-    );
-};
 
 export const KillswitchMessageScreen = () => {
     const language = useSelector(selectLanguage);
     const activeKillswitchMessage = useSelector(selectActiveKillswitchMessage);
     const { reloadApp, dispatch } = useServices(injectReloadApp, injectDispatch);
+    const handleCtaClick = useMessageCtaHandler(activeKillswitchMessage?.cta);
 
     // Destroy Connect instance, to prevent any device or backend interaction on the background
     // Connect won't init if there is an active killswitch (see appInitThunks), but message system can be updated anytime later.
@@ -70,10 +46,6 @@ export const KillswitchMessageScreen = () => {
     const messageTitle = headline ? resolveMessageContent(headline, language) : null;
     const messageContent = resolveMessageContent(content, language);
     const ctaLabel = cta ? resolveMessageContent(cta.label, language) : null;
-    const ctaLink = cta?.link;
-    const isExternalCta = cta?.action === 'external-link';
-
-    const isCtaVisible = ctaLabel && ctaLink;
 
     const handleDismiss = () => {
         if (!isDismissible) return;
@@ -91,12 +63,10 @@ export const KillswitchMessageScreen = () => {
             intent={variant}
             bottomContent={
                 <>
-                    {isCtaVisible && ctaLink && (
-                        <CtaButton
-                            ctaLabel={ctaLabel}
-                            ctaLink={ctaLink}
-                            isExternalCta={isExternalCta}
-                        />
+                    {ctaLabel && cta?.link && (
+                        <Modal.Button onClick={handleCtaClick} size="large">
+                            {ctaLabel}
+                        </Modal.Button>
                     )}
                     {isDismissible && (
                         <Modal.Button

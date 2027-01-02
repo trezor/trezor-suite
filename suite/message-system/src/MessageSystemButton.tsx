@@ -1,14 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { getTorUrlIfAvailable } from '@suite/external-links';
-import { type Route, gotoThunk } from '@suite/router';
-import { selectLanguage, selectTorOnionLinks } from '@suite/settings';
-import { selectIsTorEnabled } from '@suite/tor';
+import { selectLanguage } from '@suite/settings';
 import { resolveMessageContent } from '@suite-common/message-system';
 import { type Message } from '@suite-common/suite-types';
 import { Banner, type ButtonProps } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+
+import { useMessageCtaHandler } from './useMessageCtaHandler';
 
 type MessageSystemButtonProps = {
     cta?: Message['cta'];
@@ -16,36 +13,16 @@ type MessageSystemButtonProps = {
 } & Pick<ButtonProps, 'iconLeft' | 'iconRight' | 'size' | 'intent'>;
 
 export const MessageSystemButton = ({ cta, id, ...props }: MessageSystemButtonProps) => {
-    const isTorEnabled = useSelector(selectIsTorEnabled);
     const language = useSelector(selectLanguage);
-    const torOnionLinks = useSelector(selectTorOnionLinks);
-    const { dispatch } = useServices(injectDispatch);
+    const handleClick = useMessageCtaHandler(cta);
 
     if (!cta) return null;
 
-    const { action, label, link, anchor } = cta;
-
-    const onClick = () => {
-        switch (action) {
-            case 'internal-link':
-                dispatch(
-                    gotoThunk({ routeName: link as Route['name'], anchor, preserveParams: true }),
-                );
-                break;
-            case 'external-link':
-                window.open(
-                    isTorEnabled && torOnionLinks ? getTorUrlIfAvailable(link) : link,
-                    '_blank',
-                );
-                break;
-        }
-    };
-
-    const resolvedLabel = resolveMessageContent(label, language) || label.en;
+    const resolvedLabel = resolveMessageContent(cta.label, language) || cta.label.en;
 
     return (
         <Banner.Button
-            onClick={onClick}
+            onClick={handleClick}
             priority="primary"
             {...(id ? { 'data-testid': `@message-system/${id}/cta` } : {})}
             {...props}
