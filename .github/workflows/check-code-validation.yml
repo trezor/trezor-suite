@@ -354,6 +354,10 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: native-intl-changes
         with:
+          # On a pull request, an empty token makes the action run git diff against base instead of calling the GitHub API.
+          # On a push it always uses git, and an empty base keeps its own default.
+          token: ""
+          base: ${{ github.event_name == 'pull_request' && env.NX_BASE || '' }}
           filters: |
             native-intl:
               - 'suite-native/intl/src/messages.ts'
@@ -365,6 +369,8 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: submodule-changes
         with:
+          token: ""
+          base: ${{ env.NX_BASE }}
           filters: |
             submodules:
               - 'submodules/**'
