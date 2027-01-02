@@ -24,7 +24,12 @@ import {
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { ZeroBalanceTokensSection } from './ZeroBalanceTokensSection';
-import { type AccountAssetsTabListProps, type OnSelectAsset } from './types';
+import { isTokenListedInFlow } from './isTokenListedInFlow';
+import {
+    type AccountAssetsTabListProps,
+    type AccountOverviewFlow,
+    type OnSelectAsset,
+} from './types';
 import { useAccountOverviewListContentStyle } from './useAccountOverviewListContentStyle';
 
 const listStyle = prepareNativeStyle(() => ({
@@ -34,16 +39,33 @@ const listStyle = prepareNativeStyle(() => ({
 type ActiveTokensTabProps = AccountAssetsTabListProps & {
     accountKey: AccountKey;
     onSelect: OnSelectAsset;
-    isStakingDisplayed: boolean;
+    flowType: AccountOverviewFlow;
 };
 
 type SectionItem = ReturnType<typeof selectAccountListSectionsWithZeroBalanceGroup>[number];
 type ActiveTokenListItem = SectionItem & { isFirst: boolean; isLast: boolean };
 
+const getSectionsInFlow = (sections: SectionItem[], flowType: AccountOverviewFlow) =>
+    sections.flatMap((section): SectionItem[] => {
+        switch (section.type) {
+            case 'staking':
+                return flowType === 'overview' ? [section] : [];
+            case 'token':
+                return isTokenListedInFlow(section.token, flowType) ? [section] : [];
+            case 'zeroBalance': {
+                const tokens = section.tokens.filter(token => isTokenListedInFlow(token, flowType));
+
+                return tokens.length > 0 ? [{ ...section, tokens }] : [];
+            }
+            default:
+                return [section];
+        }
+    });
+
 export const ActiveTokensTab = ({
     accountKey,
     onSelect,
-    isStakingDisplayed,
+    flowType,
     ListHeaderComponent,
     onScroll,
 }: ActiveTokensTabProps) => {
@@ -71,14 +93,12 @@ export const ActiveTokensTab = ({
 
     const listItems: ActiveTokenListItem[] = useMemo(
         () =>
-            activeTokensSections
-                .filter(item => item.type !== 'staking' || isStakingDisplayed)
-                .map((item, index, arr) => ({
-                    ...item,
-                    isFirst: index === 0,
-                    isLast: index === arr.length - 1,
-                })),
-        [activeTokensSections, isStakingDisplayed],
+            getSectionsInFlow(activeTokensSections, flowType).map((item, index, arr) => ({
+                ...item,
+                isFirst: index === 0,
+                isLast: index === arr.length - 1,
+            })),
+        [activeTokensSections, flowType],
     );
 
     const renderItem = useCallback(

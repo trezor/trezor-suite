@@ -19,7 +19,12 @@ import { TokenYieldRateBadge } from '@suite-native/earn';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-import { type AccountAssetsTabListProps, type OnSelectAsset } from './types';
+import { isTokenListedInFlow } from './isTokenListedInFlow';
+import {
+    type AccountAssetsTabListProps,
+    type AccountOverviewFlow,
+    type OnSelectAsset,
+} from './types';
 import { useAccountOverviewListContentStyle } from './useAccountOverviewListContentStyle';
 
 type SectionHeaderListItem = { type: 'section-header'; id: string; translationId: TxKeyPath };
@@ -36,6 +41,7 @@ type HiddenListItem = SectionHeaderListItem | WarningListItem | TokenListItem;
 type HiddenTokensTabProps = AccountAssetsTabListProps & {
     accountKey: AccountKey;
     onSelect: OnSelectAsset;
+    flowType: AccountOverviewFlow;
 };
 
 const listStyle = prepareNativeStyle(() => ({
@@ -110,6 +116,7 @@ const HiddenTokensEmptyState = () => (
 export const HiddenTokensTab = ({
     accountKey,
     onSelect,
+    flowType,
     ListHeaderComponent,
     onScroll,
 }: HiddenTokensTabProps) => {
@@ -126,7 +133,10 @@ export const HiddenTokensTab = ({
         selectAccountUnrecognizedTokens(state, accountKey),
     );
 
-    const listItems = buildListItems(manuallyHiddenTokens, unrecognizedTokens);
+    const listItems = buildListItems(
+        manuallyHiddenTokens.filter(token => isTokenListedInFlow(token, flowType)),
+        unrecognizedTokens.filter(token => isTokenListedInFlow(token, flowType)),
+    );
 
     const renderItem = useCallback(
         ({ item }: { item: HiddenListItem }) => {
