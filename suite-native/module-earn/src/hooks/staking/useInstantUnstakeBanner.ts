@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useNetworkStakingPeriods } from '@suite-common/earn-staking';
+import {
+    type StakingRootState,
+    selectStakingAccountTotals,
+    useNetworkStakingPeriods,
+} from '@suite-common/earn-staking';
 import {
     type AccountsRootState,
     type TransactionsRootState,
@@ -9,7 +13,7 @@ import {
     selectAccountTransactions,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { formatNetworkAmount } from '@suite-common/wallet-utils';
+import { formatNetworkAmount, isPositiveBalance } from '@suite-common/wallet-utils';
 import {
     getChangedInternalTx,
     getInstantStakeType,
@@ -36,7 +40,10 @@ export const useInstantUnstakeBanner = (
     const descriptor = account?.descriptor;
     const symbol = account?.symbol;
 
-    const { exitPeriodDays: unstakingPeriodInDays } = useNetworkStakingPeriods(symbol ?? null);
+    const { exitPeriodDays } = useNetworkStakingPeriods(symbol ?? null);
+    const { unstaking } = useSelector((state: StakingRootState) =>
+        selectStakingAccountTotals(state, accountKey),
+    );
 
     const [amount, setAmount] = useState<string | null>(null);
     const [isVisible, setIsVisible] = useState(false);
@@ -66,7 +73,8 @@ export const useInstantUnstakeBanner = (
     return {
         amount,
         symbol,
-        unstakingPeriodInDays,
+        // Without a remainder in the queue there is nothing left to wait for.
+        unstakingPeriodInDays: isPositiveBalance(unstaking) ? exitPeriodDays : null,
         dismiss,
     };
 };

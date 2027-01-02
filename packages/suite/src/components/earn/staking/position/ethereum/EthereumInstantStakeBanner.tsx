@@ -31,7 +31,11 @@ export const EthereumInstantStakeBanner = () => {
                     ? (daysUntilActivation ?? entryPeriodDays)
                     : null
             }
-            daysToUnstake={daysUntilUnlock ?? exitPeriodDays}
+            daysToUnstake={
+                position && isPositiveBalance(position.balances.unstaking)
+                    ? (daysUntilUnlock ?? exitPeriodDays)
+                    : null
+            }
             onClose={dismiss}
         />
     );

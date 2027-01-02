@@ -97,11 +97,27 @@ describe('EthereumInstantStakeBanner', () => {
             account: ethAccount,
             descriptor: ethProduct,
             position: mockStakedPosition(ethProduct.id, ONE_ETH, {
-                balances: { ...ZERO_BALANCES, staked: amount(ONE_ETH), pending: amount(ONE_ETH) },
+                balances: {
+                    ...ZERO_BALANCES,
+                    staked: amount(ONE_ETH),
+                    pending: amount(ONE_ETH),
+                    unstaking: amount('1'),
+                },
             }),
             productInfo: periodsInfo,
         });
 
         expect(screen.getByTestId(BANNER)).toHaveTextContent('4/6');
+    });
+
+    it('tells no days once nothing is left to activate or pay out', () => {
+        renderBanner({
+            account: ethAccount,
+            descriptor: ethProduct,
+            position: mockStakedPosition(ethProduct.id, ONE_ETH),
+            productInfo: periodsInfo,
+        });
+
+        expect(screen.getByTestId(BANNER)).toHaveTextContent('null/null');
     });
 });
