@@ -69,6 +69,8 @@ type GetAddressForNetworkTypeParams = {
     device: DeviceParam;
     networkType: NetworkType;
     path: string;
+    // Connect rejects showing the address on the device when the device derives a different one.
+    address?: string;
     coin?: NetworkSymbol;
     showOnTrezor?: boolean;
     chunkify?: boolean;
@@ -86,6 +88,7 @@ export const getAddressForNetworkType = ({
     device,
     networkType,
     path,
+    address,
     coin: symbol,
     showOnTrezor = true,
     chunkify = false,
@@ -94,7 +97,7 @@ export const getAddressForNetworkType = ({
     callId,
 }: GetAddressForNetworkTypeParams) => {
     const coin = symbol && asCoinSymbol(symbol);
-    const params = { device, path, unlockPath, coin, chunkify, showOnTrezor, callId };
+    const params = { device, path, address, unlockPath, coin, chunkify, showOnTrezor, callId };
 
     switch (networkType) {
         case 'tron':
@@ -103,7 +106,7 @@ export const getAddressForNetworkType = ({
             return TrezorConnect.ethereumGetAddress(params);
         case 'cardano':
             return cardano
-                ? TrezorConnect.cardanoGetAddress({ device, chunkify, callId, ...cardano })
+                ? TrezorConnect.cardanoGetAddress({ device, address, chunkify, callId, ...cardano })
                 : methodNotDefinedError('getAddress');
         case 'ripple':
             return TrezorConnect.rippleGetAddress(params);
