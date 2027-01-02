@@ -9,12 +9,14 @@ import {
     type AllowanceStepVariant,
     type AllowanceTransactionType,
 } from '@suite-common/wallet-types';
-import { Button, Column, Text, TextButton } from '@trezor/components';
+import { Banner, Button, Column, Text, TextButton } from '@trezor/components';
+import { WarningIcon } from '@trezor/icons';
 import { FlowStep } from '@trezor/product-components';
 
 import { AllowanceStepLimitRows } from './AllowanceStepLimitRows';
 import { AllowanceStepRow } from './AllowanceStepRow';
 import { type AllowanceStepToken } from './AllowanceStepToken';
+import { type AllowanceComposeError } from './hooks/useAllowanceTransaction';
 
 export const ALLOWANCE_STEP_TEXT_ID = {
     approve: {
@@ -58,6 +60,7 @@ export type AllowanceStepCardProps = {
     onEditLimit?: () => void;
     networkFee: ReactNode;
     onEditFee?: () => void;
+    error?: AllowanceComposeError;
     txid?: string;
     onTxidClick?: () => void;
     isContinueDisabled?: boolean;
@@ -78,6 +81,7 @@ export const AllowanceStepCard = ({
     onEditLimit,
     networkFee,
     onEditFee,
+    error,
     txid,
     onTxidClick,
     isContinueDisabled = false,
@@ -163,6 +167,13 @@ export const AllowanceStepCard = ({
                     </AllowanceStepRow>
                 )}
             </Column>
+            {error && !isPending && (
+                <Banner
+                    intent="critical"
+                    icon={WarningIcon}
+                    description={<Translation id={error.id} values={error.values} />}
+                />
+            )}
             <Column gap={8} alignItems="center">
                 <Button
                     size="large"

@@ -100,6 +100,7 @@ export const TradingExchangeApprovalStepCard = ({
         isComposing,
         isSending,
         composedTransaction,
+        composedLevelsError,
         canSubmit,
         selectedFee,
         methods,
@@ -141,6 +142,7 @@ export const TradingExchangeApprovalStepCard = ({
             ? currentAllowance
             : subunitsToUnits({ value: inputAmount, decimals: token.decimals }).toString();
     const txid = quote.approvalSendTxHash ?? pendingApprovalTxid;
+    const feePlaceholder = composedLevelsError ? '-' : <Spinner size={16} isDisabled />;
 
     const prepareApprovalAndSend = async () => {
         if (!quote.receiveAddress) {
@@ -225,7 +227,7 @@ export const TradingExchangeApprovalStepCard = ({
                 onEditLimit={variant === 'revoke' ? undefined : () => setIsLimitModalOpen(true)}
                 networkFee={
                     isComposing || !composedTransaction ? (
-                        <Spinner size={16} isDisabled />
+                        feePlaceholder
                     ) : (
                         <BaseCurrencyValue
                             disableHiddenPlaceholder
@@ -237,6 +239,7 @@ export const TradingExchangeApprovalStepCard = ({
                     )
                 }
                 onEditFee={() => setIsFeeModalOpen(true)}
+                error={composedLevelsError}
                 txid={txid}
                 onTxidClick={onTxidClick}
                 isContinueDisabled={!canSubmit || isPreparingApproval}
