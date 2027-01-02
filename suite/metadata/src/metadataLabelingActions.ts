@@ -236,16 +236,6 @@ export const fetchAndSaveMetadataThunk =
                 return;
             }
 
-            // device is disconnected or something is wrong with it
-            if (!device?.metadata?.[METADATA_LABELING.ENCRYPTION_VERSION]) {
-                if (metadataProviderActions.fetchIntervals[fetchIntervalTrackingId]) {
-                    clearInterval(metadataProviderActions.fetchIntervals[fetchIntervalTrackingId]);
-                    delete metadataProviderActions.fetchIntervals[fetchIntervalTrackingId];
-                }
-
-                return;
-            }
-
             const labelableEntities = dispatch(
                 getLabelableEntitiesThunk(device.state.staticSessionId),
             );
