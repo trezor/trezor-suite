@@ -276,6 +276,9 @@ const changeDevice = (
             if (affectedDevice.path === device.path) {
                 affectedDevice.status = device.status;
                 affectedDevice.thp = device.thp;
+                if (affectedDevice.type === 'unacquired') {
+                    affectedDevice.transportSessionOwner = device.transportSessionOwner;
+                }
             }
         });
 
