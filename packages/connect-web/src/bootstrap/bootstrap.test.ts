@@ -449,6 +449,7 @@ describe('bootstrap (iframe mode)', () => {
                 here: '@trezor/connect-bootstrap-iframe',
                 peer: '@trezor/connect-bootstrap-popup',
             },
+            ownerOrigin: OWNER_ORIGIN,
         });
     });
 

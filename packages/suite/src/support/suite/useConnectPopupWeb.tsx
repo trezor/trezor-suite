@@ -21,6 +21,9 @@ const webChannel = {
 const isMessageFromCaller = (data: { channel?: { here?: unknown; peer?: unknown } }) =>
     data.channel?.here === webChannel.peer && data.channel?.peer === webChannel.here;
 
+const getReplyTarget = (origin: string) =>
+    isEstablishedOrigin(origin) ? { targetOrigin: origin } : {};
+
 const HANDSHAKE_TIMEOUT = 3000;
 
 export const useConnectPopupWeb = () => {
@@ -32,15 +35,18 @@ export const useConnectPopupWeb = () => {
     const initialUrl = useRef<string>(window.location.href.split('?')[1] ?? '');
     const [broadcast, setBroadcast] = useState<BroadcastChannel | null>(null);
 
-    // Replies leave over the same-origin BroadcastChannel; the bootstrap iframe picks the target
-    // origin to forward them to.
+    // Replies leave over the same-origin BroadcastChannel. Once the caller is identified, they name
+    // its origin and the bootstrap iframe forwards them only there.
     const popupLink = useMemo<ConnectPopupLink | null>(() => {
         if (!broadcast) return null;
 
         return {
             sendMessage: (message: ConnectPopupOutgoingMessage) => {
-                message.channel = webChannel;
-                broadcast.postMessage(message);
+                broadcast.postMessage({
+                    ...message,
+                    channel: webChannel,
+                    ...getReplyTarget(originRef.current),
+                });
             },
             get origin() {
                 return originRef.current;
@@ -137,16 +143,22 @@ export const useConnectPopupWeb = () => {
             return true;
         };
 
+        const isFromAnotherOrigin = (origin: unknown) =>
+            isEstablishedOrigin(originRef.current) && origin !== originRef.current;
+
         const onMessage = (event: MessageEvent) => {
             const { data } = event;
             if (!data?.type) return;
 
-            // Another popup with this channel peer takes over the call.
+            // Another popup of the caller takes over the call. An older bootstrap iframe does not say
+            // whom it serves.
             if (
                 data.type === 'channel-handshake-request' &&
                 data.channel?.peer === '@trezor/connect-bootstrap-popup'
             ) {
-                window.close();
+                if (data.ownerOrigin === undefined || !isFromAnotherOrigin(data.ownerOrigin)) {
+                    window.close();
+                }
 
                 return;
             }
@@ -159,6 +171,14 @@ export const useConnectPopupWeb = () => {
                     data.type === POPUP.HANDSHAKE ||
                     data.type === CORE_CALL) &&
                 !acceptsCallerOrigin(data.origin)
+            ) {
+                return;
+            }
+
+            // Ending a call does not identify the caller, but only the identified one may do it.
+            if (
+                (data.type === POPUP.CLOSED || data.type === CORE_CALL_CANCEL) &&
+                isFromAnotherOrigin(data.origin)
             ) {
                 return;
             }
@@ -189,6 +209,7 @@ export const useConnectPopupWeb = () => {
             broadcastChannel.postMessage({
                 type: POPUP.CLOSED,
                 channel: webChannel,
+                ...getReplyTarget(originRef.current),
             });
         };
         window.addEventListener('beforeunload', onBeforeUnload);
