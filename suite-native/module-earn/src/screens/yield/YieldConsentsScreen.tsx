@@ -5,6 +5,7 @@ import {
     earnOnboardingActions,
     getEarnOpportunityKey,
     getYieldVaultContractAddress,
+    isYieldDepositAvailable,
 } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { Text, VStack } from '@suite-native/atoms';
@@ -21,6 +22,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { YieldConsentsProviderCard } from '../../components/yield/YieldConsentsProviderCard';
+import { YieldDepositPausedScreen } from '../../components/yield/YieldDepositPausedScreen';
 import { useNavigateBackAnalytics } from '../../hooks/earn/useNavigateBackAnalytics';
 import { useStartYieldDepositFlow } from '../../hooks/yield/useStartYieldDepositFlow';
 
@@ -95,6 +97,10 @@ export const YieldConsentsScreen = () => {
 
     if (resolutionStatus !== 'resolved') {
         return;
+    }
+
+    if (!isYieldDepositAvailable(vault)) {
+        return <YieldDepositPausedScreen />;
     }
 
     return (

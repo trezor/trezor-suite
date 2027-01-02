@@ -120,7 +120,7 @@ export const useYieldDepositApprovalController = () => {
         amount: amountValue,
         approvalLimitType,
         flowKey,
-        isEnabled: isValid && isFocused && !isApprovalPending,
+        isEnabled: isValid && isFocused && !isApprovalPending && !messageSystem.isDisabled,
         flowData,
         tokenContract: route.params.tokenContract,
     });
@@ -154,7 +154,8 @@ export const useYieldDepositApprovalController = () => {
     });
 
     const isApprovalSessionReady = session?.step === 'approve';
-    const canSkipApproval = isApprovalSessionReady && shouldShowApprovedAmountCard;
+    const canSkipApproval =
+        !messageSystem.isDisabled && isApprovalSessionReady && shouldShowApprovedAmountCard;
     const canSubmitApproval =
         isValid &&
         approvalFees.isAllowanceFeeReady &&
@@ -308,11 +309,11 @@ export const useYieldDepositApprovalController = () => {
             isApprovalLimitDisabled: isAllowanceAmountUnlimited,
             onApprovalLimitPress: openApprovalLimitBottomSheet,
         },
-        isRevokeRequired: footerApprovalAction === 'revoke',
+        isRevokeRequired: !messageSystem.isDisabled && footerApprovalAction === 'revoke',
         feeReserveTopUpAmount:
             nativeFeeStatus === 'below-recommended' ? gasReserve.recommended : null,
         feeSection: {
-            isVisible: isValid && !!amountValue,
+            isVisible: !messageSystem.isDisabled && isValid && !!amountValue,
             hasFeeEstimationError: approvalFees.hasFeeEstimationError,
             isComposingFeeLevels: approvalFees.isComposingFeeLevels,
             retryFeeEstimation: approvalFees.retryFeeEstimation,

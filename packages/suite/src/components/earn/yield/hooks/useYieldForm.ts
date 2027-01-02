@@ -11,8 +11,10 @@ import {
     type YieldNativeFeeStatus,
     type YieldPositionFlowType,
     type YieldSessionState,
+    type YieldWithdrawalLimit,
     getWrappableNativeBalance,
     getYieldNativeFeeStatus,
+    getYieldWithdrawalLimit,
     isYieldSessionResumable,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -43,6 +45,7 @@ type UseYieldFormResult = {
     methods: UseFormReturn<YieldFlowFormValues>;
     liveAmount: string;
     maxAmount: string;
+    withdrawalLimit: YieldWithdrawalLimit;
     setAmountInput: (amount: string) => void;
     amountIssues: AmountIssue[];
     nativeFeeStatus: YieldNativeFeeStatus;
@@ -93,6 +96,11 @@ export const useYieldForm = ({
     });
     const resetAmountsRef = useCurrentRef(resetAmounts);
 
+    const withdrawalLimit: YieldWithdrawalLimit =
+        flowType === 'withdraw' && session.step === 'action'
+            ? getYieldWithdrawalLimit(vault, depositedSharesAmount)
+            : { type: 'unlimited' };
+
     const getMaxAmount = (): string => {
         if (flowType === 'deposit') {
             if (session.step === 'wrap') {
@@ -106,11 +114,13 @@ export const useYieldForm = ({
             return token?.balance ?? '';
         }
 
-        if (isSharesInput) {
-            return depositedSharesAmount;
+        if (withdrawalLimit.type === 'unavailable') return '0';
+
+        if (withdrawalLimit.type === 'partial') {
+            return isSharesInput ? withdrawalLimit.shares : withdrawalLimit.amount;
         }
 
-        return depositedAmount;
+        return isSharesInput ? depositedSharesAmount : depositedAmount;
     };
     const maxAmount = getMaxAmount();
 
@@ -201,6 +211,7 @@ export const useYieldForm = ({
         methods,
         liveAmount,
         maxAmount,
+        withdrawalLimit,
         setAmountInput,
         amountIssues,
         nativeFeeStatus,

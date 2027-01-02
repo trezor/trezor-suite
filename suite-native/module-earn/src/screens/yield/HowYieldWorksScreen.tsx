@@ -7,6 +7,7 @@ import {
     type EarnOnboardingRootState,
     getYieldEarnOpportunityKey,
     getYieldVaultContractAddress,
+    isYieldDepositAvailable,
     selectIsEarnOnboardingConfirmed,
 } from '@suite-common/wallet-core';
 import { useMessageSystemYield, useYieldFlowData } from '@suite-native/earn';
@@ -15,6 +16,7 @@ import { type YieldStackParamList, type YieldStackRoutes } from '@suite-native/n
 import { HowYieldWorksScreenContent } from './HowYieldWorksScreenContent';
 import { StartYieldDepositScreen } from './StartYieldDepositScreen';
 import { EarnLoadingScreen } from '../../components/earn/EarnLoadingScreen';
+import { YieldDepositPausedScreen } from '../../components/yield/YieldDepositPausedScreen';
 
 export const HowYieldWorksScreen = () => {
     const route = useRoute<RouteProp<YieldStackParamList, YieldStackRoutes.HowYieldWorks>>();
@@ -51,6 +53,10 @@ export const HowYieldWorksScreen = () => {
 
     if (!isResolved) {
         return <EarnLoadingScreen />;
+    }
+
+    if (!isYieldDepositAvailable(vault)) {
+        return <YieldDepositPausedScreen />;
     }
 
     if (shouldStartDeposit) {

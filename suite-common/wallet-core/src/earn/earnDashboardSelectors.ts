@@ -75,6 +75,7 @@ import {
 import {
     canConvertOutputTokenBalanceToInputTokenAmount,
     getConvertedOutputTokenBalanceToInputTokenAmount,
+    isYieldDepositAvailable,
 } from '../yield/utils/yieldUtils';
 
 export type EarnListRootState = AccountsRootState &
@@ -271,7 +272,7 @@ export const selectYieldPromoListItems = createMemoizedSelector(
         for (const vault of yieldOpportunities) {
             const network = getNetworkByYieldXyzId(vault.network);
 
-            if (!network || !vault.token.address) continue;
+            if (!network || !vault.token.address || !isYieldDepositAvailable(vault)) continue;
 
             items.push(
                 createYieldPromoListItem(

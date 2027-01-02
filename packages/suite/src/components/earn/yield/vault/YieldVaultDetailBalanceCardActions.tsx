@@ -14,7 +14,11 @@ import {
     toTokenCryptoId,
     tradingActions,
 } from '@suite-common/trading';
-import { getYieldVaultContractAddress, isYieldSupported } from '@suite-common/wallet-core';
+import {
+    getYieldVaultContractAddress,
+    isYieldDepositAvailable,
+    isYieldSupported,
+} from '@suite-common/wallet-core';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -55,9 +59,8 @@ export const YieldVaultDetailBalanceCardActions = () => {
         },
     });
 
-    const isDepositMoreDisabled =
-        !vault.status.enter || !hasDepositableBalance || messageSystem.deposit.isDisabled;
-    const isDepositNowDisabled = !vault.status.enter || messageSystem.deposit.isDisabled;
+    const isDepositDisabled = !isYieldDepositAvailable(vault) || messageSystem.deposit.isDisabled;
+    const isDepositMoreDisabled = isDepositDisabled || !hasDepositableBalance;
     const isWithdrawDisabled = !hasVaultPosition || messageSystem.withdraw.isDisabled;
 
     const onBuyClick = () => {
@@ -192,7 +195,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
         />
     );
 
-    if (!hasVaultPosition && !hasDepositableBalance) {
+    if (!hasVaultPosition && !hasDepositableBalance && !isDepositDisabled) {
         if (isRegionRestricted) {
             return null;
         }
@@ -243,7 +246,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
                             size="large"
                             iconLeft={PlusIcon}
                             width="100%"
-                            isDisabled={isDepositNowDisabled}
+                            isDisabled={isDepositDisabled}
                             onClick={onDepositClick}
                         >
                             <Translation id="TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW" />

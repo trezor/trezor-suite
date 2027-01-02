@@ -4,7 +4,7 @@ import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useMessageSystemYield, useYieldFlowData } from '@suite-native/earn';
 import { type YieldFlowParams } from '@suite-native/navigation';
-import { renderHookWithBasicProvider } from '@suite-native/test-utils';
+import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 
 import { useYieldFlowScreenBase } from './useYieldFlowScreenBase';
 import { useYieldSession } from '../useYieldSession';
@@ -47,10 +47,29 @@ describe('useYieldFlowScreenBase', () => {
         useYieldSessionMock.mockReturnValue(session);
     });
 
+    it('keeps withdrawals available when the vault pauses deposits', async () => {
+        useYieldFlowDataMock.mockReturnValue(
+            mockResolvedYieldFlowData({
+                vault: { ...yieldFlowData.vault, status: { enter: false, exit: true } },
+            }),
+        );
+
+        const { result } = await renderHookWithStoreProvider(() => ({
+            deposit: useYieldFlowScreenBase({ flowType: 'deposit', routeParams }),
+            withdraw: useYieldFlowScreenBase({ flowType: 'withdraw', routeParams }),
+        }));
+
+        expect(result.current.deposit.messageSystem).toMatchObject({
+            isDisabled: true,
+            variant: 'info',
+        });
+        expect(result.current.withdraw.messageSystem.isDisabled).toBe(false);
+    });
+
     it.each(['deposit', 'withdraw'] as const)(
         'uses the %s flow for the session and message-system key',
         async flowType => {
-            await renderHookWithBasicProvider(() =>
+            await renderHookWithStoreProvider(() =>
                 useYieldFlowScreenBase({ flowType, routeParams }),
             );
 

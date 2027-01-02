@@ -51,7 +51,12 @@ const account = mockWalletAccount({
 
 const flowData = {
     account,
-    vault: { id: `eth-${VAULT_ADDRESS}`, chainId: 1 },
+    vault: {
+        id: `eth-${VAULT_ADDRESS}`,
+        chainId: 1,
+        metadata: { underMaintenance: false, deprecated: false },
+        status: { enter: true, exit: true },
+    },
     token: {
         networkSymbol: 'eth',
         symbol: 'usdc',

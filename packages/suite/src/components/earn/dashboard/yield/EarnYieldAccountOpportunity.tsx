@@ -14,9 +14,13 @@ import {
     toTokenCryptoId,
     tradingActions,
 } from '@suite-common/trading';
-import { getYieldVaultContractAddress, isYieldSupported } from '@suite-common/wallet-core';
+import {
+    getYieldVaultContractAddress,
+    isYieldDepositAvailable,
+    isYieldSupported,
+} from '@suite-common/wallet-core';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
-import { Card, Column, Icon, Row, Table } from '@trezor/components';
+import { Card, Column, Icon, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowDownIcon, ArrowRightIcon } from '@trezor/icons';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
@@ -75,10 +79,13 @@ export const EarnYieldAccountOpportunity = ({
     const depositMessageSystem = useMessageSystemYield('deposit', { vaultContractAddress });
     const withdrawMessageSystem = useMessageSystemYield('withdraw', { vaultContractAddress });
 
+    const isDepositPaused = !isYieldDepositAvailable(opportunity.vault);
+    const isDepositDisabled = depositMessageSystem.isDisabled || isDepositPaused;
     const hasDepositedBalance = opportunity.hasVaultPosition;
     const hasDisplayableDepositedAmount = new BigNumber(opportunity.depositedAmount).gt(0);
     const hasAdditionalDepositAmount = new BigNumber(opportunity.additionalDepositAmount).gt(0);
-    const { hasRewardsData } = opportunity;
+    const hasRewardsData =
+        opportunity.hasRewardsData && (!isDepositDisabled || hasDepositedBalance);
     const hasApy = opportunity.apyPercentage !== null && opportunity.apyPercentage > 0;
     const yearlyRewards = hasDisplayableDepositedAmount
         ? new BigNumber(opportunity.depositedAmount)
@@ -93,7 +100,8 @@ export const EarnYieldAccountOpportunity = ({
         : '0';
     const hasPotentialRewards = new BigNumber(potentialRewards).gt(0);
     const hasMaximumDeposited = hasDepositedBalance && !hasAdditionalDepositAmount;
-    const shouldSpanRewardsCells = !hasApy && !hasPotentialRewards && !hasMaximumDeposited;
+    const shouldSpanRewardsCells =
+        isDepositDisabled || (!hasApy && !hasPotentialRewards && !hasMaximumDeposited);
     const compactAmountFormatterContext = {
         symbol: opportunity.depositedSymbol,
         withSymbol: false,
@@ -249,12 +257,6 @@ export const EarnYieldAccountOpportunity = ({
         );
     };
 
-    const isDepositDisabled = depositMessageSystem.isDisabled;
-    const isWithdrawDisabled = withdrawMessageSystem.isDisabled;
-    const isDepositNowDisabled = !opportunity.vault.status.enter || isDepositDisabled;
-    const isDepositMoreDisabled =
-        !opportunity.vault.status.enter || !hasAdditionalDepositAmount || isDepositDisabled;
-
     const firmwareModal = isFirmwareModalOpen && (
         <FirmwareUpgradeNeededModal
             onClose={closeFirmwareModal}
@@ -287,17 +289,24 @@ export const EarnYieldAccountOpportunity = ({
     const actionButtonsProps = {
         hasDepositedBalance,
         hasAdditionalDepositAmount,
-        isDepositMoreDisabled,
         isDepositDisabled,
-        isDepositNowDisabled,
-        isWithdrawDisabled,
-        depositMessageContent: depositMessageSystem.content,
+        isWithdrawDisabled: withdrawMessageSystem.isDisabled,
+        depositMessageContent:
+            isDepositPaused && !depositMessageSystem.isDisabled
+                ? translationString('TR_EARN_YIELD_DEPOSITS_PAUSED')
+                : depositMessageSystem.content,
         withdrawMessageContent: withdrawMessageSystem.content,
         onDepositMore: openYieldDepositFlow,
         onWithdraw: navigateToYieldWithdraw,
         onDepositNow: openYieldDepositFlow,
         onBuy: navigateToTradingBuy,
     } as const;
+
+    const pausedNotice = !hasRewardsData && isDepositPaused && (
+        <Text intent="neutral" priority="secondary">
+            {actionButtonsProps.depositMessageContent}
+        </Text>
+    );
 
     const accountCell = (
         <EarnAccountCell
@@ -315,7 +324,7 @@ export const EarnYieldAccountOpportunity = ({
         />
     );
 
-    const apyCell = (
+    const apyCell = (!isDepositDisabled || hasDepositedBalance) && (
         <EarnYieldApyTooltip
             vault={opportunity.vault}
             apyPercentage={opportunity.apyPercentage}
@@ -338,6 +347,7 @@ export const EarnYieldAccountOpportunity = ({
                             {apyCell}
                         </Row>
 
+                        {pausedNotice}
                         {hasRewardsData &&
                             (isBelowMobile ? (
                                 <Column gap={4}>
@@ -413,7 +423,7 @@ export const EarnYieldAccountOpportunity = ({
                             <Row width="100%" alignItems="center" justifyContent="space-between">
                                 <EarnYieldYearlyRewards {...yearlyRewardsProps} />
 
-                                {hasApy && (
+                                {hasApy && !shouldSpanRewardsCells && (
                                     <Icon
                                         as={ArrowRightIcon}
                                         intent="neutral"
@@ -431,7 +441,7 @@ export const EarnYieldAccountOpportunity = ({
                         )}
                     </>
                 ) : (
-                    <Table.Cell colSpan={2} />
+                    <Table.Cell colSpan={2}>{pausedNotice}</Table.Cell>
                 )}
 
                 <Table.Cell align="end">

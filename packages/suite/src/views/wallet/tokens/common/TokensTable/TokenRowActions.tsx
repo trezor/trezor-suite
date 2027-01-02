@@ -33,6 +33,7 @@ import {
     getWrappedNativeTokenEntries,
     getYieldVaultContractAddress,
     getYieldVaultForOutputToken,
+    isYieldDepositAvailable,
     selectExplorer,
     sendFormActions,
 } from '@suite-common/wallet-core';
@@ -153,8 +154,8 @@ const TokenRowBasicActions = ({
         ? getYieldVaultContractAddress(availableVault)
         : null;
 
-    const isDepositButtonDisabled = !availableVault?.status.enter;
-    const isWithdrawButtonDisabled = !availableVault?.status.exit;
+    const isDepositButtonDisabled = !availableVault || !isYieldDepositAvailable(availableVault);
+    const isWithdrawButtonDisabled = !availableVault;
 
     const { isDisabled: isUnwrapDisabled } = useMessageSystemWrappedNative('unwrap');
 
@@ -559,7 +560,13 @@ const TokenRowBasicActions = ({
                                     data-testid="@trading/tokens/yield-deposit-button"
                                     tooltip={{
                                         content: isDepositButtonDisabled ? (
-                                            <Translation id="TR_DEFI_NO_VAULT_TOOLTIP" />
+                                            <Translation
+                                                id={
+                                                    availableVault
+                                                        ? 'TR_EARN_YIELD_DEPOSITS_PAUSED'
+                                                        : 'TR_DEFI_NO_VAULT_TOOLTIP'
+                                                }
+                                            />
                                         ) : (
                                             <Translation id="TR_EARN_YIELD_DEPOSIT_BUTTON" />
                                         ),

@@ -19,10 +19,12 @@ import {
     type YieldPendingTransactionState,
     type YieldPositionFlowType,
     type YieldRootState,
+    type YieldWithdrawalLimit,
     handleYieldApproveCancelThunk,
     handleYieldApproveSuccessTxidThunk,
     hasYieldSessionTransactionActivity,
     initYieldAllowanceThunk,
+    isYieldDepositAvailable,
     selectYieldSession,
     submitYieldApproveThunk,
     submitYieldRevokeThunk,
@@ -73,6 +75,7 @@ export type UseYieldFlowResult = {
     depositedSharesAmount: string;
     flowKey: string;
     maxAmount: string;
+    withdrawalLimit: YieldWithdrawalLimit;
     flowType: YieldPositionFlowType;
     liveAmount: string;
     completedAmount: string;
@@ -93,6 +96,8 @@ export type UseYieldFlowResult = {
     isApprovalInsufficient: boolean;
     isSubmittingApprove: boolean;
     isSubmittingAction: boolean;
+    isDepositPaused: boolean;
+    ensureApprovalReady: () => Promise<boolean>;
     hasTransactionActivity: boolean;
     setAmountInput: (amount: string) => void;
     submitWrap: () => void;
@@ -160,6 +165,7 @@ export const useYieldFlow = ({
         methods,
         liveAmount,
         maxAmount,
+        withdrawalLimit,
         setAmountInput,
         amountIssues,
         nativeFeeStatus,
@@ -178,7 +184,7 @@ export const useYieldFlow = ({
     const methodsRef = useCurrentRef(methods);
     const resetAmountsRef = useCurrentRef(resetAmounts);
 
-    const allowanceFlowDataRef = useCurrentRef({
+    const flowDataRef = useCurrentRef({
         account,
         vault,
         token,
@@ -186,6 +192,13 @@ export const useYieldFlow = ({
     });
 
     const ensureDeviceReady = useDeviceReadyGuardWithToast(account.deviceState);
+    const isDepositPaused = flowType === 'deposit' && !isYieldDepositAvailable(vault);
+    const isDepositPausedRef = useFreshRef(isDepositPaused);
+    // A provider update can arrive while the user reconnects their device.
+    const ensureActionReady = useCallback(
+        async () => (await ensureDeviceReady()) && !isDepositPausedRef.current,
+        [ensureDeviceReady, isDepositPausedRef],
+    );
 
     const isWrappedNativeVault = isWrappedNativeToken(account.symbol, vault.token.address);
     const hasWrappedTokenBalance = isAmountGreaterThan({
@@ -222,7 +235,7 @@ export const useYieldFlow = ({
     );
 
     const runInitAllowance = useCallback(() => {
-        if (flowType !== 'deposit') {
+        if (flowType !== 'deposit' || isDepositPaused) {
             return;
         }
 
@@ -231,7 +244,7 @@ export const useYieldFlow = ({
             vault: currentVault,
             token: currentToken,
             receiptToken: currentReceiptToken,
-        } = allowanceFlowDataRef.current;
+        } = flowDataRef.current;
 
         if (!currentToken || !currentReceiptToken || !currentVault) {
             return;
@@ -271,7 +284,7 @@ export const useYieldFlow = ({
                     initAllowancePromiseRef.current = null;
                 }
             });
-    }, [allowanceFlowDataRef, analytics, dispatch, flowKey, flowType, sessionRef]);
+    }, [flowDataRef, analytics, dispatch, flowKey, flowType, isDepositPaused, sessionRef]);
 
     useEffect(() => {
         if (
@@ -392,7 +405,7 @@ export const useYieldFlow = ({
                 return;
             }
 
-            if (!(await ensureDeviceReady())) {
+            if (!(await ensureActionReady())) {
                 return;
             }
 
@@ -457,7 +470,7 @@ export const useYieldFlow = ({
         [
             account,
             dispatch,
-            ensureDeviceReady,
+            ensureActionReady,
             flowKey,
             flowType,
             withdrawOperation,
@@ -505,7 +518,7 @@ export const useYieldFlow = ({
             return;
         }
 
-        if (!(await ensureDeviceReady())) {
+        if (!(await ensureActionReady())) {
             return;
         }
 
@@ -528,7 +541,7 @@ export const useYieldFlow = ({
         token,
         vault,
         methodsRef,
-        ensureDeviceReady,
+        ensureActionReady,
     ]);
 
     const revokeAllowance = useCallback(async () => {
@@ -613,17 +626,21 @@ export const useYieldFlow = ({
             return;
         }
 
-        if (!(await ensureDeviceReady())) {
+        if (!(await ensureActionReady())) {
             return;
         }
 
+        const { vault: currentVault, account: currentAccount } = flowDataRef.current;
+        if (currentVault.id !== vault.id || currentAccount.key !== account.key) return;
+
         const amount = methodsRef.current.getValues('amountInput');
+        const flowData = { account, vault: currentVault, token, receiptToken };
 
         if (flowType === 'withdraw') {
             await dispatch(
                 submitYieldWithdrawThunk({
                     flowKey,
-                    flowData: { account, vault, token, receiptToken },
+                    flowData,
                     amount,
                     operation: withdrawOperation,
                 }),
@@ -635,7 +652,7 @@ export const useYieldFlow = ({
         await dispatch(
             submitYieldDepositThunk({
                 flowKey,
-                flowData: { account, vault, token, receiptToken },
+                flowData,
                 amount,
             }),
         );
@@ -646,9 +663,10 @@ export const useYieldFlow = ({
         receiptToken,
         dispatch,
         token,
-        vault,
+        vault.id,
+        flowDataRef,
         methodsRef,
-        ensureDeviceReady,
+        ensureActionReady,
         withdrawOperation,
     ]);
 
@@ -688,6 +706,7 @@ export const useYieldFlow = ({
         depositedSharesAmount,
         flowKey,
         maxAmount,
+        withdrawalLimit,
         flowType,
         liveAmount,
         completedAmount: session.result.completedAmount,
@@ -711,6 +730,11 @@ export const useYieldFlow = ({
             session.approval.allowanceStatus === 'loading' ||
             session.approval.modalState !== null,
         isSubmittingAction: session.action.isSubmitting,
+        isDepositPaused,
+        ensureApprovalReady:
+            session.approval.modalState?.txType === 'revoke'
+                ? ensureDeviceReady
+                : ensureActionReady,
         hasTransactionActivity: hasYieldSessionTransactionActivity(session),
         setAmountInput,
         submitWrap,

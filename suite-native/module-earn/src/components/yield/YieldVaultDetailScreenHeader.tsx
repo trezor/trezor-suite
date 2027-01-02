@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { selectAccountFiatBalance } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
+import { isYieldDepositAvailable } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { AccountLabel, type NativeAccountsRootState } from '@suite-native/accounts';
@@ -87,7 +88,8 @@ export const YieldVaultDetailScreenHeader = ({
                     </HStack>
                 }
                 rightIcon={
-                    vault && (
+                    vault &&
+                    isYieldDepositAvailable(vault) && (
                         <ToolbarIconButton
                             iconName="info"
                             accessibilityLabel={translate('generic.buttons.learnMore')}

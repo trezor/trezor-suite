@@ -20,6 +20,7 @@ jest.mock('./useYieldVaultDetail', () => ({
         receiptToken: { balance: '0', symbol: 'trWETH', decimals: 18 },
         fiatAmount: null,
         hasDepositableBalance: mockHasDepositableBalance,
+        messageSystem: { deposit: { isDisabled: false } },
     }),
 }));
 jest.mock('./YieldVaultDetailBalanceCardActions', () => ({

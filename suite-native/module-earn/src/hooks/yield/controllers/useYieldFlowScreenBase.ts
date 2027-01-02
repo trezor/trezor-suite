@@ -1,14 +1,12 @@
 import { useIsFocused } from '@react-navigation/native';
 
-import {
-    type YieldPositionFlowType,
-    getYieldVaultContractAddress,
-} from '@suite-common/wallet-core';
-import { useMessageSystemYield, useYieldFlowData } from '@suite-native/earn';
+import { type YieldPositionFlowType } from '@suite-common/wallet-core';
+import { useYieldFlowData } from '@suite-native/earn';
 import { type YieldFlowParams } from '@suite-native/navigation';
 
 import { useShowYieldTransactionFailureAlert } from '../useShowYieldTransactionFailureAlert';
 import { useYieldSession } from '../useYieldSession';
+import { useYieldVaultAvailability } from '../useYieldVaultAvailability';
 
 type UseYieldFlowScreenBaseParams = {
     flowType: YieldPositionFlowType;
@@ -26,8 +24,7 @@ export const useYieldFlowScreenBase = ({
     const yieldFlowData = useYieldFlowData(routeParams);
     const { flowKey, vault } = yieldFlowData;
 
-    const vaultContractAddress = vault ? getYieldVaultContractAddress(vault) : undefined;
-    const messageSystem = useMessageSystemYield(flowType, { vaultContractAddress });
+    const messageSystem = useYieldVaultAvailability(flowType, vault);
 
     const session = useYieldSession({
         flowKey,

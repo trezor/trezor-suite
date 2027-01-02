@@ -45,7 +45,12 @@ const account = mockWalletAccount({
 // Wrapped-native (WETH) deposit: 18 decimals, spender resolved from receiptToken.
 const flowData = {
     account,
-    vault: { id: `eth-${VAULT_ADDRESS}`, chainId: 1 },
+    vault: {
+        id: `eth-${VAULT_ADDRESS}`,
+        chainId: 1,
+        metadata: { underMaintenance: false, deprecated: false },
+        status: { enter: true, exit: true },
+    },
     token: {
         networkSymbol: 'eth',
         symbol: 'weth',
@@ -371,6 +376,26 @@ describe('submitYieldApproveThunk', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+    });
+
+    it('does not request token approval while deposits are paused', async () => {
+        const store = initStore();
+        seedDepositAtApprove(store);
+        await store
+            .dispatch(
+                submitYieldApproveThunk({
+                    flowType: 'deposit',
+                    flowKey: FLOW_KEY,
+                    flowData: {
+                        ...flowData,
+                        vault: { ...flowData.vault, status: { enter: false, exit: true } },
+                    },
+                    amount: AMOUNT,
+                }),
+            )
+            .unwrap();
+        expect(fetchAllowance).not.toHaveBeenCalled();
+        expect(getApproval(store).modalState).toBeNull();
     });
 
     it('completes the approve step when the allowance already covers the amount', async () => {

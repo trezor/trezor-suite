@@ -19,6 +19,7 @@ import {
     buildYieldDepositCalldata,
     getWithdrawRequestAmount,
     getYieldVaultAddress,
+    isYieldDepositAvailable,
 } from '../utils/yieldUtils';
 import { YIELD_PREFIX } from '../yieldConstants';
 import type { YieldFlowResolvedData } from '../yieldTypes';
@@ -27,6 +28,7 @@ const YIELD_DEPOSIT_THUNK_PREFIX = `${YIELD_PREFIX}/thunk`;
 
 export type YieldDepositErrorReason =
     | ComposeYieldEvmTransactionErrorReason
+    | 'deposits-paused'
     | 'missing-deposit-params'
     | 'vault-chain-mismatch'
     | 'compose-failed';
@@ -75,6 +77,10 @@ export const composeYieldDepositTransactionThunk = createThunk<
 
         if (account.networkType !== 'ethereum') {
             return { type: 'error', reason: 'unsupported-network' } as const;
+        }
+
+        if (!isYieldDepositAvailable(vault)) {
+            return { type: 'error', reason: 'deposits-paused' } as const;
         }
 
         const requestAmount = getApprovalRequestAmount({

@@ -3183,6 +3183,7 @@ export const messages = {
             },
         },
         yieldDepositFlowScreen: {
+            paused: 'New deposits are currently paused for this vault.',
             step: 'Step {stepNumber} of {stepCount}',
             approvalStepTitle: 'Select amount & approve',
             modalTitle: 'Deposit',
@@ -3267,6 +3268,10 @@ export const messages = {
             pendingTitle: 'Confirming revoke…',
         },
         yieldWithdrawFlowScreen: {
+            paused: 'Withdrawals are currently paused for this vault. Please try again later.',
+            partial:
+                'You can withdraw up to {amount} right now. The remaining balance stays in the vault.',
+            amountExceedsAvailable: 'Enter an amount within the current withdrawal limit.',
             withdrawalAmount: 'Withdrawal amount',
             deposited: 'Deposited:',
             withdrawPendingTitle: 'Confirming withdrawal…',

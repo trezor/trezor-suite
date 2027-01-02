@@ -11895,6 +11895,19 @@ export const messages = defineMessages({
         id: 'TR_EARN_BACK_TO_OVERVIEW',
         defaultMessage: 'Back to overview',
     },
+    TR_EARN_YIELD_DEPOSITS_PAUSED: {
+        id: 'TR_EARN_YIELD_DEPOSITS_PAUSED',
+        defaultMessage: 'New deposits are currently paused for this vault.',
+    },
+    TR_EARN_YIELD_WITHDRAWALS_PAUSED: {
+        id: 'TR_EARN_YIELD_WITHDRAWALS_PAUSED',
+        defaultMessage: 'Withdrawals are currently paused for this vault. Please try again later.',
+    },
+    TR_EARN_YIELD_WITHDRAWAL_LIMIT: {
+        id: 'TR_EARN_YIELD_WITHDRAWAL_LIMIT',
+        defaultMessage:
+            'Up to {amount} is currently available to withdraw. The rest stays in the vault.',
+    },
     TR_EARN_YIELD_DEPOSIT_DISABLED: {
         id: 'TR_EARN_YIELD_DEPOSIT_DISABLED',
         defaultMessage: 'Deposit is currently disabled.',

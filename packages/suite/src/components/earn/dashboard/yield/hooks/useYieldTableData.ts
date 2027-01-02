@@ -8,6 +8,7 @@ import {
     doTokensMatch,
     getConvertedOutputTokenBalanceToInputTokenAmount,
     getYieldDepositableBalance,
+    isYieldDepositAvailable,
     selectDeviceSupportedNetworks,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -232,7 +233,7 @@ export const useYieldTableData = ({
             const isNetworkActivated = visibleAccountSymbols.has(network.symbol);
             const isNetworkSupported = deviceSupportedNetworkSymbols.includes(network.symbol);
 
-            if (isNetworkActivated || !isNetworkSupported) {
+            if (isNetworkActivated || !isNetworkSupported || !isYieldDepositAvailable(vault)) {
                 return [];
             }
 

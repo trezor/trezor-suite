@@ -91,6 +91,7 @@ export const useYieldDepositController = () => {
     } = form;
 
     const isApprovalInsufficient =
+        !messageSystem.isDisabled &&
         isAllowanceLoaded &&
         !!amountValue &&
         !isApprovedAmountUnlimited &&
@@ -117,7 +118,8 @@ export const useYieldDepositController = () => {
         isDepositAmountReady &&
         !isDepositPending &&
         !isActionSubmitting;
-    const canPrepareDepositFee = canContinueDepositFlow && !isApprovalInsufficient;
+    const canPrepareDepositFee =
+        canContinueDepositFlow && !isApprovalInsufficient && !messageSystem.isDisabled;
 
     const onComposeError = useCallback(
         (errorMessage: YieldDepositErrorReason) =>
@@ -282,7 +284,8 @@ export const useYieldDepositController = () => {
         feeReserveTopUpAmount:
             nativeFeeStatus === 'below-recommended' ? gasReserve.recommended : null,
         feeSection: {
-            isVisible: isValid && !!amountValue && !isApprovalInsufficient,
+            isVisible:
+                !messageSystem.isDisabled && isValid && !!amountValue && !isApprovalInsufficient,
             fees: depositFee,
         },
         footer: {

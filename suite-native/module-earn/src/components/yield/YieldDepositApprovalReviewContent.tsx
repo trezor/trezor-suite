@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type YieldFlowResolvedData } from '@suite-common/wallet-core';
+import { type YieldFlowResolvedData, isYieldDepositAvailable } from '@suite-common/wallet-core';
 import { type AllowanceLimitType, type AllowanceTransactionType } from '@suite-common/wallet-types';
 import { TransactionReviewScreen } from '@suite-native/transaction-review';
 
+import { YieldDepositPausedScreen } from './YieldDepositPausedScreen';
 import { YieldTransactionReviewSummaryCard } from './YieldTransactionReviewSummaryCard';
 import { useYieldApprovalReview } from '../../hooks/yield/useYieldApprovalReview';
 import { useYieldApprovalReviewTransaction } from '../../hooks/yield/useYieldApprovalReviewTransaction';
@@ -83,15 +84,26 @@ export const YieldDepositApprovalReviewContent = ({
         });
     }, [device, flowData.account, reviewTransaction, transactionType, vaultName]);
 
+    const isApprovalBlocked =
+        !isRevokeReview &&
+        !isYieldDepositAvailable(flowData.vault) &&
+        !review.isApprovalSigned &&
+        !review.isSigningApproval;
+
     useYieldReviewSheetAutoStart({
         closeSheet,
         hasLeftReview,
         isSigned: review.isApprovalSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
         revealConfirmOnTrezorSheet,
-        shouldAutoStartReview: review.isApprovalReviewReady && !review.isSigningApproval,
+        shouldAutoStartReview:
+            review.isApprovalReviewReady && !review.isSigningApproval && !isApprovalBlocked,
         startReview: review.startApprovalReview,
     });
+
+    if (isApprovalBlocked) {
+        return <YieldDepositPausedScreen />;
+    }
 
     const reviewOutputs = preview
         ? getYieldStatefulReviewOutputs({
