@@ -25,6 +25,10 @@ import { CommonPopupFlow, type MaybePromise, type PopupFlowPayload } from './Com
 import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
 
+// The user has cancelled in Suite or on the Trezor. The Trezor also ends a prompt with one of these
+// when it locks itself.
+const CANCEL_ERROR_CODES = ['Method_Cancel', 'Failure_ActionCancelled', 'Failure_PinCancelled'];
+
 type SigningAccountNetwork = Pick<Network, 'symbol' | 'name' | 'isHidden'>;
 
 /** Shows the transaction review modal of the Suite send form instead of the generic popup UI. */
@@ -43,8 +47,7 @@ export abstract class AbstractSignTransactionFlow<
         } catch (error) {
             // If an error occurs it's not a problem, we just fall back to generic UI
             console.error('Error in Connect Popup %s hook:', this.method, error);
-            if (error.code === 'Method_Cancel') {
-                // User cancelled the operation
+            if (CANCEL_ERROR_CODES.includes(error.code)) {
                 throw error;
             }
 
@@ -136,7 +139,7 @@ export abstract class AbstractSignTransactionFlow<
         if (this.source.type !== 'desktop-ws' && this.source.type !== 'web') {
             const device = this.getSelectedDevice();
             const accountAddress = await getAddress({ path, device, showOnTrezor: false });
-            if (!accountAddress.success) throw new Error(accountAddress.error.message);
+            if (!accountAddress.success) throw accountAddress.error;
             this.dispatch(
                 connectPopupActions.txSimulation({
                     fromAddress: accountAddress.payload.address,
