@@ -90,3 +90,36 @@ it('does not reconnect with the previous source before the IPC intent is reflect
         expect.any(Function),
     );
 });
+
+it('projects restrictions before connecting and keeps them if IPC rejects the seed', async () => {
+    const config = testMocks.getMessageSystemConfig({ sequence: 10 }, { conditions: [{}] });
+    const first = config.actions[0];
+    if (!first) throw Error('Missing fixture');
+    first.message.category = 'feature';
+    first.message.feature = [{ domain: 'blocked', flag: false }];
+    const initial = { ...messageSystemInitialState, config };
+    Reflect.set(initial, 'dismissedMessages', { x: { banner: true }, bad: null });
+    const connect = jest.fn(() => Promise.reject(new Error('Invalid preferences')));
+    const renderer = createRendererMessageSystemService({
+        client: { context: jest.fn(), intent: jest.fn(), connect },
+        reset: jest.fn(),
+    });
+    let saved: MessageSystemState = initial;
+    const started = renderer.start(initial, state => {
+        saved = state;
+    });
+    const beforeConnect = saved.validMessages.feature;
+    await started;
+    expect(beforeConnect).toContain(first.message.id);
+    expect(saved.validMessages.feature).toContain(first.message.id);
+    expect(connect).toHaveBeenCalledWith(
+        {
+            currentSequence: 10,
+            configSource: 'remote',
+            dismissedMessages: {
+                x: { banner: true, modal: false, context: false, feature: false },
+            },
+        },
+        expect.any(Function),
+    );
+});

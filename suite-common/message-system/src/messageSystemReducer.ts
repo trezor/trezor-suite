@@ -23,6 +23,21 @@ export const messageSystemPersistedWhitelist: Array<keyof MessageSystemState> = 
     'manuallyAddedExperimentIds',
 ];
 
+const hasConditions = (conditions: unknown) =>
+    Array.isArray(conditions) &&
+    conditions.every(condition => condition && typeof condition === 'object');
+
+const isUsableConfig = ({ actions, experiments }: NonNullable<MessageSystemState['config']>) =>
+    Array.isArray(actions) &&
+    actions.every(
+        action => typeof action?.message?.id === 'string' && hasConditions(action.conditions),
+    ) &&
+    (experiments === undefined ||
+        (Array.isArray(experiments) &&
+            experiments.every(
+                item => typeof item?.experiment?.id === 'string' && hasConditions(item.conditions),
+            )));
+
 export type MessageSystemReducerDeps = ActionTypesDep<'storageLoad'>;
 
 export const prepareMessageSystemReducer = createReducerWithExtraDeps(
@@ -39,12 +54,7 @@ export const prepareMessageSystemReducer = createReducerWithExtraDeps(
 
                     const { config } = profile;
                     // Selectors run during hydration, before the service can verify the envelope.
-                    if (
-                        config &&
-                        (!Array.isArray(config.actions) ||
-                            (config.experiments !== undefined &&
-                                !Array.isArray(config.experiments)))
-                    ) {
+                    if (config && !isUsableConfig(config)) {
                         return { ...state, ...profile, config: null, timestamp: 0 };
                     }
 

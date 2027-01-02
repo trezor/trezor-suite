@@ -15,6 +15,34 @@ import { getMessageSystemPlatform } from './getMessageSystemPlatform';
 type Seed = MessageCache & Pick<MessageSystemState, 'configSource' | 'dismissedMessages'>;
 type Publish = (state: MessageSystemState) => void;
 
+const readSequence = (value: number | undefined) =>
+    value !== undefined && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+
+const getSeed = (state: MessageSystemState): Seed => ({
+    currentSequence: Math.max(
+        readSequence(state.currentSequence),
+        readSequence(state.config?.sequence),
+    ),
+    signedConfig: typeof state.signedConfig === 'string' ? state.signedConfig : undefined,
+    configSource: state.configSource === 'local' ? 'local' : 'remote',
+    dismissedMessages: Object.fromEntries(
+        Object.entries(state.dismissedMessages ?? {})
+            .filter(([, value]) => value && typeof value === 'object' && !Array.isArray(value))
+            .map(
+                ([id, value]) =>
+                    [
+                        id,
+                        {
+                            banner: value.banner === true,
+                            modal: value.modal === true,
+                            context: value.context === true,
+                            feature: value.feature === true,
+                        },
+                    ] as const,
+            ),
+    ),
+});
+
 export type RendererMessageSystemServiceDeps = {
     client: {
         connect: (seed: Seed, publish: Publish) => Promise<void>;
@@ -44,7 +72,7 @@ export const createRendererMessageSystemService = (
     };
 
     return {
-        start: (persisted, listener) => {
+        start: async (persisted, listener) => {
             // The debug control reinitializes synchronously, before the intent can round-trip.
             const initial = pendingSource
                 ? { ...messageSystemInitialState, configSource: pendingSource }
@@ -52,17 +80,16 @@ export const createRendererMessageSystemService = (
             pendingSource = undefined;
             const epoch = ++generation;
             publish = listener;
-            const { signedConfig, configSource, dismissedMessages, config } = initial;
-            const currentSequence = Math.max(initial.currentSequence, config?.sequence ?? 0);
+            const seed = getSeed(initial);
             legacy =
-                Array.isArray(config?.actions) && config.sequence === currentSequence
-                    ? { ...initial, currentSequence }
+                initial.config?.sequence === seed.currentSequence
+                    ? { ...initial, ...seed }
                     : undefined;
+            projectLegacy();
             if (context) deps.client.context(context);
 
-            return deps.client.connect(
-                { currentSequence, signedConfig, configSource, dismissedMessages },
-                snapshot => {
+            try {
+                await deps.client.connect(seed, snapshot => {
                     if (epoch !== generation) return;
                     // Old IDB profiles can predate signed persistence. Their rules stay local until main catches up.
                     if (
@@ -76,8 +103,11 @@ export const createRendererMessageSystemService = (
                     }
                     legacy = undefined;
                     listener(snapshot);
-                },
-            );
+                });
+            } catch (error) {
+                // A failed connection must not disable the locally projected restrictions.
+                if (epoch === generation && !legacy) throw error;
+            }
         },
         check: () => Promise.resolve(),
         setContext: next => {

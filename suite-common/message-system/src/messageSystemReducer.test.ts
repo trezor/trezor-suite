@@ -30,17 +30,24 @@ describe('message system reducer', () => {
     });
 });
 
-it('protects selectors before service startup and retains the signed recovery inputs', () => {
-    const loaded = reducer(undefined, {
-        type: storageLoad,
-        payload: {
-            messageSystem: {
-                config: { sequence: 10 },
-                signedConfig: 'cached',
-                currentSequence: 10,
+it.each([
+    { sequence: 10 },
+    { sequence: 10, actions: [{}] },
+    { sequence: 10, actions: [], experiments: [null] },
+])(
+    'protects selectors before service startup and retains the signed recovery inputs %#',
+    config => {
+        const loaded = reducer(undefined, {
+            type: storageLoad,
+            payload: {
+                messageSystem: {
+                    config,
+                    signedConfig: 'cached',
+                    currentSequence: 10,
+                },
             },
-        },
-    });
-    expect(selectActiveFeatureMessages({ messageSystem: loaded })).toEqual([]);
-    expect(loaded).toMatchObject({ config: null, currentSequence: 10, signedConfig: 'cached' });
-});
+        });
+        expect(selectActiveFeatureMessages({ messageSystem: loaded })).toEqual([]);
+        expect(loaded).toMatchObject({ config: null, currentSequence: 10, signedConfig: 'cached' });
+    },
+);
