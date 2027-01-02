@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { getExplorerUrl } from '@suite-common/wallet-config';
+import { getTxExplorerUrl } from '@suite-common/wallet-config';
 import {
     type ExplorerState,
     type TransactionsRootState,
@@ -42,10 +42,9 @@ export const useTransactionDetails = ({
 
     const tokenTransfer = transaction?.tokens.find(token => token.contract === tokenContract);
 
-    const transactionExplorerUrl =
-        blockchainExplorer && transaction
-            ? `${getExplorerUrl(blockchainExplorer, 'tx')}${transaction.txid}`
-            : null;
+    const transactionExplorerUrl = transaction
+        ? (getTxExplorerUrl(blockchainExplorer, transaction.txid) ?? null)
+        : null;
 
     const openInBlockchain = () => {
         if (transactionExplorerUrl) {
