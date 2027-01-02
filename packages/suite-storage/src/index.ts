@@ -71,6 +71,7 @@ class CommonDB<TDBStructure> {
         return this.supported;
     };
 
+    /** The methods that write check this themselves and do nothing when the db is not accessible. */
     isAccessible = (): boolean => {
         const isSupported = this.isSupported();
 
@@ -136,7 +137,9 @@ class CommonDB<TDBStructure> {
         item: TItem,
         key?: TKey,
         upsert?: boolean,
-    ): Promise<StoreKey<TDBStructure, TStoreName>> => {
+    ): Promise<StoreKey<TDBStructure, TStoreName> | undefined> => {
+        if (!this.isAccessible()) return;
+
         const db = await this.getDB();
         const resultPromise = upsert ? db.put(store, item, key) : db.add(store, item, key);
 
@@ -151,6 +154,8 @@ class CommonDB<TDBStructure> {
         items: TItem[],
         upsert?: boolean,
     ) => {
+        if (!this.isAccessible()) return;
+
         const db = await this.getDB();
 
         const tx = db.transaction(store, 'readwrite');
@@ -191,6 +196,8 @@ class CommonDB<TDBStructure> {
         store: TStoreName,
         key: TKey,
     ) => {
+        if (!this.isAccessible()) return;
+
         const db = await this.getDB();
         const tx = db.transaction(store, 'readwrite');
         const res = await tx.store.delete(key);
@@ -211,6 +218,8 @@ class CommonDB<TDBStructure> {
         indexName: TIndexName,
         key: TKey,
     ) => {
+        if (!this.isAccessible()) return;
+
         const db = await this.getDB();
         const tx = db.transaction(store, 'readwrite');
         const txIdIndex = tx.store.index(indexName);
