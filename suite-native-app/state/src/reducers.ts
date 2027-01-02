@@ -122,6 +122,12 @@ type PrepareRootReducersDeps = MMKVStorageDep & {
     getSupportedNetworks: () => readonly NetworkSymbol[];
 };
 
+// redux-persist processes one changed key per throttle tick and writes only once its queue is
+// empty, so a write lands ~2 s per changed key. While several persisted keys keep changing more
+// often than every tick, the write is postponed until the churn stops; StorageProvider flushes on
+// background. Use only for reducers with few, large persisted keys.
+const PERSIST_THROTTLE_MS = 2_000;
+
 export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
     const appSettingsPersistedReducer = preparePersistReducer({
         reducer: appSettingsReducer,
@@ -345,6 +351,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         // it is retrieved from storage and migrated. Subsequently, the 'wallet' key is cleared because
         // the data is now stored under the 'root' key.
         storage: deps.mmkvStorage,
+        throttle: PERSIST_THROTTLE_MS,
     });
 
     const analyticsPersistedReducer = preparePersistReducer({
@@ -674,6 +681,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
             },
         },
         storage: deps.mmkvStorage,
+        throttle: PERSIST_THROTTLE_MS,
     });
 
     return rootReducer;
