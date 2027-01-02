@@ -46,8 +46,8 @@ import {
     selectIsMevProtectionEnabled,
     selectIsSendFormSigning,
     selectPrecomposedSendForm,
+    selectSendFormAttemptId,
     selectSendFormDrafts,
-    selectSendPrecomposedTx,
     selectSendSerializedTx,
     selectYieldApprovalInReview,
     sendFormActions,
@@ -262,6 +262,7 @@ type SignAndPushSendFormTransactionThunkParams = {
     selectedAccount?: Account;
     paymentRequests?: PROTO.PaymentRequest[];
     shouldShowApprovalToast?: boolean;
+    attemptId?: string;
 };
 
 export type SignAndPushSendFormTransactionThunkState = ApplySendFormMetadataLabelsThunkState &
@@ -298,8 +299,9 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             selectedAccount,
             paymentRequests,
             shouldShowApprovalToast,
+            attemptId: startedAttemptId,
         },
-        { dispatch, getState, extra },
+        { dispatch, getState, extra, requestId },
     ) => {
         const device = selectSelectedDevice(getState());
         if (!device || !selectedAccount) return;
@@ -316,6 +318,12 @@ export const signAndPushSendFormTransactionThunk = createThunk<
 
         // Another signing would replace the review while the Trezor still signs the first transaction.
         if (selectIsSendFormSigning(getState())) return;
+
+        // Clearing the review or starting a newer attempt ends this one.
+        const attemptId = startedAttemptId ?? requestId;
+        const isCurrentAttempt = () => selectSendFormAttemptId(getState()) === attemptId;
+        if (!startedAttemptId) dispatch(sendFormActions.startAttempt(attemptId));
+        if (!isCurrentAttempt()) return;
         dispatch(sendFormActions.setIsSigning(true));
 
         let signed;
@@ -325,11 +333,13 @@ export const signAndPushSendFormTransactionThunk = createThunk<
                     transactionFormValues: formState,
                     precomposedTransaction,
                     selectedAccount,
+                    attemptId,
                 }),
             ).unwrap();
 
             const signingDevice = selectSelectedDevice(getState());
             if (
+                !isCurrentAttempt() ||
                 signingDevice?.path !== device.path ||
                 signingDevice.instance !== device.instance ||
                 signingDevice.state?.staticSessionId !== device.state?.staticSessionId
@@ -355,22 +365,42 @@ export const signAndPushSendFormTransactionThunk = createThunk<
                     precomposedTransaction: enhancedPrecomposedTransaction,
                     selectedAccount,
                     paymentRequests,
+                    attemptId,
                 }),
             );
+            // Only Retry can take over the review while signing is locked. A late success
+            // must not open another confirmation. An explicit device rejection still stops it.
+            const currentAttemptId = selectSendFormAttemptId(getState());
+            if (currentAttemptId && currentAttemptId !== attemptId) {
+                if (
+                    isRejected(signResponse) &&
+                    signResponse.payload?.error !== 'sign-transaction-timeout'
+                ) {
+                    dispatch(sendFormActions.discardTransaction());
+                    dispatch(closeModal());
+                }
+
+                return;
+            }
+
             signed = { enhancedPrecomposedTransaction, signResponse };
         } finally {
             dispatch(sendFormActions.setIsSigning(false));
         }
         const { enhancedPrecomposedTransaction, signResponse } = signed;
 
+        const isGivenUp = !isCurrentAttempt();
+        // The signing could store its nonce after the review was cleared.
+        if (isGivenUp) dispatch(sendFormActions.clearSignedTransactionData());
+
         if (isRejected(signResponse)) {
             // Do not close the modal, as we need that modal to display the error state.
-            if (signResponse.payload?.message === RBF_ERROR_ALREADY_MINED) {
+            if (!isGivenUp && signResponse.payload?.message === RBF_ERROR_ALREADY_MINED) {
                 return;
             }
 
             // Keep the modal open to show the expired transaction state.
-            if (signResponse.payload?.error === 'sign-transaction-timeout') {
+            if (!isGivenUp && signResponse.payload?.error === 'sign-transaction-timeout') {
                 return { success: false, error: signResponse.payload };
             }
 
@@ -398,8 +428,7 @@ export const signAndPushSendFormTransactionThunk = createThunk<
         });
 
         // Leaving the account during the signing cleared the review, so there is nothing to confirm.
-        if (!selectSendPrecomposedTx(getState())) {
-            dispatch(sendFormActions.discardTransaction());
+        if (isGivenUp) {
             dispatch(closeModal());
 
             return;
@@ -422,6 +451,7 @@ export const signAndPushSendFormTransactionThunk = createThunk<
 
             return;
         }
+        if (!isCurrentAttempt()) return;
 
         const isBumpFeeRbf = isRbfBumpFeeTransaction(enhancedPrecomposedTransaction);
 
@@ -438,6 +468,7 @@ export const signAndPushSendFormTransactionThunk = createThunk<
                 selectedAccount,
                 isMevProtectionEnabled,
                 shouldShowApprovalToast,
+                attemptId,
             }),
         );
 
@@ -483,6 +514,9 @@ export const signAndPushSendFormTransactionThunk = createThunk<
                 }),
             );
         }
+
+        // The review was cleared or belongs to a newer payment.
+        if (!isCurrentAttempt()) return result;
 
         // This thunk uses precomposedForm so it must be called before cleanup.
         dispatch(

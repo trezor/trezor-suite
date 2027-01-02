@@ -2,12 +2,14 @@ import { useState } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { selectIsSendFormSigning } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useCancelTxContext } from '#src/hooks/wallet/useCancelTxContext';
 
 type CancelTransactionButtonProps = {
@@ -18,6 +20,7 @@ type CancelTransactionButtonProps = {
 export const CancelTransactionButton = ({ account, onSuccess }: CancelTransactionButtonProps) => {
     const { device, isLocked } = useDevice();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const isSigning = useSelector(selectIsSendFormSigning);
 
     const { dispatch } = useServices(injectDispatch);
     const { composedCancelTx, cancelFormState } = useCancelTxContext();
@@ -51,6 +54,7 @@ export const CancelTransactionButton = ({ account, onSuccess }: CancelTransactio
         !device?.available ||
         composedCancelTx === null ||
         cancelFormState === null ||
+        isSigning ||
         isSubmitting;
 
     return (

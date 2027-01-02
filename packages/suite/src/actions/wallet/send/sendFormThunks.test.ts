@@ -36,7 +36,7 @@ let mockApprovalType: 'approve' | 'revoke' = 'approve';
 let mockPushSuccess = false;
 let mockDevicePath = 'test-device';
 let mockSignedTransaction: SerializedTx | undefined;
-let mockPrecomposedTransaction: object | undefined = {};
+const mockAttemptId = 'attempt';
 const mockPushTransaction =
     mock<(params: Parameters<typeof pushSendFormTransactionThunk>[0]) => void>();
 
@@ -58,7 +58,7 @@ jest.mock('@suite-common/wallet-core', () => ({
         mockIsYieldTransaction ? { txType: mockApprovalType } : null,
     selectIsMevProtectionEnabled: () => false,
     selectIsSendFormSigning: () => false,
-    selectSendPrecomposedTx: () => mockPrecomposedTransaction,
+    selectSendFormAttemptId: () => mockAttemptId,
     selectSendSerializedTx: () => mockSignedTransaction,
     cancelSignSendFormTransactionThunk: () => ({ type: 'test/clear-send' }),
     pushSendFormTransactionThunk: (params: Parameters<typeof pushSendFormTransactionThunk>[0]) => {
@@ -134,6 +134,7 @@ const signAndPush = async ({ shouldShowApprovalToast }: SignAndPushParams = {}) 
         formState,
         precomposedTransaction,
         shouldShowApprovalToast,
+        attemptId: mockAttemptId,
     })(dispatch, getState, extra).unwrap();
 
     return { actions, result };
@@ -255,6 +256,7 @@ describe('Send device confirmation and Earn allowance cancellation', () => {
         expect(mockPushTransaction).toHaveBeenCalledWith({
             selectedAccount: account,
             isMevProtectionEnabled: false,
+            attemptId: mockAttemptId,
         });
         expect(
             actions
@@ -338,20 +340,6 @@ describe('signAndPushSendFormTransactionThunk result', () => {
             expect(mockOpenReview).not.toHaveBeenCalled();
         } finally {
             mockDevicePath = 'test-device';
-        }
-    });
-
-    it('closes the review when it was cleared before the signing ended', async () => {
-        mockPrecomposedTransaction = undefined;
-
-        try {
-            const { actions } = await signAndPush();
-
-            expect(actions).toContainEqual(sendFormActions.discardTransaction());
-            expect(actions).toContainEqual(closeModal());
-            expect(mockOpenReview).not.toHaveBeenCalled();
-        } finally {
-            mockPrecomposedTransaction = {};
         }
     });
 

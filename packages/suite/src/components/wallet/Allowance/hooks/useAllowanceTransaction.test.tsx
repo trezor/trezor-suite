@@ -97,9 +97,7 @@ jest.mock('#src/actions/wallet/send/sendFormThunks', () => ({
     signAndPushSendFormTransactionThunk: (params: unknown) => mockSignAndPush(params),
 }));
 
-type State = { wallet: { fees: Record<string, never> } };
-
-const WALLET_STATE: State['wallet'] = { fees: {} };
+type State = { wallet: { fees: Record<string, never>; send: { isSigning: boolean } } };
 
 const QueryClientWrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -112,9 +110,13 @@ type Callbacks = Required<
     >
 >;
 
-const renderAllowanceTransaction = (params: Partial<UseAllowanceTransactionParams> = {}) => {
+const renderAllowanceTransaction = (
+    params: Partial<UseAllowanceTransactionParams> = {},
+    isSigning = false,
+) => {
+    const wallet: State['wallet'] = { fees: {}, send: { isSigning } };
     const { services } = createTestCompositionRoot<void, State>({
-        reducer: combineReducers({ wallet: () => WALLET_STATE }),
+        reducer: combineReducers({ wallet: () => wallet }),
     });
     const callbacks = {
         onSelectLimitType: mock<Callbacks['onSelectLimitType']>(),
@@ -279,6 +281,13 @@ describe('useAllowanceTransaction', () => {
 
         expect(callbacks.onConfirm).not.toHaveBeenCalled();
         expect(mockSignAndPush).not.toHaveBeenCalled();
+    });
+
+    it('waits while another transaction is being signed', async () => {
+        const { result } = renderAllowanceTransaction({}, true);
+        await waitFor(() => expect(result.current.composedTransaction).toBeDefined());
+
+        expect(result.current.canSubmit).toBe(false);
     });
 
     it('does not approve a token the account does not hold', async () => {

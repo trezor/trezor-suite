@@ -1,22 +1,19 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { closeModal } from '@suite/modal';
 import {
     type ExchangeIssue,
     hasExpiringProviderTransaction,
     selectTradingExchangeSelectedQuote,
 } from '@suite-common/trading';
-import { sendFormActions } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTradingExchangeTradeActions';
 
 import { TransactionReviewModalBody } from './TransactionReviewModalBody';
 import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
 import { TransactionReviewModalRefreshedQuoteGate } from './TransactionReviewModalRefreshedQuoteGate';
+import { useRetryTrade } from './useRetryTrade';
 import { type TransactionReview } from './utils';
 
 type TransactionReviewModalExchangeProps = {
@@ -33,10 +30,14 @@ export const TransactionReviewModalExchange = ({
     isRbfConfirmedError,
     precomposedForm,
 }: TransactionReviewModalExchangeProps) => {
-    const { dispatch } = useServices(injectDispatch);
-    const { account, refreshSelectedQuote, sendTransaction } = useTradingExchangeTradeActions();
+    const { retryTrade, closeRetry, isCurrentRetry } = useRetryTrade();
+    const { account, refreshTradeForSigning, isCurrentTrade, sendTransaction } =
+        useTradingExchangeTradeActions();
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
-    const [isRefreshedQuotePendingSign, setIsRefreshedQuotePendingSign] = useState(false);
+    const [pendingQuote, setPendingQuote] = useState<{
+        retryId: string;
+        isCurrent: () => boolean;
+    }>();
 
     const isExpiringProviderTransaction = hasExpiringProviderTransaction(
         selectedQuote,
@@ -47,52 +48,42 @@ export const TransactionReviewModalExchange = ({
         return null;
     }
 
-    const closeWithoutSigning = () => {
-        dispatch(closeModal());
-        cancelSignTx();
-        decision?.resolve(false);
-    };
+    const handleTryAgainSignTx = async (retryId?: string) => {
+        if (!retryId) return;
 
-    const handleTryAgainSignTx = async () => {
         if (!isExpiringProviderTransaction) {
-            dispatch(sendFormActions.discardTransaction());
-            await sendTransaction();
+            await retryTrade(retryId, sendTransaction);
 
             return;
         }
 
-        // Only the signature goes, the composed transaction stays so this component survives
-        // until the refreshed quote is signed; the pending sign flow ends here.
-        dispatch(sendFormActions.clearSignedTransactionData());
-        decision?.resolve(false);
-
-        const isRefreshed = await refreshSelectedQuote();
-
-        if (!isRefreshed) {
-            closeWithoutSigning();
+        const quote = await refreshTradeForSigning(retryId);
+        if (!isCurrentRetry(retryId)) return;
+        if (!quote || !isCurrentTrade(retryId, quote)) {
+            closeRetry(retryId);
 
             return;
         }
 
-        setIsRefreshedQuotePendingSign(true);
+        setPendingQuote({ retryId, isCurrent: () => isCurrentTrade(retryId, quote) });
     };
 
     const handleRefreshedQuoteSettled = (issue: ExchangeIssue | null) => {
-        setIsRefreshedQuotePendingSign(false);
+        if (!pendingQuote) return;
 
-        if (issue) {
-            closeWithoutSigning();
+        setPendingQuote(undefined);
+        if (issue || !pendingQuote.isCurrent()) {
+            closeRetry(pendingQuote.retryId);
 
             return;
         }
 
-        dispatch(sendFormActions.discardTransaction());
-        sendTransaction();
+        retryTrade(pendingQuote.retryId, sendTransaction);
     };
 
     return (
         <>
-            {isRefreshedQuotePendingSign && (
+            {pendingQuote && (
                 <TransactionReviewModalRefreshedQuoteGate
                     account={account}
                     onSettled={handleRefreshedQuoteSettled}

@@ -77,6 +77,7 @@ import { composeRippleStellarTransactionFeeLevelsThunk } from './sendFormRippleS
 import {
     selectPrecomposedSendForm,
     selectResolvedEthereumNonce,
+    selectSendFormAttemptId,
     selectSendFormDrafts,
     selectSendPrecomposedTx,
     selectSendSerializedTx,
@@ -483,6 +484,7 @@ export const pushSendFormTransactionThunk = createThunk<
         selectedAccount: Account;
         isMevProtectionEnabled: boolean;
         shouldShowApprovalToast?: boolean;
+        attemptId?: string;
     },
     {
         rejectValue: PushTransactionError;
@@ -492,7 +494,7 @@ export const pushSendFormTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/pushSendFormTransactionThunk`,
     async (
-        { selectedAccount, isMevProtectionEnabled, shouldShowApprovalToast = true },
+        { selectedAccount, isMevProtectionEnabled, shouldShowApprovalToast = true, attemptId },
         { dispatch, getState, extra, rejectWithValue, fulfillWithValue },
     ) => {
         const {
@@ -521,8 +523,10 @@ export const pushSendFormTransactionThunk = createThunk<
             .catch((error: unknown) => err(normalizeBlockchainError(error)))
             .then(pushed => recoverUnconfirmedSolanaPush(pushed, serializedTx.tx));
 
-        // close modal regardless result
-        dispatch(onModalCancel());
+        // close modal regardless result, unless it belongs to a newer payment
+        if (!attemptId || attemptId === selectSendFormAttemptId(getState())) {
+            dispatch(onModalCancel());
+        }
 
         const { token } = precomposedTransaction;
         const spentWithoutFee = !token
@@ -700,6 +704,7 @@ type SignTransactionThunkParams = {
     precomposedTransaction: PrecomposedTransactionFinal | PrecomposedTransactionFinalCardano;
     selectedAccount: Account;
     paymentRequests?: PROTO.PaymentRequest[];
+    attemptId?: string;
 };
 
 export type SignTransactionThunkState = DeviceRootState;
@@ -717,7 +722,7 @@ export const signTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/signTransactionThunk`,
     async (
-        { formState, precomposedTransaction, selectedAccount, paymentRequests },
+        { formState, precomposedTransaction, selectedAccount, paymentRequests, attemptId },
         { dispatch, rejectWithValue, getState, extra },
     ) => {
         const device = selectSelectedDevice(getState());
@@ -780,6 +785,7 @@ export const signTransactionThunk = createThunk<
                         symbol: selectedAccount.symbol,
                     },
                     signedTx,
+                    attemptId,
                 }),
             );
 
@@ -801,6 +807,7 @@ export const enhancePrecomposedTransactionThunk = createThunk<
         transactionFormValues: FormState;
         precomposedTransaction: GeneralPrecomposedTransactionFinal;
         selectedAccount: Account;
+        attemptId?: string;
     },
     {
         rejectValue: EnhanceTransactionError;
@@ -810,7 +817,7 @@ export const enhancePrecomposedTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/enhancePrecomposedTransactionThunk`,
     async (
-        { transactionFormValues: formValues, precomposedTransaction, selectedAccount },
+        { transactionFormValues: formValues, precomposedTransaction, selectedAccount, attemptId },
         { getState, dispatch, rejectWithValue, extra },
     ) => {
         const device = selectSelectedDevice(getState());
@@ -912,6 +919,7 @@ export const enhancePrecomposedTransactionThunk = createThunk<
                     isTokenKnown,
                 },
                 accountKey: selectedAccount.key,
+                attemptId,
             }),
         );
 

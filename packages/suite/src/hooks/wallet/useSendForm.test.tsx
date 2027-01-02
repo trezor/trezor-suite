@@ -21,6 +21,7 @@ import { type StakingDep } from '@suite-common/earn-staking';
 import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
     type AddressValidatorDep,
+    type GetAccountSyncIntervalDep,
     type GetNamedAddressSupportDep,
     type NetworkModuleRepositoryDep,
     type SignTransactionDep,
@@ -30,6 +31,7 @@ import {
     networksReducer,
 } from '@suite-common/networks';
 import {
+    mockGetAccountSyncInterval,
     mockNetworkIcon,
     mockNetworkMetadata,
     mockNetworkModule,
@@ -47,9 +49,16 @@ import {
     initPreloadedState,
     testMocks,
 } from '@suite-common/test-utils';
-import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
-import { type SendState } from '@suite-common/wallet-core';
+import { DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import {
+    type SendState,
+    selectIsSendFormSigning,
+    selectSendFormAttemptId,
+    selectSendPrecomposedTx,
+    sendFormActions,
+} from '@suite-common/wallet-core';
+import {
+    type Account,
     type FormState,
     type GetTradedAccountKeysDep,
     type SelectedAccountLoaded,
@@ -59,11 +68,15 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type PROTO } from '@trezor/connect';
 import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
 import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum-suite-common';
-import { asProtocol } from '@trezor/network-module-suite-common-types';
+import {
+    type PrecomposedTransactionFinal,
+    asProtocol,
+} from '@trezor/network-module-suite-common-types';
 import { createRippleSuiteCommonNetworkModule } from '@trezor/network-ripple-suite-common';
 import { type WithServices } from '@trezor/redux-utils';
 import { createDeferred } from '@trezor/utils';
 
+import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
 import { type ProtocolState } from '#src/reducers/suite/protocolState';
 import { createTestNetworkSuiteCommonModuleApi } from '#src/support/test-utils/createTestNetworkSuiteCommonModuleApi';
 import {
@@ -73,6 +86,7 @@ import {
     renderHookWithProviders,
     renderWithProviders,
     waitForLoader,
+    waitForRender,
 } from '#src/support/test-utils/hooksHelper';
 import { type SendContextValues } from '#src/types/wallet/sendForm';
 
@@ -140,6 +154,7 @@ type SendFormTestServices = SuiteRouterHistoryDep &
     StakingDep &
     SuiteSyncDep & {
         networks: AddressValidatorDep &
+            GetAccountSyncIntervalDep &
             GetNamedAddressSupportDep &
             NetworkModuleRepositoryDep &
             SignTransactionDep;
@@ -157,6 +172,7 @@ const extraServices = {
             isAddressValid: (_symbol, address) =>
                 address !== '' && address !== 'X' && address !== 'FOO',
         }),
+        getAccountSyncInterval: mockGetAccountSyncInterval(),
         getNamedAddressSupport: mockGetNamedAddressSupport(),
         networkModuleRepository: mockNetworkModuleRepository({ get: () => mockNetworkModule() }),
     },
@@ -202,7 +218,10 @@ const createTestServices = ({
         reducer: rootReducer,
         preloadedState,
         // NOTE: this action contains `decision` callback which is not serializable
-        serializableCheck: { ignoredActions: ['@modal/open-user-context'] },
+        serializableCheck: {
+            ignoredActions: ['@modal/open-user-context'],
+            ignoredPaths: [/^modal\./],
+        },
         services: store => {
             const networkModuleDeps = createTestNetworkSuiteCommonModuleApi(store, {
                 getTrezorConnect: () => TrezorConnect,
@@ -691,6 +710,167 @@ describe('useSendForm hook', () => {
             },
             TEST_TIMEOUT,
         );
+    });
+
+    describe('payment left while it waits for', () => {
+        const FIRST = '0x1111111111111111111111111111111111111111';
+        const SECOND = '0x2222222222222222222222222222222222222222';
+        const { account } = fixtures.ETH_ACCOUNT;
+        const token = account?.tokens?.[0];
+
+        const createPayments = () => {
+            const { store } = createTestServices({ selectedAccount: fixtures.ETH_ACCOUNT });
+            // The first payment sends a token, so that it waits for the token definition too.
+            const pay = (address: string, attemptId?: string) =>
+                store.dispatch(
+                    signAndPushSendFormTransactionThunk({
+                        formState: {
+                            ...DEFAULT_VALUES,
+                            options: ['broadcast'],
+                            selectedUtxos: [],
+                            outputs: [{ ...DEFAULT_PAYMENT, address, amount: '1' }],
+                        },
+                        precomposedTransaction: {
+                            type: 'final',
+                            inputs: [],
+                            outputs: [],
+                            outputsPermutation: [],
+                            fee: '1',
+                            totalSpent: '1',
+                            feePerByte: '1',
+                            feeLimit: '21000',
+                            bytes: 0,
+                            token: address === FIRST ? token : undefined,
+                        } as PrecomposedTransactionFinal,
+                        selectedAccount: account as Account,
+                        attemptId,
+                    }),
+                );
+            const getDecision = () => {
+                const { modal } = store.getState();
+
+                return 'payload' in modal && modal.payload.type === 'review-transaction'
+                    ? modal.payload.decision
+                    : undefined;
+            };
+
+            return { store, pay, getDecision };
+        };
+
+        const signOnTrezor = jest.mocked(TrezorConnect.ethereumSignTransaction);
+        const signByDefault = signOnTrezor.getMockImplementation();
+        beforeEach(() => {
+            signOnTrezor.mockImplementation(({ transaction }: any) =>
+                Promise.resolve({
+                    success: true,
+                    payload: { serializedTx: transaction.to },
+                } as any),
+            );
+        });
+        afterEach(() => {
+            signOnTrezor.mockImplementation(signByDefault);
+        });
+
+        it.each([
+            {
+                step: 'the token definition',
+                hold: (answer: Promise<any>) =>
+                    jest.spyOn(global, 'fetch').mockReturnValueOnce(answer),
+                answer: { ok: false },
+                isSigning: true,
+            },
+            {
+                step: 'the nonce',
+                hold: (answer: Promise<any>) =>
+                    jest.mocked(TrezorBlockchain.getAccountInfo).mockReturnValueOnce(answer),
+                answer: { success: false, error: {} },
+                isSigning: true,
+            },
+            {
+                step: 'the Trezor',
+                hold: (answer: Promise<any>) => signOnTrezor.mockReturnValueOnce(answer),
+                answer: { success: true, payload: { serializedTx: 'first' } },
+                isSigning: true,
+            },
+            { step: 'the confirmation' },
+            {
+                step: 'the broadcast',
+                hold: (answer: Promise<any>) =>
+                    jest.mocked(TrezorBlockchain.pushTransaction).mockReturnValueOnce(answer),
+                answer: { success: true, payload: { txid: 'first' } },
+                sent: [token?.contract],
+            },
+        ])('$step', async ({ step, hold, answer, isSigning = false, sent = [] }) => {
+            const { store, pay, getDecision } = createPayments();
+            const waiting = createDeferred<any>();
+            hold?.(waiting.promise);
+            pay(FIRST);
+            await waitForRender();
+            const firstDecision = getDecision();
+            if (step === 'the broadcast') firstDecision?.resolve(true);
+            await waitForRender();
+
+            store.dispatch(sendFormActions.dispose()); // the account is left
+            const startSecond = () => {
+                store.dispatch(sendFormActions.startAttempt('second'));
+
+                return selectSendFormAttemptId(store.getState()) === 'second';
+            };
+            // The buttons are disabled while the first payment can still get to the Trezor.
+            expect(selectIsSendFormSigning(store.getState())).toBe(isSigning);
+            expect(startSecond()).toBe(!isSigning);
+
+            waiting.resolve(answer);
+            firstDecision?.resolve(true);
+            await waitForRender();
+            expect(selectIsSendFormSigning(store.getState())).toBe(false);
+            expect(selectSendPrecomposedTx(store.getState())).toBeUndefined();
+            expect(getDecision()).toBe(firstDecision);
+            if (isSigning) expect(startSecond()).toBe(true);
+
+            pay(SECOND, 'second'); // its fee is ready
+            await waitFor(() => expect(getDecision()).not.toBe(firstDecision));
+            const { precomposedForm, serializedTx } = store.getState().wallet.send;
+            expect(precomposedForm?.outputs[0]?.address).toBe(SECOND);
+            expect(serializedTx?.tx).toBe(SECOND);
+            getDecision()?.resolve(true);
+            await waitFor(() =>
+                expect(
+                    jest.mocked(TrezorBlockchain.pushTransaction).mock.calls.map(([{ tx }]) => tx),
+                ).toEqual([...sent, SECOND]),
+            );
+        });
+
+        it('ignores a successful signature returned after retry was requested', async () => {
+            const { store, pay, getDecision } = createPayments();
+            const sign = signOnTrezor.getMockImplementation()!;
+            store.dispatch(sendFormActions.startAttempt('first'));
+            signOnTrezor.mockImplementationOnce(params => {
+                store.dispatch(
+                    sendFormActions.requestRetry({ attemptId: 'first', retryId: 'retry' }),
+                );
+
+                return sign(params);
+            });
+
+            await pay(SECOND, 'first');
+
+            expect(getDecision()).toBeUndefined();
+            expect(store.getState().wallet.send.serializedTx).toBeUndefined();
+            expect(selectSendFormAttemptId(store.getState())).toBe('retry');
+            expect(selectIsSendFormSigning(store.getState())).toBe(false);
+            expect(TrezorBlockchain.pushTransaction).not.toHaveBeenCalled();
+        });
+
+        it('the trade to be prepared', async () => {
+            const { store, pay } = createPayments();
+            store.dispatch(sendFormActions.startAttempt('left'));
+            store.dispatch(sendFormActions.dispose());
+            await pay(FIRST, 'left');
+
+            expect(signOnTrezor).not.toHaveBeenCalled();
+            expect(selectSendPrecomposedTx(store.getState())).toBeUndefined();
+        });
     });
 
     fixtures.feeChange.forEach(f => {

@@ -13,13 +13,20 @@ import {
     type TradingSignAndPushSendFormTransactionProps,
     isTradingError,
     selectTradingIsSlip24SellAllowed,
+    selectTradingSellAccountKey,
     selectTradingSellActiveTrade,
     selectTradingSellSelectedQuote,
     sellThunks,
 } from '@suite-common/trading';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    selectSendFormAttemptId,
+    sendFormActions,
+} from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
+import { deepEqual } from '@trezor/utils';
 
 import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
@@ -28,9 +35,10 @@ import { useTradingFormAccount } from '#src/hooks/wallet/trading/form/useTrading
 import { useTradingErrorToast } from './useTradingErrorToast';
 
 export const useTradingSellTradeActions = () => {
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, getState } = useServices(injectDispatch, injectGetState);
     const { showTradingErrorToast } = useTradingErrorToast();
 
+    const accountKey = useSelector(selectTradingSellAccountKey);
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
     const trade = useSelector(selectTradingSellActiveTrade);
 
@@ -60,8 +68,18 @@ export const useTradingSellTradeActions = () => {
             : false,
     );
 
-    const sendTransaction = async () => {
+    const isCurrentTrade = (retryId: string) =>
+        selectSendFormAttemptId(getState()) === retryId &&
+        selectTradingSellAccountKey(getState()) === accountKey &&
+        selectTradingSellActiveTrade(getState())?.key === trade?.key &&
+        deepEqual(selectTradingSellSelectedQuote(getState()), selectedQuote);
+
+    const sendTransaction = async (retryId?: string) => {
         if (!account) return false;
+
+        // The user can leave while the trade is being prepared, before there is anything to sign.
+        const attemptId = retryId ?? crypto.randomUUID();
+        dispatch(sendFormActions.startAttempt(attemptId));
 
         const nextStep = () => {
             dispatch(gotoThunk({ routeName: 'wallet-trading-sell-detail' }));
@@ -72,15 +90,19 @@ export const useTradingSellTradeActions = () => {
             precomposedTransaction,
             selectedAccount,
             paymentRequests,
-        }: TradingSignAndPushSendFormTransactionProps) =>
-            await dispatch(
+        }: TradingSignAndPushSendFormTransactionProps) => {
+            if (retryId && !isCurrentTrade(retryId)) return;
+
+            return await dispatch(
                 signAndPushSendFormTransactionThunk({
                     formState,
                     precomposedTransaction,
                     selectedAccount,
                     paymentRequests,
+                    attemptId,
                 }),
             ).unwrap();
+        };
 
         try {
             await dispatch(

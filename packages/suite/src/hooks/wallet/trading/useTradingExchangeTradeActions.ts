@@ -16,16 +16,24 @@ import {
     type TradingSignAndPushSendFormTransactionProps,
     exchangeThunks,
     isTradingError,
+    selectTradingExchangeAccountKey,
     selectTradingExchangeActiveTrade,
     selectTradingExchangeQuotesRequest,
+    selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
     selectTradingExchangeSelectedQuoteTimestamp,
     selectTradingIsSlip24Allowed,
     tradingExchangeActions,
 } from '@suite-common/trading';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    selectSendFormAttemptId,
+    sendFormActions,
+} from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
+import { deepEqual } from '@trezor/utils';
 
 import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
@@ -39,6 +47,8 @@ export const useTradingExchangeTradeActions = () => {
     const { dispatch, getState } = useServices(injectDispatch, injectGetState);
     const { showTradingErrorToast } = useTradingErrorToast();
 
+    const accountKey = useSelector(selectTradingExchangeAccountKey);
+    const receiveAccountKey = useSelector(selectTradingExchangeReceiveAccountKey);
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
     const selectedQuoteTimestamp = useSelector(selectTradingExchangeSelectedQuoteTimestamp);
     const quotesRequest = useSelector(selectTradingExchangeQuotesRequest);
@@ -104,14 +114,25 @@ export const useTradingExchangeTradeActions = () => {
         ).unwrap();
     };
 
-    const sendTransaction = async () => {
+    const isCurrentTrade = (retryId: string, quote = selectedQuote) =>
+        selectSendFormAttemptId(getState()) === retryId &&
+        selectTradingExchangeAccountKey(getState()) === accountKey &&
+        selectTradingExchangeReceiveAccountKey(getState()) === receiveAccountKey &&
+        selectTradingExchangeActiveTrade(getState())?.key === trade?.key &&
+        deepEqual(selectTradingExchangeSelectedQuote(getState()), quote);
+
+    const sendTransaction = async (retryId?: string) => {
         if (!account) {
             return false;
         }
 
+        // The user can leave while the trade is being prepared, before there is anything to sign.
+        const attemptId = retryId ?? crypto.randomUUID();
+        dispatch(sendFormActions.startAttempt(attemptId));
+
         const commonFunctions = await getTradeRequestParams(trade?.data);
 
-        if (!commonFunctions) {
+        if (!commonFunctions || (retryId && !isCurrentTrade(retryId))) {
             return false;
         }
 
@@ -123,15 +144,19 @@ export const useTradingExchangeTradeActions = () => {
             precomposedTransaction,
             selectedAccount,
             paymentRequests,
-        }: TradingSignAndPushSendFormTransactionProps) =>
-            await dispatch(
+        }: TradingSignAndPushSendFormTransactionProps) => {
+            if (retryId && !isCurrentTrade(retryId)) return;
+
+            return await dispatch(
                 signAndPushSendFormTransactionThunk({
                     formState,
                     precomposedTransaction,
                     selectedAccount,
                     paymentRequests,
+                    attemptId,
                 }),
             ).unwrap();
+        };
 
         try {
             await dispatch(
@@ -206,26 +231,28 @@ export const useTradingExchangeTradeActions = () => {
         );
     };
 
-    const refreshSelectedQuote = async () => {
+    const refreshTradeForSigning = async (retryId?: string) => {
         const receiveAddress = selectedQuote?.receiveAddress;
 
         if (!account || !selectedQuote || !receiveAddress) {
-            return false;
+            return;
         }
 
-        let isConfirmed = false;
+        if (retryId && !isCurrentTrade(retryId)) return;
+
+        let confirmedTrade: ExchangeTrade | undefined;
         try {
             const freshQuote = await dispatch(
                 exchangeThunks.fetchSelectedProviderQuoteThunk(),
             ).unwrap();
             const commonFunctions = await getTradeRequestParams(freshQuote);
 
-            if (!commonFunctions) {
-                return false;
+            if (!commonFunctions || (retryId && !isCurrentTrade(retryId))) {
+                return;
             }
 
             const { returnUrl, processResponseData, nextStep } = commonFunctions;
-            const confirmedTrade = await dispatch(
+            confirmedTrade = await dispatch(
                 exchangeThunks.confirmTradeThunk({
                     returnUrl,
                     receiveAddress,
@@ -234,6 +261,7 @@ export const useTradingExchangeTradeActions = () => {
                         ...freshQuote,
                         swapSlippage: selectedQuote.swapSlippage ?? freshQuote.swapSlippage,
                     },
+                    isRetryCurrent: retryId ? () => isCurrentTrade(retryId) : undefined,
                     // The confirmation was already reported when the offer was chosen.
                     triggerAnalyticsTradeConfirmation: () => {},
                     processResponseData,
@@ -242,23 +270,24 @@ export const useTradingExchangeTradeActions = () => {
             )
                 .unwrap()
                 .catch(() => undefined); // TODO: #34979 will remove toasts from thunks and this catch will be removed as well
-
-            isConfirmed = !!confirmedTrade;
         } catch (e) {
+            if (retryId && !isCurrentTrade(retryId)) return;
             if (isTradingError(e)) {
                 showTradingErrorToast(e);
             }
         }
 
-        if (!isConfirmed) {
+        if (!confirmedTrade && (!retryId || isCurrentTrade(retryId))) {
             dispatch(tradingExchangeActions.saveSelectedQuote(selectedQuote));
             if (selectedQuoteTimestamp !== undefined) {
                 dispatch(tradingExchangeActions.setSelectedQuoteTimestamp(selectedQuoteTimestamp));
             }
         }
 
-        return isConfirmed;
+        return confirmedTrade;
     };
+
+    const refreshSelectedQuote = async () => !!(await refreshTradeForSigning());
 
     const changeBridgeSpeed = async (bridgeSpeed: ExchangeBridgeSpeed) => {
         if (!quotesRequest) {
@@ -283,6 +312,8 @@ export const useTradingExchangeTradeActions = () => {
         changeBridgeSpeed,
         confirmTrade,
         refreshSelectedQuote,
+        refreshTradeForSigning,
+        isCurrentTrade,
         sendTransaction,
         signDataAndConfirm,
     };
