@@ -2,11 +2,9 @@ import { useSelector } from 'react-redux';
 
 import { selectIsDeviceInViewOnlyMode, selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
-import { Box, Button, Text, VStack } from '@suite-native/atoms';
+import { Box, Button, NoAccountSvg, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-
-import { NoAccountSvg } from './NoAccountSvg';
 
 type NoAccountsComponentProps = {
     symbol: NetworkSymbol;

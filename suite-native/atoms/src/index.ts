@@ -70,6 +70,7 @@ export * from './ErrorMessage';
 export * from './Table';
 export * from './Loader';
 export * from './LottieAnimation';
+export * from './NoAccountSvg';
 export * from './Pictogram/Pictogram';
 export * from './TitleHeader/PictogramTitleHeader';
 export * from './TitleHeader/TitleHeader';
