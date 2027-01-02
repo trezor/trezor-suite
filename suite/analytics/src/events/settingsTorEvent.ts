@@ -24,9 +24,11 @@ export const settingsTorEvent: EventDef<Attributes, EventType.SettingsTor> = {
             changelog: [{ version: '1.1.0', notes: 'added' }],
         },
         location: {
-            description:
-                'The router URL (pathname + search + hash) where the Tor toggle was triggered',
-            changelog: [{ version: '25.4.0', notes: 'added' }],
+            description: 'The page path and route params where the Tor toggle was triggered',
+            changelog: [
+                { version: '25.4.0', notes: 'added' },
+                { version: '27.1.0', notes: 'reports only the page path and route params' },
+            ],
         },
         modal: {
             description:

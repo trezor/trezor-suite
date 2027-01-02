@@ -15,11 +15,17 @@ export const routerLocationChangeEvent: EventDef<Attributes, EventType.RouterLoc
 
     attributes: {
         prevRouterUrl: {
-            changelog: [{ version: '1.3.0', notes: 'added' }],
+            changelog: [
+                { version: '1.3.0', notes: 'added' },
+                { version: '27.1.0', notes: 'reports only the page path and route params' },
+            ],
             description: 'The URL/path of the previous screen the user was on before navigation',
         },
         nextRouterUrl: {
-            changelog: [{ version: '1.3.0', notes: 'added' }],
+            changelog: [
+                { version: '1.3.0', notes: 'added' },
+                { version: '27.1.0', notes: 'reports only the page path and route params' },
+            ],
             description: 'The URL/path of the new screen the user is navigating to',
         },
         anchor: {
