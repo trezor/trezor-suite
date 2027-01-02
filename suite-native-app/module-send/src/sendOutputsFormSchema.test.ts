@@ -176,6 +176,12 @@ describe('sendOutputsFormValidationSchema amount', () => {
         ).resolves.toBe('1000');
     });
 
+    it('rejects a fraction of a sat in sats mode', async () => {
+        await expect(
+            validateEnteredAmount('1000.1', createAmountValidationContext({ isValueInSats: true })),
+        ).rejects.toMatchObject({ type: 'too-many-decimals' });
+    });
+
     it('accepts a token amount within the token balance when network fees are unavailable', async () => {
         await expect(
             validateEnteredAmount(

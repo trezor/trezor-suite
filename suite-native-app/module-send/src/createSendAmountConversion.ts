@@ -88,7 +88,8 @@ export const createSendAmountConversion = (
     /**
      * Fills crypto and fiat from a QR/payment URI or navigation amount in whole crypto units.
      * Converts BTC to sats when needed, writes and validates the crypto field, then calls
-     * updateFiatAmount with the displayed amount.
+     * updateFiatAmount with the displayed amount. Like typing, it turns off the recipient's
+     * Send max, which would otherwise be composed instead of the filled amount.
      */
     const prefillAmount: SendAmountConversion['prefillAmount'] = ({ amount, recipientIndex }) => {
         const state = deps.getState();
@@ -98,6 +99,9 @@ export const createSendAmountConversion = (
                 ? unitsToSubunits({ value: asAmountUnit(new BigNumber(amount)), symbol }).toString()
                 : amount;
 
+        if (deps.form.getValues('setMaxOutputId') === recipientIndex) {
+            deps.form.setValue('setMaxOutputId', undefined);
+        }
         deps.form.setValue(getOutputFieldName(recipientIndex, 'amount'), displayAmount, {
             shouldValidate: true,
         });

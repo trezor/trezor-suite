@@ -54,6 +54,39 @@ jest.mock('@suite-native/transaction-management', () => ({
     calculateFeeLevelsMaxAmountThunk: () => () => undefined,
     useSubscribeForSolanaBlockUpdates: () => undefined,
 }));
+type FakeComposeParams = {
+    outputs: { address?: string; amount?: string; type?: string; setMax?: boolean }[];
+    utxo?: { amount: string }[];
+    account?: { utxo: { amount: string }[] };
+};
+// Composes one output like Connect does, for a flat fee.
+const mockCompose = ({ outputs: [output], utxo, account }: FakeComposeParams) => {
+    const balance = BigInt((utxo ?? account?.utxo)?.[0]?.amount ?? 0);
+    const isMax = output?.type === 'send-max' || output?.setMax;
+    const amount = isMax ? balance - 1000n : BigInt(output?.amount ?? 0);
+    const transaction = {
+        type: 'final',
+        fee: '1000',
+        feePerByte: '1',
+        totalSpent: (amount + 1000n).toString(),
+        max: isMax ? amount.toString() : undefined,
+        outputs: [{ address: output?.address, amount: amount.toString() }],
+    };
+
+    return Promise.resolve({ success: true, payload: [transaction] });
+};
+jest.mock('@trezor/connect', () => ({
+    ...jest.requireActual('@trezor/connect'),
+    __esModule: true,
+    default: {
+        composeTransaction: (params: FakeComposeParams) => mockCompose(params),
+        cardanoComposeTransaction: (params: FakeComposeParams) => mockCompose(params),
+    },
+}));
+jest.mock('@trezor/blockchain-core', () => ({
+    ...jest.requireActual('@trezor/blockchain-core'),
+    TrezorBlockchain: { estimateFee: () => Promise.resolve({ success: false }) },
+}));
 const noSelectedUtxos: never[] = [];
 jest.mock('./useUtxoSelection', () => ({
     useUtxoSelection: () => ({ selectedUtxos: noSelectedUtxos }),
@@ -204,6 +237,128 @@ describe('useSendForm Stellar submit', () => {
             accountKey: account.key,
             tokenContract: undefined,
         });
+    });
+});
+
+const renderFormWithSendMax = async (symbol: string, balance: string) => {
+    const sendMaxAccount = mockWalletAccount({
+        symbol: asNetworkSymbol(symbol),
+        balance,
+        availableBalance: balance,
+        addresses: {
+            change: [
+                {
+                    path: 'm/1/0',
+                    address: 'change',
+                    transfers: 0,
+                    balance: '0',
+                    sent: '0',
+                    received: '0',
+                },
+            ],
+            used: [],
+            unused: [],
+        },
+        utxo: [
+            {
+                txid: 'a'.repeat(64),
+                vout: 0,
+                amount: balance,
+                blockHeight: 1,
+                address: 'used',
+                path: 'm/0/0',
+                confirmations: 1,
+            },
+        ],
+    });
+    const level = { label: 'normal', feePerUnit: '1', feeLimit: '21000', blocks: 1 };
+    const store = createStoreFromPreloadedState({
+        device: { devices: [], selectedDevice: undefined },
+        wallet: {
+            accounts: [sendMaxAccount],
+            blockchain: { [symbol]: {} },
+            transactions: { transactions: {} },
+            fees: {
+                [symbol]: { status: 'loaded', data: { minFee: 1, maxFee: 100, levels: [level] } },
+            },
+            send: {
+                drafts: {
+                    [sendMaxAccount.key]: {
+                        setMaxOutputId: 0,
+                        outputs: [{ type: 'payment', address: 'recipient', amount: '1.9' }],
+                    },
+                },
+                feeLevels: {},
+            },
+            settings: { networkReserve: false },
+        },
+    });
+    const { actions, dispatch } = createMockDispatch({
+        getState: store.getState,
+        extra: undefined,
+    });
+    const { result } = await renderHookWithStoreProvider(() => useSendForm(sendMaxAccount.key), {
+        services: {
+            store: { ...store, dispatch },
+            networks: {
+                addressValidator: {
+                    isAddressValid: () => true,
+                    getAddressType: () => undefined,
+                    autocorrectAddress: (_: string, address: string) => ({
+                        type: 'unchanged',
+                        address,
+                    }),
+                },
+                getNamedAddressSupport: () => ({ isSupported: false, isNameLike: () => false }),
+            },
+        },
+    });
+
+    return {
+        form: result.current!.form,
+        getComposed: () =>
+            actions
+                .filter(transactionManagementActions.storeFeeLevels.match)
+                .map(({ payload }) => payload.feeLevels.normal),
+        getDrafts: () =>
+            actions
+                .filter(sendFormActions.storeDraft.match)
+                .map(({ payload }) => payload.formState),
+    };
+};
+
+describe('useSendForm amount filled from a scan', () => {
+    beforeEach(() => {
+        jest.mocked(composeSendFormTransactionFeeLevelsThunk).mockImplementation(
+            jest.requireActual('@suite-common/wallet-core')
+                .composeSendFormTransactionFeeLevelsThunk,
+        );
+    });
+
+    it.each([
+        ['btc', 8],
+        ['ltc', 8],
+        ['ada', 6],
+        ['eth', 18],
+    ])('replaces Send max of %s in the form, the review and signing', async (symbol, decimals) => {
+        const { form, getComposed, getDrafts } = await renderFormWithSendMax(
+            symbol,
+            `2${'0'.repeat(decimals)}`,
+        );
+        await waitFor(() => expect(getComposed()).toHaveLength(1));
+        expect(getComposed()[0]).toHaveProperty('max', expect.any(String));
+
+        await act(() => form.prefillAmount({ amount: '0.5', recipientIndex: 0 }));
+        await waitFor(() => expect(getComposed()).toHaveLength(2));
+
+        const amount = `5${'0'.repeat(decimals - 1)}`;
+        const composed = getComposed()[1] as GeneralPrecomposedTransactionFinal;
+        expect(form.getValues('outputs.0.amount')).toBe('0.5');
+        expect(BigInt(composed.totalSpent) - BigInt(composed.fee)).toBe(BigInt(amount));
+        // Bitcoin-like coins and Cardano sign the composed outputs, Ethereum the draft.
+        expect(composed.outputs).toMatchObject([{ address: 'recipient', amount }]);
+        expect(getDrafts()[1]?.outputs[0]?.amount).toBe('0.5');
+        expect(getDrafts()[1]?.setMaxOutputId).toBeUndefined();
     });
 });
 
